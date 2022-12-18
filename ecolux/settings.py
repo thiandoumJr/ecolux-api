@@ -144,7 +144,7 @@ SPECTACULAR_SETTINGS = {
 
 REST_FRAMEWORK = { 
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 3, 
+    'PAGE_SIZE': 10, 
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.AllowAny",
     ],
@@ -153,7 +153,7 @@ REST_FRAMEWORK = {
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
-    ]
+    ],
 }
 
 
@@ -163,6 +163,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 CORS_ALLOWED_ORIGINS = ( 
     "http://localhost:19006", 
+    "http://localhost:19007",
 )
 
-CSRF_TRUSTED_ORIGINS = ["http://localhost:19006"]
+CSRF_TRUSTED_ORIGINS = ["http://localhost:19006", "http://localhost:19007",]
