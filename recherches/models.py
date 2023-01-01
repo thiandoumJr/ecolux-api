@@ -1,10 +1,11 @@
 from django.db import models
+from datetime import datetime
 
 from django.utils.translation import gettext_lazy as _
   
 class Photo(models.Model):
   numero = models.IntegerField(null=True, blank=True) 
-  photo = models.ImageField(upload_to='images/', blank=True)
+  url = models.ImageField(upload_to='images/', blank=True)
   
 class Ecole(models.Model):
   nom = models.CharField(max_length=50, blank=False)
@@ -231,13 +232,13 @@ class Livre(models.Model):
   chapitres = models.ManyToManyField(Chapitre, blank=True)
   eleve = models.ForeignKey(
       Eleve, on_delete=models.CASCADE, blank=True, null=True)
-  auteurs = models.ManyToManyField(Auteur, blank=True, null=True)
+  auteurs = models.ManyToManyField(Auteur, blank=True)
   maison_edition = models.ForeignKey(
       MaisonEdition, on_delete=models.CASCADE, blank=True, null=True)
-  matieres = models.ManyToManyField(Matiere, blank=True, null=True)
+  matieres = models.ManyToManyField(Matiere, blank=True)
   type_squelette = models.ForeignKey(
       TypeSquelette, on_delete=models.CASCADE, blank=True, null=True)
-  classes = models.ManyToManyField(Classe, blank=True, null=True)
+  classes = models.ManyToManyField(Classe, blank=True)
 
   class Meta:
       ordering = ("nom",)

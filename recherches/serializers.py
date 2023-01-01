@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import Chapitre, Eleve, Photo, Ecole, Categorie, Branche, Propos_Correction, Classe, Exo, Question, SousQuestion, TypeSquelette, Matiere, Auteur, Livre, MaisonEdition
 
+  
 class BrancheSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
@@ -94,6 +95,7 @@ class LivreSerializer(serializers.ModelSerializer):
     matieres = MatiereSerializer(read_only=True, many=True)
     maison_edition = MaisonEditionSerializer(read_only=True, many=False)
     eleves = EleveSerializer(read_only=True, many=False)
+    
 
     class Meta:
       model = Livre

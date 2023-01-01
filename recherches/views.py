@@ -289,3 +289,4 @@ class CorrectionDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Propos_Correction.objects.all()
   serializer_class = CorrectionSerializer
+
