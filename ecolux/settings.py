@@ -161,10 +161,12 @@ MEDIA_URL = '/media/'
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
+CORS_ALLOW_METHODS = ('GET', 'POST', 'PUT')
+
 CORS_ALLOWED_ORIGINS = ( 
     "http://localhost:19006", 
     "http://localhost:19007",
 )
-ALLOWED_HOSTS = ["192.168.43.202", "localhost", "127.0.0.1", "192.168.244.204"]
+ALLOWED_HOSTS = ["192.168.43.202", "localhost", "127.0.0.1", "192.168.160.204", "192.168.70.204"]
 
-CSRF_TRUSTED_ORIGINS = ["http://localhost:19006", "http://localhost:19007", "http://192.168.244.204:19006"]
+CSRF_TRUSTED_ORIGINS = ["http://localhost:19006", "http://localhost:19007", "http://192.168.160.204:19006", "http://192.168.70.204:19006"]

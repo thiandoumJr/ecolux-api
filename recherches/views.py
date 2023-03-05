@@ -1,6 +1,6 @@
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics
-from .models import Chapitre, Branche, Classe, Categorie, Propos_Correction, Eleve, Ecole, Exo, MaisonEdition, Auteur, Livre, Matiere, Question, SousQuestion, TypeSquelette
+from .models import Chapitre, Notation, Branche, Classe, Categorie, Propos_Correction, Eleve, Ecole, Exo, MaisonEdition, Auteur, Livre, Matiere, Question, SousQuestion, TypeSquelette
 from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
                           MaisonEditionSerializer,
                           LivreSerializer,
@@ -13,7 +13,8 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
                           CorrectionSerializer,
                           EcoleSerializer,
                           CategorieSerializer,
-                          AuteurSerializer)
+                          AuteurSerializer,
+                          NotationSerializer)
 
 # Create your views here.
 
@@ -290,3 +291,14 @@ class CorrectionDetail(generics.RetrieveUpdateDestroyAPIView):
   queryset = Propos_Correction.objects.all()
   serializer_class = CorrectionSerializer
 
+
+class NotationList(generics.ListCreateAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Notation.objects.all()
+  serializer_class = NotationSerializer
+
+
+class NotationDetail(generics.RetrieveUpdateDestroyAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Notation.objects.all()
+  serializer_class = NotationSerializer

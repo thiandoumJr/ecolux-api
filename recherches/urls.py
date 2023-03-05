@@ -1,5 +1,5 @@
 from django.urls import path
-from recherches.views import AuteurDetail, BrancheDetail, BrancheList, EleveDetail, EleveList, EcoleDetail, EcoleList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, AuteurList, ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, MaisonEditionDetail, MaisonEditionList, MatiereDetail, MatiereList, QuestionDetail, QuestionList, SousQuestionDetail, SousQuestionList, TypeSqueletteDetail, TypeSqueletteList
+from recherches.views import AuteurDetail, NotationDetail, NotationList, BrancheDetail, BrancheList, EleveDetail, EleveList, EcoleDetail, EcoleList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, AuteurList, ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, MaisonEditionDetail, MaisonEditionList, MatiereDetail, MatiereList, QuestionDetail, QuestionList, SousQuestionDetail, SousQuestionList, TypeSqueletteDetail, TypeSqueletteList
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -15,13 +15,13 @@ urlpatterns = [
     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/",
          ExoDetail.as_view(), name="exo_detail"),
     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/",
-         QuestionList.as_view(), name="question_list"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/",
-         QuestionDetail.as_view(), name="question_detail"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
-         SousQuestionList.as_view(), name="sous_question_list"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/<int:pk8>/",
-         SousQuestionDetail.as_view(), name="sous_question_detail"),
+         CorrectionList.as_view(), name="correction_list"),
+#     
+
+#     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
+#          SousQuestionList.as_view(), name="sous_question_list"),
+#     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/<int:pk8>/",
+#          SousQuestionDetail.as_view(), name="sous_question_detail"),
 
     path("matieres/<int:pk>/", MatiereDetail.as_view(), name="matiere_detail"),
     path("matieres/", MatiereList.as_view(), name="matiere_list"),
@@ -52,8 +52,11 @@ urlpatterns = [
     path("categories/<int:pk>/", CategorieDetail.as_view(), name="categorie_detail"),
     path("categories/", CategorieList.as_view(), name="categorie_list"),
     
-        path("ecole/<int:pk>/", EcoleDetail.as_view(), name="ecole_detail"),
-    path("ecole/", EcoleList.as_view(), name="ecole_list"),
+    path("ecoles/<int:pk>/", EcoleDetail.as_view(), name="ecole_detail"),
+    path("ecoles/", EcoleList.as_view(), name="ecole_list"),
+    
+    path("notations/<int:pk>/", NotationDetail.as_view(), name="notation_detail"),
+    path("notations/", NotationList.as_view(), name="notation_list"),
     
         path("eleves/<int:pk>/", EleveDetail.as_view(), name="eleve_detail"),
     path("eleves/", EleveList.as_view(), name="eleve_list"),

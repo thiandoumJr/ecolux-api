@@ -1,5 +1,5 @@
 from django.contrib import admin
-from recherches.models import Ecole, Photo, Categorie, Branche, Eleve, Propos_Correction, Auteur, Chapitre, Classe, Exo, Livre, MaisonEdition, Matiere, Question, SousQuestion, TypeSquelette
+from recherches.models import Ecole, Notation, Photo, Categorie, Branche, Eleve, Propos_Correction, Auteur, Chapitre, Classe, Exo, Livre, MaisonEdition, Matiere, Question, SousQuestion, TypeSquelette
 
 admin.site.register(Livre)
 admin.site.register(Chapitre)
@@ -17,3 +17,4 @@ admin.site.register(Eleve)
 admin.site.register(Branche)
 admin.site.register(Categorie)
 admin.site.register(Photo)
+admin.site.register(Notation)
