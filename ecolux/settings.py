@@ -48,7 +48,7 @@ INSTALLED_APPS = [
     'drf_spectacular',
     
     'django_filters',
-    'mptt',
+    'rest_framework.authtoken',
 ]
 
 MIDDLEWARE = [
@@ -146,7 +146,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 10, 
     "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.AllowAny",
+        "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     'DEFAULT_FILTER_BACKENDS': [
@@ -154,10 +154,15 @@ REST_FRAMEWORK = {
         'rest_framework.filters.SearchFilter',
         'rest_framework.filters.OrderingFilter',
     ],
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',  # <-- And here
+    ]
 }
 
 
 MEDIA_URL = '/media/'
+
+ADDRESS_SERVER = "192.168.240.204"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -166,7 +171,8 @@ CORS_ALLOW_METHODS = ('GET', 'POST', 'PUT')
 CORS_ALLOWED_ORIGINS = ( 
     "http://localhost:19006", 
     "http://localhost:19007",
+    "http://192.168.1.10:19006"
 )
-ALLOWED_HOSTS = ["192.168.43.202", "localhost", "127.0.0.1", "192.168.160.204", "192.168.70.204"]
+ALLOWED_HOSTS = [ADDRESS_SERVER , "localhost"]
 
-CSRF_TRUSTED_ORIGINS = ["http://localhost:19006", "http://localhost:19007", "http://192.168.160.204:19006", "http://192.168.70.204:19006"]
+CSRF_TRUSTED_ORIGINS = ["http://localhost:19006","http://"+ADDRESS_SERVER+":19006"]

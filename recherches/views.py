@@ -1,90 +1,46 @@
-from django_filters.rest_framework import DjangoFilterBackend
+from django.contrib.auth import login, logout
+from django.contrib.auth import authenticate
+from django.views.decorators.csrf import csrf_exempt
+from rest_framework.authtoken.models import Token
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.status import (
+    HTTP_400_BAD_REQUEST,
+    HTTP_404_NOT_FOUND,
+    HTTP_200_OK
+)
+import requests
+
+from rest_framework.validators import UniqueValidator
+from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+from django.contrib.auth.models import User
 from rest_framework import generics
-from .models import Chapitre, Notation, Branche, Classe, Categorie, Propos_Correction, Eleve, Ecole, Exo, MaisonEdition, Auteur, Livre, Matiere, Question, SousQuestion, TypeSquelette
+from rest_framework import permissions
+from rest_framework import status
+from rest_framework import views
+from rest_framework.response import Response
+from django.http import HttpResponse
+from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Image
+from reportlab.lib.units import cm, inch
+from django_filters.rest_framework import DjangoFilterBackend
+from io import BytesIO
+from reportlab.lib.units import inch
+from PIL import Image as PILImage
+from django.conf import settings
+from .models import Chapitre, Photo, Notation, Branche, Classe, Categorie, Propos_Correction, Eleve, Exo,  Livre, Matiere
 from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
-                          MaisonEditionSerializer,
                           LivreSerializer,
                           MatiereSerializer,
-                          QuestionSerializer,
-                          SousQuestionSerializer,
-                          TypeSqueletteSerializer,
                           BrancheSerializer,
                           EleveSerializer,
                           CorrectionSerializer,
-                          EcoleSerializer,
                           CategorieSerializer,
-                          AuteurSerializer,
-                          NotationSerializer)
-
-# Create your views here.
-
-# class LivreList(generics.ListCreateAPIView):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Livre.objects.all()
-#   serializer_class = LivreSerializer
-#   filter_backends = [DjangoFilterBackend]
-#   filterset_fields = ['nom']
-
-
-# class LivreDetail(generics.RetrieveUpdateDestroyAPIView):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Livre.objects.all()
-#   serializer_class = LivreSerializer
-
-
-# class MatiereViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Matiere.objects.all()
-#   serializer_class = MatiereSerializer
-#   filter_backends = [DjangoFilterBackend]
-#   filterset_fields = ['nom']
-
-
-# class MaisonEditionViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = MaisonEdition.objects.all()
-#   serializer_class = MaisonEditionSerializer
-#   filter_backends = [DjangoFilterBackend]
-#   filterset_fields = ['nom']
-
-
-# class AuteurViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Auteur.objects.all()
-#   serializer_class = AuteurSerializer
-
-
-# class TypeSqueletteViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = TypeSquelette.objects.all()
-#   serializer_class = TypeSqueletteSerializer
-
-
-# class LivreViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Livre.objects.all()
-#   serializer_class = LivreSerializer
-#   filter_backends = [DjangoFilterBackend]
-#   filterset_fields = ['nom']
-#   lookup_field = "slug"
-
-
-# class ChapitreViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Chapitre.objects.all()
-#   serializer_class = ChapitreSerializer
-
-
-# class QuestionViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = Question.objects.all()
-#   serializer_class = QuestionSerializer
-
-
-# class SousQuestionViewSet(viewsets.ModelViewSet):
-#   # permission_classes = (IsAuthorOrReadOnly,) # new
-#   queryset = SousQuestion.objects.all()
-#   serializer_class = SousQuestionSerializer
+                          NotationSerializer,
+                          PhotoSerializer,
+                          RegisterSerializer,
+                          UserSerializer)
 
 
 class MatiereList(generics.ListCreateAPIView):
@@ -99,32 +55,6 @@ class MatiereDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Matiere.objects.all()
   serializer_class = MatiereSerializer
-
-
-class MaisonEditionList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = MaisonEdition.objects.all()
-  serializer_class = MaisonEditionSerializer
-  filter_backends = [DjangoFilterBackend]
-  filterset_fields = ['nom']
-
-
-class MaisonEditionDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = MaisonEdition.objects.all()
-  serializer_class = MaisonEditionSerializer
-
-
-class AuteurList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Auteur.objects.all()
-  serializer_class = AuteurSerializer
-
-
-class AuteurDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Auteur.objects.all()
-  serializer_class = AuteurSerializer
 
 
 class ClasseList(generics.ListCreateAPIView):
@@ -143,18 +73,6 @@ class ClasseDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Classe.objects.all()
   serializer_class = ClasseSerializer
-
-
-class TypeSqueletteList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = TypeSquelette.objects.all()
-  serializer_class = TypeSqueletteSerializer
-
-
-class TypeSqueletteDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = TypeSquelette.objects.all()
-  serializer_class = TypeSqueletteSerializer
 
 
 class LivreList(generics.ListCreateAPIView):
@@ -196,30 +114,6 @@ class ChapitreDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = ChapitreSerializer
 
 
-class QuestionList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Question.objects.all()
-  serializer_class = QuestionSerializer
-
-
-class QuestionDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Question.objects.all()
-  serializer_class = QuestionSerializer
-
-
-class SousQuestionList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = SousQuestion.objects.all()
-  serializer_class = SousQuestionSerializer
-
-
-class SousQuestionDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = SousQuestion.objects.all()
-  serializer_class = SousQuestionSerializer
-
-
 class ExoList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Exo.objects.all()
@@ -256,18 +150,6 @@ class EleveDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = EleveSerializer
 
 
-class EcoleList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Ecole.objects.all()
-  serializer_class = EcoleSerializer
-
-
-class EcoleDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Ecole.objects.all()
-  serializer_class = EcoleSerializer
-
-
 class CategorieList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Categorie.objects.all()
@@ -302,3 +184,115 @@ class NotationDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Notation.objects.all()
   serializer_class = NotationSerializer
+
+
+class ImagePDFView(generics.ListCreateAPIView):
+
+  def __init__(self) -> None:
+    self._W, _H = (21*cm, 29.7*cm)
+    self.A4 = (self._W, _H)
+
+  def get(self, request, *args, **kwargs):
+      # Get the list of image paths from the database
+      response = requests.get(
+          'http://'+settings.ADDRESS_SERVER+':8000/api/corrections/'+str(kwargs['pk'])+'/')
+      data1 = response.json()
+      image_paths = data1['photos']
+
+      # Create a buffer to receive PDF data.
+      buffer = BytesIO()
+
+      # Create the PDF object, using the buffer as its "file."
+      doc = SimpleDocTemplate(buffer, pagesize=self.A4)
+
+      # Create a container for the table data and column widths
+      data = []
+      col_widths = []
+
+      # Loop through each image path and create an Image object with resized image
+      for path in image_paths:
+          # Open the image and resize it to fit the page
+          img = PILImage.open(requests.get(path['url'], stream=True).raw)
+          img_data = BytesIO()
+          img.save(img_data, format='JPEG')
+
+          # Create a new row for the image
+          row_data = [Image(img_data, width=7.5 * inch, height=5.5 * inch)]
+          data.append(row_data)
+
+          # Set the column width for the new row
+          col_widths.append(self._W)
+
+      # Create the table and apply styles
+      table = Table(data, colWidths=col_widths)
+      table.setStyle(TableStyle([
+          ('BACKGROUND', (0, 0), (-1, -1), colors.white),
+          ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+          ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+          ('INNERGRID', (0, 0), (-1, -1), 0.25, colors.black),
+      ]))
+
+      # Rotate the table to display images vertically
+      table.rotate = 90
+
+      # Add the table to the PDF document
+      elements = [table]
+      doc.build(elements)
+
+      # Get the value of the BytesIO buffer and write it to the response.
+      response = HttpResponse(content_type='application/pdf')
+      response['Content-Disposition'] = 'attachment; filename="image_table.pdf"'
+      pdf = buffer.getvalue()
+      buffer.close()
+      response.write(pdf)
+      return response
+
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes((AllowAny,))
+def login(request):
+    username = request.data.get("username")
+    password = request.data.get("password")
+    if username is None or password is None:
+        return Response({'error': 'Please provide both username and password'},
+                        status=HTTP_400_BAD_REQUEST)
+    user = authenticate(username=username, password=password)
+    if not user:
+        return Response({'error': 'Invalid Credentials'},
+                        status=HTTP_404_NOT_FOUND)
+    token, _ = Token.objects.get_or_create(user=user)
+    return Response({'token': token.key},
+                    status=HTTP_200_OK)
+
+
+class LogoutView(views.APIView):
+
+    def post(self, request, format=None):
+        logout(request)
+        return Response(None, status=status.HTTP_204_NO_CONTENT)
+
+
+class ProfileView(generics.RetrieveAPIView):
+    serializer_class = UserSerializer
+
+    def get_object(self):
+        return self.request.user
+
+
+class RegisterView(generics.CreateAPIView):
+    queryset = User.objects.all()
+    permission_classes = (AllowAny,)
+    serializer_class = RegisterSerializer
+
+
+class PhotoList(generics.ListCreateAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Photo.objects.all()
+  serializer_class = PhotoSerializer
+
+
+class PhotoDetail(generics.RetrieveUpdateDestroyAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Photo.objects.all()
+  serializer_class = PhotoSerializer

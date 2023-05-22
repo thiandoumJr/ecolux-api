@@ -1,53 +1,11 @@
 from django.db import models
 from datetime import datetime
-
+from django.contrib.postgres.fields import ArrayField
 from django.utils.translation import gettext_lazy as _
   
 class Photo(models.Model):
   numero = models.IntegerField(null=True, blank=True) 
   url = models.ImageField(upload_to='images/', blank=True)
-  
-class Ecole(models.Model):
-  nom = models.CharField(max_length=50, blank=False)
-  aliases = models.CharField(max_length=50, blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['updated_at', 'nom']
-    verbose_name = _("Ecole")
-    verbose_name_plural = _("Ecoles")
-    
-
-  def __str__(self):
-    return self.nom
-  
-class MaisonEdition(models.Model):
-  nom = models.CharField(max_length=50, blank=False)
-  description = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['updated_at', 'nom']
-
-  def __str__(self):
-    return self.nom
-
-class Auteur(models.Model):
-  nom = models.CharField(max_length=50, blank=False)
-  prenom = models.CharField(max_length=50, blank=False)
-  profession = models.CharField(max_length=50, blank=False)
-  bio = models.TextField()
-  telephone = models.CharField(max_length=20, blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['updated_at', 'nom']
-
-  def __str__(self):
-    return self.nom
 
 class Categorie(models.Model):
   nom = models.CharField(max_length=50, blank=False)
@@ -77,23 +35,7 @@ class Matiere(models.Model):
   def __str__(self):
     return self.nom
 
-
-
-class TypeSquelette(models.Model):
-  nom = models.CharField(max_length=50, blank=False)
-  description = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['updated_at', 'nom']
-
-  def __str__(self):
-    return self.nom
-
-
-
-class SousQuestion(models.Model):
+''' class SousQuestion(models.Model):
   numero = models.IntegerField()
   titre = models.CharField(max_length=150, blank=False)
   description = models.TextField(blank=True)
@@ -101,16 +43,15 @@ class SousQuestion(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   #corrections = models.ManyToManyField(Propos_Correction, blank=True)
 
-
   class Meta:
       ordering = ("numero",)
       verbose_name = _("Sous Question")
       verbose_name_plural = _("Sous Questions")
 
   def __str__(self):
-      return self.titre
+      return self.titre '''
 
-class Question(models.Model):
+''' class Question(models.Model):
   numero = models.IntegerField()
   titre = models.CharField(max_length=150, blank=False)
   description = models.TextField(blank=True)
@@ -125,7 +66,7 @@ class Question(models.Model):
       verbose_name_plural = _("Questions")
 
   def __str__(self):
-      return self.titre
+      return self.titre '''
     
 # class Photos(models.Model):  
 #   question = models.ForeignKey(
@@ -148,8 +89,17 @@ class Eleve(models.Model):
   pseudo = models.CharField(max_length=50, blank=True)
   password = models.CharField(max_length=50, blank=True)
   coordonnees_gps = models.CharField(max_length=50, blank=True)
-  ecole = models.ForeignKey(
-      Ecole, on_delete=models.CASCADE, blank=True, null=True)
+  indicatif = models.CharField(max_length=50, blank=True)
+  mode_discret = models.BooleanField(default=False)
+  infos_basic_updated_at = models.DateTimeField(auto_now=True)
+  nb_propositions = models.IntegerField(blank=True, default=0)
+  nb_corrections = models.IntegerField(blank=True, default=0)
+  note = models.IntegerField(blank=True, default=0)
+  lisibilite = models.IntegerField(blank=True, default=0)
+  explication = models.IntegerField(blank=True, default=0)
+  score_classement = models.IntegerField(blank=True, default=0)
+  tendance = models.IntegerField(blank=True, default=0)
+
   # classe = models.ForeignKey(
   #     Classe, on_delete=models.CASCADE, blank=True, null=True)
   #notations = models.ManyToManyField(Notation, blank=True, null=True)
@@ -167,9 +117,11 @@ class Eleve(models.Model):
       return self.nom
 class Notation(models.Model):
   nb_point = models.FloatField(blank=True, unique=False, default=0)
-  nb_question = models.IntegerField(blank=True, unique=False, default=0)
+  #nb_question = models.IntegerField(blank=True, unique=False, default=0)
+  conformite = models.TextField(blank=True)
+  completude = models.TextField(blank=True)
   lisibilite = models.IntegerField(blank=True, default=0)
-  argumentation = models.IntegerField(blank=True, default=0)
+  explication = models.IntegerField(blank=True, default=0)
   commentaire = models.TextField(blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -193,18 +145,30 @@ class Classe(models.Model):
 
   def __str__(self):
     return self.nom
+  
+def default_questions():
+    return ['1', '2', '3']
     
 class Propos_Correction(models.Model):
+  #numero_questions = ArrayField(models.CharField(max_length=10), default=default_questions)
   nb_points = models.FloatField(blank=True, default=0)
   nb_correcteurs = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, unique=False, default=0)
   photos = models.ManyToManyField(Photo, blank=True)
-  notations = models.ManyToManyField(Notation, blank=True, null=True)
+  notations = models.ManyToManyField(Notation, blank=True)
   eleve = models.ForeignKey(
       Eleve, on_delete=models.CASCADE, blank=True, null=True)
+  lisibilite = models.FloatField(blank=True, default=0)
+  explication = models.FloatField(blank=True, default=0)
+  nb_conformite = models.IntegerField(blank=True, default=0)
+  nb_inconformite = models.IntegerField(blank=True, default=0)
+  nb_completude = models.IntegerField(blank=True, default=0)
+  nb_incompletude = models.IntegerField(blank=True, default=0)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  
+  meth_soumission = models.IntegerField(blank=True, default=0)
+  active = models.BooleanField(default=False)
+
   class Meta:
     ordering = ['nb_telechargements']
 
@@ -217,6 +181,8 @@ class Exo(models.Model):
   #questions = models.ManyToManyField(Question, blank=True)
   corrections = models.ManyToManyField(Propos_Correction, blank=True)
   #eleves = models.ManyToManyField(Eleve, blank=True)
+  ouverture_solution = models.BooleanField(default=False)
+
 
   class Meta:
       ordering = ("numero",)
@@ -232,6 +198,8 @@ class Chapitre(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
     exos = models.ManyToManyField(Exo, blank=True)
+    nbre_exos = models.IntegerField(blank=True)
+
 
     class Meta:
       ordering = ("titre",)
@@ -250,13 +218,14 @@ class Livre(models.Model):
   chapitres = models.ManyToManyField(Chapitre, blank=True)
   # eleve = models.ForeignKey(
   #     Eleve, on_delete=models.CASCADE, blank=True, null=True)
-  auteurs = models.ManyToManyField(Auteur, blank=True)
-  maison_edition = models.ForeignKey(
-      MaisonEdition, on_delete=models.CASCADE, blank=True, null=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
-  type_squelette = models.ForeignKey(
-      TypeSquelette, on_delete=models.CASCADE, blank=True, null=True)
   classes = models.ManyToManyField(Classe, blank=True)
+  auteurs = models.CharField(max_length=250, blank=True)
+  maison_edition = models.CharField(max_length=250, blank=True)
+  motif_rejet = models.CharField(max_length=250, blank=True)
+  date_evaluation = models.DateField(auto_now_add=True)
+  etat = models.CharField(max_length=10, blank=True)
+  nbre_chapitres = models.IntegerField(blank=True, default=0)
 
   class Meta:
       ordering = ("nom",)

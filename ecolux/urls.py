@@ -16,22 +16,27 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path, include, re_path
-import mptt_urls
+from django.urls import path, include
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
     SpectacularSwaggerView
 )
-
+from recherches import views
 
 urlpatterns = [
+    path('login/', views.login),
+    path('logout/', views.LogoutView.as_view()),
+    path('profile/', views.ProfileView.as_view()),
+    path('register/', views.RegisterView.as_view(), name='auth_register'),
     path('admin/', admin.site.urls),
     path("api/", include("recherches.urls")), 
     
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc",),
     path("api/schema/swagger-ui/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path('login/', include('rest_framework.urls'))
+
     
     # re_path(r'^chapitre/(?P<path>.*)', mptt_urls.view(
     #     model='recherches.models.Chapitre', 
