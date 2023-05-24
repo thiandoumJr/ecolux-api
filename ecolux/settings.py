@@ -26,8 +26,6 @@ SECRET_KEY = 'django-insecure-w)_+#wv4v7^0p+xe3vcud!7=*c-wtw+$a4kp-k7@-n4u^^4(n3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-
 
 # Application definition
 
@@ -39,9 +37,11 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     
-    #module de recherche
-    'recherches.apps.RecherchesConfig',
-    
+    #notre app
+    #'recherches.apps.RecherchesConfig',
+    'recherches',
+    'paydunya',
+
     'rest_framework',
     "corsheaders",
     
@@ -162,7 +162,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.240.204"
+ADDRESS_SERVER = ''
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -171,8 +171,8 @@ CORS_ALLOW_METHODS = ('GET', 'POST', 'PUT')
 CORS_ALLOWED_ORIGINS = ( 
     "http://localhost:19006", 
     "http://localhost:19007",
-    "http://192.168.1.10:19006"
+    "http://"+str(ADDRESS_SERVER)+":19006"
 )
-ALLOWED_HOSTS = [ADDRESS_SERVER , "localhost"]
+ALLOWED_HOSTS = ["192.168.240.204" , "localhost", "127.0.0.1"]
 
 CSRF_TRUSTED_ORIGINS = ["http://localhost:19006","http://"+ADDRESS_SERVER+":19006"]
