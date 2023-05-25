@@ -1,5 +1,5 @@
 from django.db import models
-from datetime import datetime
+from django.utils import timezone
 
 # Create your models here.
 
@@ -14,7 +14,7 @@ class PaydunyaPaymentModel(models.Model):
     total_amount = models.FloatField(blank=False, default=0.0)
     mode_prod = models.CharField(max_length=4, blank=False)
     receipt_url = models.URLField(blank=False, default='')
-    created = models.DateTimeField(blank=False, default=datetime.now())
+    created = models.DateTimeField(blank=False, default=timezone.now())
 
     class Meta:
         ordering = ['created']

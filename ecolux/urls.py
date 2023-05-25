@@ -24,6 +24,7 @@ from drf_spectacular.views import (
 )
 from recherches import views
 
+
 urlpatterns = [
     path('login/', views.login),
     path('logout/', views.LogoutView.as_view()),
@@ -37,7 +38,7 @@ urlpatterns = [
     path("api/schema/swagger-ui/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path('login/', include('rest_framework.urls')),
    
-    path('', include('paydunya.urls')),
+    path('', include('paydunyaAPI.urls')),
 
 
     
