@@ -160,7 +160,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = ''
+ADDRESS_SERVER = "192.168.1.16"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -171,7 +171,7 @@ CORS_ALLOWED_ORIGINS = (
     "http://localhost:19007",
     "http://"+str(ADDRESS_SERVER)+":19006"
 )
-ALLOWED_HOSTS = ["192.168.240.204" , "localhost", "127.0.0.1", "192.168.1.17"]
+ALLOWED_HOSTS = ['*']
 
 CSRF_TRUSTED_ORIGINS = ["http://localhost:19006","http://"+ADDRESS_SERVER+":19006"]
 

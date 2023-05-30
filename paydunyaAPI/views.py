@@ -38,8 +38,8 @@ def payViaPaydunyaParAPI(request):
             IPAddr=socket.gethostbyname(hostname)   
             print("Your Computer Name is:"+hostname)   
             print("Your Computer IP Address is:"+IPAddr)
-            if not(IPAddr in ALLOWED_HOSTS):
-                ALLOWED_HOSTS.append(IPAddr)
+            #check if it is an allowed host from settings
+
             #invoice.callback_url = "http://"+IPAddr+":8000/paydunya/IPN/"
             invoice.total_amount = data['total_amount']
             invoice.description = "Soutien d'un montant de "+str(invoice.total_amount)+" FCFA pour Ecolux!"

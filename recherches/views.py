@@ -74,7 +74,7 @@ class ClasseDetail(generics.RetrieveUpdateDestroyAPIView):
   queryset = Classe.objects.all()
   serializer_class = ClasseSerializer
 
-
+@permission_classes((AllowAny, ))
 class LivreList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Livre.objects.all()
