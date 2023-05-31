@@ -81,14 +81,68 @@ class ChapitreSerializer(serializers.ModelSerializer):
 
 
 class LivreSerializer(serializers.ModelSerializer):
-    chapitres = ChapitreSerializer(read_only=True, many=True)
-    classes = ClasseSerializer(read_only=True, many=True)
-    matieres = MatiereSerializer(read_only=True, many=True)
+    chapitres = ChapitreSerializer(label='chapitres', many=True, required=False)
+    classes = ClasseSerializer(label='classes', many=True, required=False)
+    matieres = MatiereSerializer(label='matieres', many=True, required=False)
     # eleves = EleveSerializer(read_only=True, many=False)
+    
+    def validate(self, attrs):
+     return attrs
+    
+    def update(self, instance, validated_data):      
+      for chapitre in validated_data['chapitres']:
+        new_chap = Chapitre.objects.create(**chapitre);
+        instance.chapitres.add(new_chap)
+        
+      instance.save()
+      return instance
+
+    def create(self, validated_data):
+      #chapitres = validated_data.pop('chapitres')
+      #classes = validated_data.pop('classes')
+      #matieres = validated_data.pop('matieres')
+      
+      livre = Livre.objects.create(**validated_data)
+      
+      # for chapitre in chapitres:
+      #   new_chap = Chapitre.objects.create(**chapitre);
+      #   livre.chapitres.add(new_chap)
+        
+      # for chapitre in matieres:
+      #   new_chap = Matiere.objects.create(**chapitre);
+      #   livre.matieres.add(new_chap)
+        
+      # for chapitre in classes:
+      #   new_chap = Classe.objects.create(**chapitre);
+      #   livre.classes.add(new_chap)
+
+      livre.save()
+      return livre
+  
+      
 
     class Meta:
       model = Livre
       fields = '__all__'
+      # fields = (
+      #   "id",
+      #   "nom",
+      #   "date_publication",
+      #   "description",
+      #   "est_corrige",
+      #   "updated_at",
+      #   "created_at",
+      #   "chapitres",
+      #   "aliases",
+      #   "matieres",
+      #   "classes",
+      #   "auteurs",
+      #   "maison_edition",
+      #   "motif_rejet",
+      #   "date_evaluation",
+      #   "etat",
+      #   "nbre_chapitres",
+      #   "nbre_pages")
 
 
 class LoginSerializer(serializers.Serializer):
