@@ -26,8 +26,6 @@ SECRET_KEY = 'django-insecure-w)_+#wv4v7^0p+xe3vcud!7=*c-wtw+$a4kp-k7@-n4u^^4(n3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
-
 
 # Application definition
 
@@ -39,12 +37,12 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     
-    #module de recherche
-    'recherches.apps.RecherchesConfig',
-    
+    #nos apps
+    'recherches',
+    'paydunyaAPI',
+
     'rest_framework',
     "corsheaders",
-    
     'drf_spectacular',
     
     'django_filters',
@@ -171,8 +169,27 @@ CORS_ALLOW_METHODS = ('GET', 'POST', 'PUT')
 CORS_ALLOWED_ORIGINS = ( 
     "http://localhost:19006", 
     "http://localhost:19007",
-    "http://192.168.1.10:19006"
+    "http://"+str(ADDRESS_SERVER)+":19006"
 )
-ALLOWED_HOSTS = [ADDRESS_SERVER , "localhost"]
+ALLOWED_HOSTS = ['*']
 
 CSRF_TRUSTED_ORIGINS = ["http://localhost:19006","http://"+ADDRESS_SERVER+":19006"]
+
+
+
+
+PAYDUNYA_ACCESS_TOKENS = {
+  'PAYDUNYA-MASTER-KEY': "PzBPS8iT-8Lst-EKru-ERUT-Qn4ouCxJqisQ",
+  'PAYDUNYA-PRIVATE-KEY': "test_private_ofIMIq6aJq4zQThCIzYYI87cOqv",
+  'PAYDUNYA-TOKEN': "lH3SWnaBXYpckDptmQOr"
+}
+
+# Configuration des informations de votre service/entreprise
+PAYDUNYA_STORE_INFOS = {
+  'name': "Ecolux", # Seul le nom est requis
+  'tagline': "Ecolux, au service de l'éducation!",
+  'postal_address': "",
+  'phone_number': "",
+  'website_url': "",
+  'logo_url': "https://drive.google.com/uc?id=1BZ0R65GXj8ixTK1AD3bb8i1VpX2vmibv"
+}

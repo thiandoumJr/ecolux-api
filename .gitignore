@@ -1,4 +1,7 @@
-.venv/
-.db.sqlite3/
-.schema.yml/
-.images/
+venv/
+schema.yml/
+images/
+VirtualEnvironment/
+**/__pycache__/
+db.sqlite3
+.venv

@@ -82,8 +82,8 @@ class ChapitreSerializer(serializers.ModelSerializer):
 
 class LivreSerializer(serializers.ModelSerializer):
     chapitres = ChapitreSerializer(label='chapitres', many=True, required=False)
-    classes = ClasseSerializer(label='classes', many=True, required=False)
-    matieres = MatiereSerializer(label='matieres', many=True, required=False)
+    #classes = ClasseSerializer(label='classes', many=True, required=False)
+    #matieres = MatiereSerializer(label='matieres', many=True, required=False)
     # eleves = EleveSerializer(read_only=True, many=False)
     
     def validate(self, attrs):
