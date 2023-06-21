@@ -208,7 +208,7 @@ class Chapitre(models.Model):
     
 class Livre(models.Model):
   couverture = models.ImageField(upload_to='images/', blank=True)
-  nom = models.CharField(max_length=50, blank=False)
+  nom = models.CharField(max_length=50, blank=True)
   aliases = models.CharField(max_length=50, blank=True)
   date_publication = models.DateTimeField(auto_now=True)
   description = models.TextField(blank=True)
@@ -216,16 +216,17 @@ class Livre(models.Model):
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   chapitres = models.ManyToManyField(Chapitre, blank=True)
-  # eleve = models.ForeignKey(
-  #     Eleve, on_delete=models.CASCADE, blank=True, null=True)
-  matieres = models.ManyToManyField(Matiere, blank=True)
-  classes = models.ManyToManyField(Classe, blank=True)
+  #matieres = models.ManyToManyField(Matiere, blank=True)
+  #classes = models.ManyToManyField(Classe, blank=True)
+  classes = models.CharField(max_length=250, blank=True)
+  matieres = models.CharField(max_length=250, blank=True)
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   motif_rejet = models.CharField(max_length=250, blank=True)
   date_evaluation = models.DateField(auto_now_add=True)
   etat = models.CharField(max_length=10, blank=True)
   nbre_chapitres = models.IntegerField(blank=True, default=0)
+  nbre_pages = models.IntegerField(blank=True, default=0)
 
   class Meta:
       ordering = ("nom",)
