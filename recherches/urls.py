@@ -1,5 +1,8 @@
 from django.urls import path
-from recherches.views import ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, EleveDetail, EleveList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, MatiereDetail, MatiereList
+from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, 
+                              UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, 
+                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, 
+                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -45,8 +48,9 @@ urlpatterns = [
     path("photos/<int:pk>/", PhotoDetail.as_view(), name="photo_detail"),
     path("photos/", PhotoList.as_view(), name="photo_list"),
 
-    path("eleves/<int:pk>/", EleveDetail.as_view(), name="eleve_detail"),
-    path("eleves/", EleveList.as_view(), name="eleve_list"),
+    path("utilisateurs/<int:pk>/", UtilisateurDetail.as_view(), name="Utilisateur_detail"),
+    path("utilisateurs/", UtilisateurList.as_view(), name="Utilisateur_list"),
+    path('utilisateurs/exists/<str:tel>/', IsExistingPhoneNumber.as_view(), name='is_existing_phone_number'),
 
     path("branches/<int:pk>/", BrancheDetail.as_view(), name="branche_detail"),
     path("branches/", BrancheList.as_view(), name="branche_list"),
@@ -59,4 +63,6 @@ urlpatterns = [
     # path("livres/<slug:slug>/<slug:slugChap>/", ChapitreListView.as_view(), name="livre_item"),
     #     # path("chapitres/", ChapitreListView.as_view(), name="store_home"),
     #     # path("chapitres/<slug:slug>/", ChapitreDetail.as_view(), name="chapitre"),
+
+    path("statuts/tout", EverythingRelatedToStatus.as_view(), name="statuts_everything"),
 ]

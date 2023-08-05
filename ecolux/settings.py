@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     
     'django_filters',
     'rest_framework.authtoken',
+    "debug_toolbar",
 ]
 
 MIDDLEWARE = [
@@ -58,6 +59,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
 ]
 
 ROOT_URLCONF = 'ecolux.urls'
@@ -110,6 +112,9 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+AUTH_USER_MODEL = 'recherches.Utilisateur'
+AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/4.1/topics/i18n/
@@ -160,7 +165,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.240.204"
+ADDRESS_SERVER = "192.168.1.11"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -175,7 +180,12 @@ ALLOWED_HOSTS = ['*']
 
 CSRF_TRUSTED_ORIGINS = ["http://localhost:19006","http://"+ADDRESS_SERVER+":19006"]
 
-
+INTERNAL_IPS = [
+    # ...
+    "127.0.0.1",
+    ADDRESS_SERVER,
+    # ...
+]
 
 
 PAYDUNYA_ACCESS_TOKENS = {
