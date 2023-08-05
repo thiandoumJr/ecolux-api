@@ -9,8 +9,8 @@ from rest_framework.status import (
     HTTP_404_NOT_FOUND,
     HTTP_200_OK
 )
-import requests
-
+import requests, json
+from django.db.models import Prefetch
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
@@ -29,19 +29,78 @@ from io import BytesIO
 from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
-from .models import Chapitre, Photo, Notation, Branche, Classe, Categorie, Propos_Correction, Eleve, Exo,  Livre, Matiere
+from .custom_methods import getListWithoutDuplicatedObject
+from .models import (Chapitre, Photo, Notation, Branche, Classe, Categorie, Propos_Correction, Utilisateur, Exo,  Livre, 
+                     Matiere, Statut, Niveau)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
                           LivreSerializer,
                           MatiereSerializer,
                           BrancheSerializer,
-                          EleveSerializer,
+                          UtilisateurSerializer,
                           CorrectionSerializer,
                           CategorieSerializer,
                           NotationSerializer,
                           PhotoSerializer,
-                          RegisterSerializer,
-                          UserSerializer)
+                          UserSerializer,
+                          StatutSerializer,
+                          NiveauSerializer)
 
+
+@permission_classes((AllowAny, ))
+class SignUpView(views.APIView):
+   def post(self, request, format=None):
+        serializer = UtilisateurSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()  
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+   
+
+@permission_classes((AllowAny, ))
+class IsExistingPhoneNumber(views.APIView):
+    def get_object (self, tel):
+       try:
+          print(tel)
+          return Utilisateur.objects.get(tel = tel)
+       except Utilisateur.DoesNotExist:
+          return None
+       
+    def  get(self, request, tel, format=None):
+        user = self.get_object(tel=tel)
+        response = {"userExists": None}
+        if (user):
+          response["userExists"] = True
+        else: 
+          response["userExists"] = False
+        return Response(json.dumps(response))
+
+
+@permission_classes((AllowAny, ))
+class EverythingRelatedToStatus(views.APIView):
+    def get(self, request, format=None):
+        statuts = Statut.objects.prefetch_related('niveaux__classe_set__branche_set').all()
+        niveaux = []
+        classes = []
+        branches = []
+        for statut in statuts:
+           for niveau in statut.niveaux.all():
+              niveaux.append(niveau)
+              for classe in niveau.classe_set.all():
+                  classes.append(classe)
+                  for branche in classe.branche_set.all():
+                      branches.append(branche)
+        statutsSerializer = StatutSerializer(statuts, many=True)
+        niveauxSerializer = NiveauSerializer(niveaux, many=True)
+        classesSerializer = ClasseSerializer(classes, many=True)
+        branchesSerializer = BrancheSerializer(branches, many=True)
+        classes = getListWithoutDuplicatedObject(classesSerializer.data)
+        niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
+        statuts = getListWithoutDuplicatedObject(statutsSerializer.data)
+        branches = getListWithoutDuplicatedObject(branchesSerializer.data)
+        data = {'statuts':statuts, 'niveaux': niveaux, 'classes':classes, 'branches':branches}
+        return Response(data)
+
+    
 
 class MatiereList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
@@ -138,16 +197,16 @@ class BrancheDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = BrancheSerializer
 
 
-class EleveList(generics.ListCreateAPIView):
+class UtilisateurList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Eleve.objects.all()
-  serializer_class = EleveSerializer
+  queryset = Utilisateur.objects.all()
+  serializer_class = UtilisateurSerializer
 
 
-class EleveDetail(generics.RetrieveUpdateDestroyAPIView):
+class UtilisateurDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Eleve.objects.all()
-  serializer_class = EleveSerializer
+  queryset = Utilisateur.objects.all()
+  serializer_class = UtilisateurSerializer
 
 
 class CategorieList(generics.ListCreateAPIView):
@@ -252,22 +311,24 @@ class ImagePDFView(generics.ListCreateAPIView):
 @api_view(["POST"])
 @permission_classes((AllowAny,))
 def login(request):
-    username = request.data.get("username")
+    tel = request.data.get("tel")
     password = request.data.get("password")
-    if username is None or password is None:
-        return Response({'error': 'Please provide both username and password'},
+    if tel is None or password is None:
+        return Response({'error': 'Please provide both phone number and password'},
                         status=HTTP_400_BAD_REQUEST)
-    user = authenticate(username=username, password=password)
-    if not user:
+    utilisateur = authenticate(tel=tel, password=password)
+    if not utilisateur:
         return Response({'error': 'Invalid Credentials'},
                         status=HTTP_404_NOT_FOUND)
-    token, _ = Token.objects.get_or_create(user=user)
-    return Response({'token': token.key},
+    print(type(utilisateur))
+    token, _ = Token.objects.get_or_create(user=utilisateur)
+    userResponse = UtilisateurSerializer(token.user)
+    print(userResponse.data)
+    return Response({'token': token.key, 'user': userResponse.data},
                     status=HTTP_200_OK)
 
 
 class LogoutView(views.APIView):
-
     def post(self, request, format=None):
         logout(request)
         return Response(None, status=status.HTTP_204_NO_CONTENT)
@@ -280,10 +341,11 @@ class ProfileView(generics.RetrieveAPIView):
         return self.request.user
 
 
-class RegisterView(generics.CreateAPIView):
+"""class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     permission_classes = (AllowAny,)
-    serializer_class = RegisterSerializer
+    serializer_class = RegisterSerializer"""
+
 
 
 class PhotoList(generics.ListCreateAPIView):

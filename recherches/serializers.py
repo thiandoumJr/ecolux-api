@@ -4,7 +4,19 @@ from django.contrib.auth import authenticate
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from .models import Chapitre, Notation, Eleve, Photo, Categorie, Branche, Propos_Correction, Classe, Exo, Matiere, Livre
+from .models import (Chapitre, Notation, Utilisateur, Photo, Categorie, Branche, Propos_Correction, Classe, Exo, Matiere, 
+                     Livre, Statut, Niveau)
+
+
+class NiveauSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Niveau
+
+class StatutSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Statut
 
 
 class BrancheSerializer(serializers.ModelSerializer):
@@ -25,14 +37,42 @@ class CategorieSerializer(serializers.ModelSerializer):
     model = Categorie
 
 
-class EleveSerializer(serializers.ModelSerializer):
+class UtilisateurSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
-    model = Eleve
+    model = Utilisateur
+
+  def create(self, validated_data):
+    return Utilisateur.objects.create_user(**validated_data)
+  
+  def update(self, instance, validated_data):
+    instance.tel = validated_data.get('tel', instance.tel)
+    instance.statut = validated_data.get('statut', instance.statut)
+    instance.branche = validated_data.get('branche', instance.branche)
+    instance.classe = validated_data.get('classe', instance.classe)
+    instance.niveau = validated_data.get('niveau', instance.niveau)
+    instance.photo = validated_data.get('photo', instance.photo)
+    instance.first_name = validated_data.get('first_name', instance.first_name)
+    instance.last_name = validated_data.get('last_name', instance.last_name)
+    instance.coordonnees_gps = validated_data.get('coordonnees_gps', instance.coordonnees_gps)
+    instance.indicatif = validated_data.get('indicatif', instance.indicatif)
+    instance.mode_discret = validated_data.get('mode_discret', instance.mode_discret)
+    instance.infos_basic_updated_at = validated_data.get('infos_basic_updated_at', instance.infos_basic_updated_at)
+    instance.nb_propositions = validated_data.get('nb_propositions', instance.nb_propositions)
+    instance.nb_corrections = validated_data.get('nb_corrections', instance.nb_corrections)
+    instance.note = validated_data.get('note', instance.note)
+    instance.lisibilite = validated_data.get('lisibilite', instance.lisibilite)
+    instance.explication = validated_data.get('explication', instance.explication)
+    instance.score_classement = validated_data.get('score_classement', instance.score_classement)
+    instance.tendance = validated_data.get('tendance', instance.tendance)
+    if(validated_data.get('password')):
+      instance.set_password(validated_data.get('password'))
+    instance.save()
+    return instance
 
 
 class NotationSerializer(serializers.ModelSerializer):
-    eleve = EleveSerializer(read_only=True, many=False)
+    Utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
     class Meta:
       model = Notation
@@ -42,7 +82,7 @@ class NotationSerializer(serializers.ModelSerializer):
 class CorrectionSerializer(serializers.ModelSerializer):
   notations = NotationSerializer(read_only=True, many=True)
   photos = PhotoSerializer(read_only=True, many=True)
-  eleve = EleveSerializer(read_only=True, many=False)
+  utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
   class Meta:
     fields = '__all__'
@@ -64,7 +104,7 @@ class ClasseSerializer(serializers.ModelSerializer):
 class ExoSerializer(serializers.ModelSerializer):
   #questions = QuestionSerializer(read_only=True, many=True)
   corrections = CorrectionSerializer(read_only=True, many=True)
-  #eleves = EleveSerializer(read_only=True, many=True)
+  #Utilisateurs = UtilisateurSerializer(read_only=True, many=True)
 
   class Meta:
     model = Exo
@@ -84,7 +124,7 @@ class LivreSerializer(serializers.ModelSerializer):
     chapitres = ChapitreSerializer(label='chapitres', many=True, required=False)
     #classes = ClasseSerializer(label='classes', many=True, required=False)
     #matieres = MatiereSerializer(label='matieres', many=True, required=False)
-    # eleves = EleveSerializer(read_only=True, many=False)
+    # Utilisateurs = UtilisateurSerializer(read_only=True, many=False)
     
     def validate(self, attrs):
      return attrs
@@ -190,14 +230,13 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'username',
-            'email',
             'first_name',
             'last_name',
         ]
 
 
-class RegisterSerializer(serializers.ModelSerializer):
-    email = serializers.EmailField(
+"""class RegisterSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(
         required=True,
         validators=[UniqueValidator(queryset=User.objects.all())]
     )
@@ -209,7 +248,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('username', 'password', 'password2',
-                  'email', 'first_name', 'last_name')
+                  'first_name', 'last_name')
         extra_kwargs = {
             'first_name': {'required': True},
             'last_name': {'required': True}
@@ -218,14 +257,13 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs['password'] != attrs['password2']:
             raise serializers.ValidationError(
-                {"password": "Password fields didn't match."})
+                {"password": "Les deux mot de passes ne matchent pas."})
 
         return attrs
 
     def create(self, validated_data):
         user = User.objects.create(
             username=validated_data['username'],
-            email=validated_data['email'],
             first_name=validated_data['first_name'],
             last_name=validated_data['last_name']
         )
@@ -234,7 +272,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         user.save()
 
         return user
-
+"""
+    
 
 class PhotoSerializer(serializers.ModelSerializer):
   #corrections = CorrectionSerializer(read_only=True, many=True)
