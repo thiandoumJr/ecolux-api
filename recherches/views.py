@@ -44,6 +44,7 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
                           UserSerializer,
                           StatutSerializer,
                           NiveauSerializer)
+from .filters import (LivreFilter)
 
 
 @permission_classes((AllowAny, ))
@@ -106,7 +107,6 @@ class MatiereList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Matiere.objects.all()
   serializer_class = MatiereSerializer
-  filter_backends = [DjangoFilterBackend]
   filterset_fields = ['nom']
 
 
@@ -121,11 +121,10 @@ class ClasseList(generics.ListCreateAPIView):
   queryset = Classe.objects.all()
   serializer_class = ClasseSerializer
 
-  search_fields = (
-      '^nom', '^aliases')
+  filterset_fields = ['niveau']
 
   ordering_fields = (
-      'nom')
+      'rang')
 
 
 class ClasseDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -133,17 +132,41 @@ class ClasseDetail(generics.RetrieveUpdateDestroyAPIView):
   queryset = Classe.objects.all()
   serializer_class = ClasseSerializer
 
-@permission_classes((AllowAny, ))
+
+class NiveauList(generics.ListCreateAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Niveau.objects.all()
+  serializer_class = NiveauSerializer
+
+  ordering_fields = (
+      'rang')
+
+
+class NiveauDetail(generics.RetrieveUpdateDestroyAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Niveau.objects.all()
+  serializer_class = NiveauSerializer
+
+
 class LivreList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Livre.objects.all()
   serializer_class = LivreSerializer
-  # filter_backends = [DjangoFilterBackend]
-  # filterset_fields = ['nom', 'aliases']
 
   search_fields = (
-      '^nom', '^aliases', '^chapitres__titre', '^classes__nom'
+      '^nom', '^aliases', '^chapitres__titre',
   )
+  ordering_fields = (
+      'nom')
+  
+@permission_classes((AllowAny, ))
+class LivreList2(generics.ListCreateAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Livre.objects.all()
+  serializer_class = LivreSerializer
+
+  filterset_class = LivreFilter
+
   ordering_fields = (
       'nom')
 
@@ -189,6 +212,9 @@ class BrancheList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Branche.objects.all()
   serializer_class = BrancheSerializer
+
+  filterset_fields = ['classe']
+  
 
 
 class BrancheDetail(generics.RetrieveUpdateDestroyAPIView):
