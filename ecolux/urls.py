@@ -32,6 +32,7 @@ urlpatterns = [
     path('register/', views.RegisterView.as_view(), name='auth_register'),
     path('admin/', admin.site.urls),
     path("api/", include("recherches.urls")), 
+    path("apis/", include("salleDesProfs.urls")), 
     
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/schema/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc",),

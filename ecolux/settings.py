@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     #nos apps
     'recherches',
     'paydunyaAPI',
+    'salleDesProfs',
 
     'rest_framework',
     "corsheaders",
@@ -160,7 +161,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.240.204"
+ADDRESS_SERVER = "192.168.136.204"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
