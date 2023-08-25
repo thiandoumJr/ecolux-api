@@ -148,25 +148,15 @@ class NiveauDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = NiveauSerializer
 
 
+@permission_classes((AllowAny, ))
 class LivreList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Livre.objects.all()
   serializer_class = LivreSerializer
-
-  search_fields = (
-      '^nom', '^aliases', '^chapitres__titre',
-  )
-  ordering_fields = (
-      'nom')
-  
-@permission_classes((AllowAny, ))
-class LivreList2(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Livre.objects.all()
-  serializer_class = LivreSerializer
-
   filterset_class = LivreFilter
-
+  search_fields = (
+      '^nom', '^aliases',
+  )
   ordering_fields = (
       'nom')
 

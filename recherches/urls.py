@@ -1,14 +1,13 @@
 from django.urls import path
 from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, 
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, 
-                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, LivreList2,
+                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, NiveauDetail, NiveauList)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
 
     path("livres/", LivreList.as_view(), name="livre_list"),
-    path("livres-2/", LivreList2.as_view(), name="livre_list_2"),
     path("livres/<int:pk>/", LivreDetail.as_view(), name="livre_detail"),
     path("livres/<int:pk>/<int:pk1>/",
          ChapitreList.as_view(), name="chapitre_list"),
