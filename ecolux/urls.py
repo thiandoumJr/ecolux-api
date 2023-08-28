@@ -29,7 +29,7 @@ urlpatterns = [
     path('login/', views.login),
     path('logout/', views.LogoutView.as_view()),
     path('profile/', views.ProfileView.as_view()),
-    path('register/', views.RegisterView.as_view(), name='auth_register'),
+    path('register/', views.SignUpView.as_view(), name='auth_register'),
     path('admin/', admin.site.urls),
     path("api/", include("recherches.urls")), 
     path("apis/", include("salleDesProfs.urls")), 
@@ -40,6 +40,7 @@ urlpatterns = [
     path('login/', include('rest_framework.urls')),
    
     path('', include('paydunyaAPI.urls')),
+    path("__debug__/", include("debug_toolbar.urls")),
 
 
     

@@ -1,24 +1,18 @@
-from .models import ProfilProfesseur, Photo
-from .serializers import ProfilProfesseurSerializer, PhotoSerializer
-from rest_framework import generics
+from .models import ProfilProfesseur, Etablissement, Cours
+from .serializers import ProfilProfesseurSerializer, EtablissementSerializer, CoursSerializer
+from rest_framework import viewsets
 
 # Create your views here.
-
-class ProfilProfesseurList(generics.ListCreateAPIView):
-  queryset = ProfilProfesseur.objects.all()
-  serializer_class = ProfilProfesseurSerializer
-
-class ProfilProfesseurDetail(generics.RetrieveUpdateDestroyAPIView):
-  queryset = ProfilProfesseur.objects.all()
-  serializer_class = ProfilProfesseurSerializer
+class EtablissementViewSet(viewsets.ModelViewSet):
+    queryset = Etablissement.objects.all()
+    serializer_class = EtablissementSerializer
   
-class PhotoList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Photo.objects.all()
-  serializer_class = PhotoSerializer
-
-
-class PhotoDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Photo.objects.all()
-  serializer_class = PhotoSerializer
+class ProfilProfesseurViewSet(viewsets.ModelViewSet):
+    queryset = ProfilProfesseur.objects.all()
+    serializer_class = ProfilProfesseurSerializer
+    
+class CoursViewSet(viewsets.ModelViewSet):
+    queryset = Cours.objects.all()
+    serializer_class = CoursSerializer
+      
+    
