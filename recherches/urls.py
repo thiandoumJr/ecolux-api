@@ -1,8 +1,8 @@
 from django.urls import path
 from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, 
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, 
-                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, 
-                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber)
+                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
+                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, NiveauDetail, NiveauList)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -54,6 +54,9 @@ urlpatterns = [
 
     path("branches/<int:pk>/", BrancheDetail.as_view(), name="branche_detail"),
     path("branches/", BrancheList.as_view(), name="branche_list"),
+
+    path("niveaux/<int:pk>/", NiveauDetail.as_view(), name="niveau_detail"),
+    path("niveaux/", NiveauList.as_view(), name="niveau_list"),
 
     # path('pdf/', generate_pdf, name='generate_pdf'),
     path('corrections/<int:pk>/pdf/',
