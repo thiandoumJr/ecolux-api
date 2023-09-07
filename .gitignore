@@ -2,5 +2,6 @@ venv/
 schema.yml/
 images/
 VirtualEnvironment/
+env/
 **/__pycache__/
-.venv
+db.sqlite3
