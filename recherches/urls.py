@@ -1,13 +1,14 @@
 from django.urls import path
 from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, 
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, 
-                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList, 
-                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber)
+                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
+                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, NiveauDetail, NiveauList)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
 
-    path("livres/", LivreList.as_view(), name="livre_list"),
+    path("livres/", GetAllBooksWithRelatives.as_view(), name="livre_list"),
+    path("livres-2/", LivreList.as_view(), name="livre_list_2"),
     path("livres/<int:pk>/", LivreDetail.as_view(), name="livre_detail"),
     path("livres/<int:pk>/<int:pk1>/",
          ChapitreList.as_view(), name="chapitre_list"),
@@ -54,6 +55,9 @@ urlpatterns = [
 
     path("branches/<int:pk>/", BrancheDetail.as_view(), name="branche_detail"),
     path("branches/", BrancheList.as_view(), name="branche_list"),
+
+    path("niveaux/<int:pk>/", NiveauDetail.as_view(), name="niveau_detail"),
+    path("niveaux/", NiveauList.as_view(), name="niveau_list"),
 
     # path('pdf/', generate_pdf, name='generate_pdf'),
     path('corrections/<int:pk>/pdf/',

@@ -10,7 +10,8 @@ from rest_framework.status import (
     HTTP_200_OK
 )
 import requests, json
-from django.db.models import Prefetch
+from django.db.models import (Prefetch, Q)
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
@@ -44,8 +45,64 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
                           UserSerializer,
                           StatutSerializer,
                           NiveauSerializer)
+from .filters import (LivreFilter)
 
 
+@permission_classes ((AllowAny,))
+class GetAllBooksWithRelatives(views.APIView):
+  def get (self, request, format = None):
+    search = request.query_params.get('search')
+    branche = request.query_params.get('branche')
+    classe = request.query_params.get('classe')
+    niveau = request.query_params.get('niveau')
+    livres = None 
+    if(not(search is None)):
+      if(search.strip() != ''):
+        livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+      else:
+        livres = Livre.objects.all().prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+    elif (not(branche is None)):
+      livres = Livre.objects.filter(branches__id__exact = branche).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+    elif (not(classe is None)):
+      livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+    elif (not(niveau is None)):
+      livres = Livre.objects.filter(niveaux__id__exact = niveau).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+    else:
+      livres = Livre.objects.all().prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+
+    paginator = PageNumberPagination()
+    paginator.page_size = 20
+    result_page = paginator.paginate_queryset(livres, request)
+    livres = result_page
+    print(livres)
+    branches=[] 
+    classes=[]
+    niveaux=[]
+    matieres=[]
+    for livre in livres:
+      for branche in livre.branches.all():
+        branches.append(branche)
+      for matiere in livre.matieres.all():
+        matieres.append(matiere)
+      for classe in livre.classes.all():
+        classes.append(classe)  
+      for niveau in livre.niveaux.all():
+        niveaux.append(niveau)
+    branchesSerializer = BrancheSerializer(branches, many=True)
+    classesSerializer = ClasseSerializer(classes, many=True)
+    niveauxSerializer = NiveauSerializer(niveaux, many =True)
+    matieresSerializer = MatiereSerializer(matieres, many=True)
+    branches = getListWithoutDuplicatedObject(branchesSerializer.data)
+    classes = getListWithoutDuplicatedObject(classesSerializer.data)
+    niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
+    matieres = getListWithoutDuplicatedObject(matieresSerializer.data)
+    livresSerializer = LivreSerializer(livres, many=True)
+    livres = livresSerializer.data
+    data = {'livres': livres, 'matieres': matieres, 'branches': branches, 'classes': classes, 'niveaux': niveaux}  
+     
+    return paginator.get_paginated_response(data) 
+    
+     
 @permission_classes((AllowAny, ))
 class SignUpView(views.APIView):
    def post(self, request, format=None):
@@ -106,7 +163,6 @@ class MatiereList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Matiere.objects.all()
   serializer_class = MatiereSerializer
-  filter_backends = [DjangoFilterBackend]
   filterset_fields = ['nom']
 
 
@@ -121,11 +177,10 @@ class ClasseList(generics.ListCreateAPIView):
   queryset = Classe.objects.all()
   serializer_class = ClasseSerializer
 
-  search_fields = (
-      '^nom', '^aliases')
+  filterset_fields = ['niveau']
 
   ordering_fields = (
-      'nom')
+      'rang')
 
 
 class ClasseDetail(generics.RetrieveUpdateDestroyAPIView):
@@ -133,16 +188,30 @@ class ClasseDetail(generics.RetrieveUpdateDestroyAPIView):
   queryset = Classe.objects.all()
   serializer_class = ClasseSerializer
 
+
+class NiveauList(generics.ListCreateAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Niveau.objects.all()
+  serializer_class = NiveauSerializer
+
+  ordering_fields = (
+      'rang')
+
+
+class NiveauDetail(generics.RetrieveUpdateDestroyAPIView):
+  # permission_classes = (IsAuthorOrReadOnly,) # new
+  queryset = Niveau.objects.all()
+  serializer_class = NiveauSerializer
+
+
 @permission_classes((AllowAny, ))
 class LivreList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Livre.objects.all()
   serializer_class = LivreSerializer
-  # filter_backends = [DjangoFilterBackend]
-  # filterset_fields = ['nom', 'aliases']
-
+  filterset_class = LivreFilter
   search_fields = (
-      '^nom', '^aliases', '^chapitres__titre', '^classes__nom'
+      '^nom', '^aliases',
   )
   ordering_fields = (
       'nom')
@@ -189,6 +258,9 @@ class BrancheList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Branche.objects.all()
   serializer_class = BrancheSerializer
+
+  filterset_fields = ['classe']
+  
 
 
 class BrancheDetail(generics.RetrieveUpdateDestroyAPIView):

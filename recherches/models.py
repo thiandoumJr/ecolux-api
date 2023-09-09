@@ -66,7 +66,7 @@ class Branche(models.Model):
     #verbose_name_plural = _("Branches")
     
   def __str__(self):
-    return self.nom
+    return self.nom + ' ' + self.classe.nom
   
 
   
@@ -279,8 +279,9 @@ class Chapitre(models.Model):
 class Livre(models.Model):
   couverture = models.ImageField(upload_to='images/', blank=True)
   nom = models.CharField(max_length=50, blank=False)
-  aliases = models.CharField(max_length=50, blank=True)
+  aliases = models.CharField(max_length=250, blank=True)
   date_publication = models.DateTimeField(auto_now=True)
+  edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
@@ -289,7 +290,9 @@ class Livre(models.Model):
   # Utilisateur = models.ForeignKey(
   #     Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
+  niveaux = models.ManyToManyField(Niveau, blank=True)
   classes = models.ManyToManyField(Classe, blank=True)
+  branches = models.ManyToManyField(Branche, blank=True)
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   motif_rejet = models.CharField(max_length=250, blank=True)
@@ -301,5 +304,8 @@ class Livre(models.Model):
       ordering = ("nom",)
       verbose_name = _("Livre")
       verbose_name_plural = _("Livres")
+
+  def __str__(self):
+      return self.nom
 
 
