@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from .models import (Chapitre, Notation, Utilisateur, Photo, Categorie, Branche, Propos_Correction, Classe, Exo, Matiere, 
+from .models import (Chapitre, Notation, Utilisateur, Photo, Categorie, Branche, Solution, Classe, Exo, Matiere, 
                      Livre, Statut, Niveau)
 
 
@@ -79,14 +79,14 @@ class NotationSerializer(serializers.ModelSerializer):
       fields = '__all__'
 
 
-class CorrectionSerializer(serializers.ModelSerializer):
+class SolutionSerializer(serializers.ModelSerializer):
   notations = NotationSerializer(read_only=True, many=True)
   photos = PhotoSerializer(read_only=True, many=True)
   utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
   class Meta:
     fields = '__all__'
-    model = Propos_Correction
+    model = Solution
 
 
 class MatiereSerializer(serializers.ModelSerializer):
@@ -103,7 +103,7 @@ class ClasseSerializer(serializers.ModelSerializer):
 
 class ExoSerializer(serializers.ModelSerializer):
   #questions = QuestionSerializer(read_only=True, many=True)
-  corrections = CorrectionSerializer(read_only=True, many=True)
+  solutions = SolutionSerializer(read_only=True, many=True)
   #Utilisateurs = UtilisateurSerializer(read_only=True, many=True)
 
   class Meta:
@@ -112,20 +112,20 @@ class ExoSerializer(serializers.ModelSerializer):
 
 
 class ChapitreSerializer(serializers.ModelSerializer):
-  exos = ExoSerializer(read_only=True, many=True)
-  #corrections = CorrectionSerializer(read_only=True, many=True)
+  exos = ExoSerializer(read_only=True, many=True, required=False)
 
   class Meta:
     model = Chapitre
     fields = '__all__'
 
 
+
 class LivreSerializer(serializers.ModelSerializer):
-    chapitres = ChapitreSerializer(label='chapitres', many=True, required=False)
-    # classes = ClasseSerializer(label='classes', many=True, read_only=True, required=False)
-    # branches = BrancheSerializer(label='branches', many=True, read_only=True, required=False)
-    # niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True, required=False)
-    # matieres = MatiereSerializer(label='matieres', many=True, read_only=True, required=False)
+    chapitres = ChapitreSerializer(label='chapitres', many=True, read_only=True, required=False)
+    classes = ClasseSerializer(label='classes', many=True, read_only=True, required=False)
+    branches = BrancheSerializer(label='branches', many=True, read_only=True, required=False)
+    niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True, required=False)
+    matieres = MatiereSerializer(label='matieres', many=True, read_only=True, required=False)
     # Utilisateurs = UtilisateurSerializer(read_only=True, many=False)
     
     def validate(self, attrs):
@@ -133,7 +133,7 @@ class LivreSerializer(serializers.ModelSerializer):
     
     def update(self, instance, validated_data):      
       for chapitre in validated_data['chapitres']:
-        new_chap = Chapitre.objects.create(**chapitre);
+        new_chap = Chapitre.objects.create(**chapitre)
         instance.chapitres.add(new_chap)
         
       instance.save()
@@ -160,31 +160,17 @@ class LivreSerializer(serializers.ModelSerializer):
 
       livre.save()
       return livre
-  
       
-
     class Meta:
       model = Livre
       fields = '__all__'
-      # fields = (
-      #   "id",
-      #   "nom",
-      #   "date_publication",
-      #   "description",
-      #   "est_corrige",
-      #   "updated_at",
-      #   "created_at",
-      #   "chapitres",
-      #   "aliases",
-      #   "matieres",
-      #   "classes",
-      #   "auteurs",
-      #   "maison_edition",
-      #   "motif_rejet",
-      #   "date_evaluation",
-      #   "etat",
-      #   "nbre_chapitres",
-      #   "nbre_pages")
+    
+
+class LivreSerializer2(serializers.ModelSerializer):
+    
+    class Meta:
+      model = Livre
+      fields = '__all__'
 
 
 class LoginSerializer(serializers.Serializer):

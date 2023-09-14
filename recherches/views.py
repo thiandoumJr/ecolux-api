@@ -31,14 +31,14 @@ from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
 from .custom_methods import getListWithoutDuplicatedObject
-from .models import (Chapitre, Photo, Notation, Branche, Classe, Categorie, Propos_Correction, Utilisateur, Exo,  Livre, 
+from .models import (Chapitre, Photo, Notation, Branche, Classe, Categorie, Solution, Utilisateur, Exo,  Livre, 
                      Matiere, Statut, Niveau)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
-                          LivreSerializer,
+                          LivreSerializer, LivreSerializer2,
                           MatiereSerializer,
                           BrancheSerializer,
                           UtilisateurSerializer,
-                          CorrectionSerializer,
+                          SolutionSerializer,
                           CategorieSerializer,
                           NotationSerializer,
                           PhotoSerializer,
@@ -46,6 +46,43 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
                           StatutSerializer,
                           NiveauSerializer)
 from .filters import (LivreFilter)
+
+
+
+@permission_classes((AllowAny, ))
+class GetExoWithSolutionsFromChapter(views.APIView):
+    def get_object (self, idChapitre, numExo):
+       try:
+          return Exo.objects.prefetch_related('solutions').get(chapitre__id=idChapitre, numero=numExo)
+       except Exo.DoesNotExist:
+          return None
+       
+    def  get(self, request, format=None):
+        idChapitre = request.query_params.get('chapitre')
+        numExo = request.query_params.get('exo')
+        if (not(idChapitre is None) and not(numExo is None)):
+          exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
+          if(exo):
+            exoSerializer = ExoSerializer(exo, many=False)
+            return Response(exoSerializer.data)
+        return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
+
+
+@permission_classes((AllowAny, ))
+class GetBookWithRelatives(views.APIView):
+    def get_object (self, pk):
+       try:
+          return Livre.objects.prefetch_related('chapitres','matieres', 'branches', 'classes', 'niveaux').get(id = pk)
+       except Livre.DoesNotExist:
+          return None
+       
+    def  get(self, request, pk, format=None):
+        livre = self.get_object(pk=pk)
+        if (livre):
+          livreSerializer = LivreSerializer(livre, many=False)
+          return Response(livreSerializer.data)
+        return Response('Not Found Book', status = HTTP_404_NOT_FOUND)
+        
 
 
 @permission_classes ((AllowAny,))
@@ -58,17 +95,17 @@ class GetAllBooksWithRelatives(views.APIView):
     livres = None 
     if(not(search is None)):
       if(search.strip() != ''):
-        livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+        livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches','matieres','classes','niveaux')
       else:
-        livres = Livre.objects.all().prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+        livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
     elif (not(branche is None)):
-      livres = Livre.objects.filter(branches__id__exact = branche).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+      livres = Livre.objects.filter(branches__id__exact = branche).prefetch_related('branches','matieres','classes','niveaux')
     elif (not(classe is None)):
-      livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+      livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches','matieres','classes','niveaux')
     elif (not(niveau is None)):
-      livres = Livre.objects.filter(niveaux__id__exact = niveau).prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+      livres = Livre.objects.filter(niveaux__id__exact = niveau).prefetch_related('branches','matieres','classes','niveaux')
     else:
-      livres = Livre.objects.all().prefetch_related('branches').prefetch_related('matieres').prefetch_related('classes').prefetch_related('niveaux')
+      livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
 
     paginator = PageNumberPagination()
     paginator.page_size = 20
@@ -96,7 +133,7 @@ class GetAllBooksWithRelatives(views.APIView):
     classes = getListWithoutDuplicatedObject(classesSerializer.data)
     niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
     matieres = getListWithoutDuplicatedObject(matieresSerializer.data)
-    livresSerializer = LivreSerializer(livres, many=True)
+    livresSerializer = LivreSerializer2(livres, many=True)
     livres = livresSerializer.data
     data = {'livres': livres, 'matieres': matieres, 'branches': branches, 'classes': classes, 'niveaux': niveaux}  
      
@@ -216,11 +253,11 @@ class LivreList(generics.ListCreateAPIView):
   ordering_fields = (
       'nom')
 
-
+@permission_classes((AllowAny, ))
 class LivreDetail(generics.RetrieveUpdateDestroyAPIView):
 
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Livre.objects.all()
+  queryset = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux','chapitres')
   serializer_class = LivreSerializer
 
 
@@ -250,7 +287,7 @@ class ExoList(generics.ListCreateAPIView):
 
 class ExoDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Exo.objects.all()
+  queryset = Exo.objects.all().prefetch_related('solutions')
   serializer_class = ExoSerializer
 
 
@@ -293,16 +330,16 @@ class CategorieDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = CategorieSerializer
 
 
-class CorrectionList(generics.ListCreateAPIView):
+class SolutionList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Propos_Correction.objects.all()
-  serializer_class = CorrectionSerializer
+  queryset = Solution.objects.all()
+  serializer_class = SolutionSerializer
 
 
-class CorrectionDetail(generics.RetrieveUpdateDestroyAPIView):
+class SolutionDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Propos_Correction.objects.all()
-  serializer_class = CorrectionSerializer
+  queryset = Solution.objects.all()
+  serializer_class = SolutionSerializer
 
 
 class NotationList(generics.ListCreateAPIView):
@@ -326,7 +363,7 @@ class ImagePDFView(generics.ListCreateAPIView):
   def get(self, request, *args, **kwargs):
       # Get the list of image paths from the database
       response = requests.get(
-          'http://'+settings.ADDRESS_SERVER+':8000/api/corrections/'+str(kwargs['pk'])+'/')
+          'http://'+settings.ADDRESS_SERVER+':8000/api/solutions/'+str(kwargs['pk'])+'/')
       data1 = response.json()
       image_paths = data1['photos']
 
