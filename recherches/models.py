@@ -213,8 +213,72 @@ class Notation(models.Model):
   
 def default_questions():
     return ['1', '2', '3']
+  
+
+class Livre(models.Model):
+  couverture = models.ImageField(upload_to='images/', blank=True)
+  nom = models.CharField(max_length=50, blank=False)
+  aliases = models.CharField(max_length=250, blank=True)
+  date_publication = models.DateTimeField(auto_now=True)
+  edition = models.CharField(max_length=50, blank=True)
+  description = models.TextField(blank=True)
+  est_corrige = models.BooleanField(default=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  # Utilisateur = models.ForeignKey(
+  #     Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
+  matieres = models.ManyToManyField(Matiere, blank=True)
+  niveaux = models.ManyToManyField(Niveau, blank=True)
+  classes = models.ManyToManyField(Classe, blank=True)
+  branches = models.ManyToManyField(Branche, blank=True)
+  auteurs = models.CharField(max_length=250, blank=True)
+  maison_edition = models.CharField(max_length=250, blank=True)
+  motif_rejet = models.CharField(max_length=250, blank=True)
+  date_evaluation = models.DateField(auto_now_add=True)
+  etat = models.CharField(max_length=10, blank=True)
+  nbre_chapitres = models.IntegerField(blank=True, default=0)
+
+  class Meta:
+      ordering = ("nom",)
+      verbose_name = _("Livre")
+      verbose_name_plural = _("Livres")
+
+  def __str__(self):
+      return self.nom
+  
+
+class Chapitre(models.Model):
+    livre = models.ForeignKey(Livre, related_name='chapitres', on_delete=models.CASCADE, blank=True)
+    numero = models.IntegerField(blank=False)
+    titre = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+    nbre_exos = models.IntegerField(blank=True)
+
+    class Meta:
+      ordering = ("numero",)
     
-class Propos_Correction(models.Model):
+    def __str__(self):
+      return 'Chapitre ' + str(self.numero)
+    
+class Exo(models.Model):
+  chapitre = models.ForeignKey(Chapitre, on_delete=models.CASCADE, blank=True)
+  numero = models.IntegerField(blank=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  ouverture_solution = models.BooleanField(default=True)
+
+  class Meta:
+      ordering = ("numero",)
+      verbose_name = _("Exo")
+      verbose_name_plural = _("Exos")
+
+  def __str__(self):
+      return 'Livre ' + str(self.chapitre.livre.nom) + '-Chap ' + str(self.chapitre.numero) + '-Exo ' + str(self.numero) 
+    
+    
+class Solution(models.Model):
+  exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=True)
   #numero_questions = ArrayField(models.CharField(max_length=10), default=default_questions)
   nb_points = models.FloatField(blank=True, default=0)
   nb_correcteurs = models.IntegerField(blank=True, default=0)
@@ -238,73 +302,6 @@ class Propos_Correction(models.Model):
   class Meta:
     ordering = ['nb_telechargements']
 
-class Exo(models.Model):
-  numero = models.IntegerField()
-  titre = models.CharField(max_length=150, blank=True)
-  description = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  #questions = models.ManyToManyField(Question, blank=True)
-  corrections = models.ManyToManyField(Propos_Correction, blank=True)
-  #Utilisateurs = models.ManyToManyField(Utilisateur, blank=True)
-  ouverture_solution = models.BooleanField(default=False)
 
-
-  class Meta:
-      ordering = ("numero",)
-      verbose_name = _("Exo")
-      verbose_name_plural = _("Exos")
-
-  def __str__(self):
-      return self.titre
-    
-class Chapitre(models.Model):
-    titre = models.CharField(max_length=150, blank=False)
-    description = models.TextField(blank=True)
-    created_at = models.DateTimeField(auto_now_add=True, editable=False)
-    updated_at = models.DateTimeField(auto_now=True)
-    exos = models.ManyToManyField(Exo, blank=True)
-    nbre_exos = models.IntegerField(blank=True)
-
-
-    class Meta:
-      ordering = ("titre",)
-      verbose_name = _("Chapitre")
-      verbose_name_plural = _("Chapitres")
-    
-
-
-
-
-class Livre(models.Model):
-  couverture = models.ImageField(upload_to='images/', blank=True)
-  nom = models.CharField(max_length=50, blank=False)
-  aliases = models.CharField(max_length=50, blank=True)
-  date_publication = models.DateTimeField(auto_now=True)
-  description = models.TextField(blank=True)
-  est_corrige = models.BooleanField(default=False)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  chapitres = models.ManyToManyField(Chapitre, blank=True)
-  # Utilisateur = models.ForeignKey(
-  #     Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
-  matieres = models.ManyToManyField(Matiere, blank=True)
-  niveaux = models.ManyToManyField(Niveau, blank=True)
-  classes = models.ManyToManyField(Classe, blank=True)
-  branches = models.ManyToManyField(Branche, blank=True)
-  auteurs = models.CharField(max_length=250, blank=True)
-  maison_edition = models.CharField(max_length=250, blank=True)
-  motif_rejet = models.CharField(max_length=250, blank=True)
-  date_evaluation = models.DateField(auto_now_add=True)
-  etat = models.CharField(max_length=10, blank=True)
-  nbre_chapitres = models.IntegerField(blank=True, default=0)
-
-  class Meta:
-      ordering = ("nom",)
-      verbose_name = _("Livre")
-      verbose_name_plural = _("Livres")
-
-  def __str__(self):
-      return self.nom
 
 
