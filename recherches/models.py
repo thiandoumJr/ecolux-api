@@ -266,8 +266,6 @@ class Exo(models.Model):
   numero = models.IntegerField(blank=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  #questions = models.ManyToManyField(Question, blank=True)
-  #Utilisateurs = models.ManyToManyField(Utilisateur, blank=True)
   ouverture_solution = models.BooleanField(default=True)
 
   class Meta:

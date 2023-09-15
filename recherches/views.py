@@ -53,7 +53,7 @@ from .filters import (LivreFilter)
 class GetExoWithSolutionsFromChapter(views.APIView):
     def get_object (self, idChapitre, numExo):
        try:
-          return Exo.objects.prefetch_related('solutions').get(chapitre__id=idChapitre, numero=numExo)
+          return Exo.objects.prefetch_related('solutions__utilisateur').get(chapitre__id=idChapitre, numero=numExo)
        except Exo.DoesNotExist:
           return None
        

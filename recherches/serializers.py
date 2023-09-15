@@ -71,6 +71,11 @@ class UtilisateurSerializer(serializers.ModelSerializer):
     return instance
 
 
+class UtilisateurSerializer2(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'photo', 'first_name', 'last_name', 'mode_discret']
+    model = Utilisateur
+
 class NotationSerializer(serializers.ModelSerializer):
     Utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
@@ -88,6 +93,13 @@ class SolutionSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Solution
 
+class SolutionSerializer2(serializers.ModelSerializer):
+  utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
+
+  class Meta:
+    exclude = ['photos', 'notations']
+    model = Solution
+
 
 class MatiereSerializer(serializers.ModelSerializer):
   class Meta:
@@ -102,9 +114,7 @@ class ClasseSerializer(serializers.ModelSerializer):
 
 
 class ExoSerializer(serializers.ModelSerializer):
-  #questions = QuestionSerializer(read_only=True, many=True)
-  solutions = SolutionSerializer(read_only=True, many=True)
-  #Utilisateurs = UtilisateurSerializer(read_only=True, many=True)
+  solutions = SolutionSerializer2(label='solutions', read_only=True, many=True, required=False)
 
   class Meta:
     model = Exo
