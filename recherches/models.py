@@ -44,7 +44,7 @@ class Classe(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
 
   class Meta:
-    ordering = ['rang', 'nom']
+    ordering = ['rang']
 
   def __str__(self):
     return self.nom
@@ -56,12 +56,12 @@ class Branche(models.Model):
   aliases = models.CharField(max_length=250, blank=True)
   description = models.TextField(blank=True)
   classe = models.ForeignKey(
-        Classe, on_delete=models.CASCADE, blank=False)
+        Classe, related_name='branches', on_delete=models.CASCADE, blank=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
   class Meta:
-    ordering = ['rang', 'classe']      
+    ordering = ['nom']      
     #verbose_name = _("Branche")
     #verbose_name_plural = _("Branches")
     
@@ -99,7 +99,7 @@ class Matiere(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
 
   class Meta:
-    ordering = ['rang', 'categorie']
+    ordering = ['nom']
 
   def __str__(self):
     return self.nom
@@ -236,7 +236,8 @@ class Livre(models.Model):
   motif_rejet = models.CharField(max_length=250, blank=True)
   date_evaluation = models.DateField(auto_now_add=True)
   etat = models.CharField(max_length=10, blank=True)
-  nbre_chapitres = models.IntegerField(blank=True, default=0)
+  nbre_chapitres = models.IntegerField(blank=False)
+  nbre_pages = models.IntegerField(blank=False)
 
   class Meta:
       ordering = ("nom",)
