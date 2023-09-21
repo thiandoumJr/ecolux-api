@@ -3,7 +3,7 @@ from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDeta
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, SolutionDetail, SolutionList, 
                               ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, 
-                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, NiveauDetail, NiveauList)
+                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -27,6 +27,7 @@ urlpatterns = [
 
     path("classes/<int:pk>/", ClasseDetail.as_view(), name="classe_detail"),
     path("classes/", ClasseList.as_view(), name="classe_list"),
+    path("classes-matieres/", GetAllClassesAndMatieres.as_view(), name="classe_matiere_list"),
 
     path("chapitres/<int:pk>/", ChapitreDetail.as_view(), name="chapitre_detail"),
     path("chapitres/", ChapitreList.as_view(), name="chapitre_list"),

@@ -33,10 +33,10 @@ from django.conf import settings
 from .custom_methods import getListWithoutDuplicatedObject
 from .models import (Chapitre, Photo, Notation, Branche, Classe, Categorie, Solution, Utilisateur, Exo,  Livre, 
                      Matiere, Statut, Niveau)
-from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
+from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
-                          MatiereSerializer,
-                          BrancheSerializer,
+                          MatiereSerializer, MatiereSerializer2,
+                          BrancheSerializer, BrancheSerializer2,
                           UtilisateurSerializer,
                           SolutionSerializer,
                           CategorieSerializer,
@@ -48,6 +48,29 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ExoSerializer,
 from .filters import (LivreFilter)
 
 
+@permission_classes ((AllowAny,))
+class GetAllClassesAndMatieres(views.APIView):
+  def get (self, request, format = None):
+    classes=None
+    matieres=None
+   
+    classes = Classe.objects.all().prefetch_related('branches').order_by('rang')
+    matieres = Matiere.objects.all().order_by('nom')
+
+    branches=[] 
+
+    for classe in classes:
+      for branche in classe.branches.all():
+        branches.append(branche)
+
+    branchesSerializer = BrancheSerializer2(branches, many=True)
+    classesSerializer = ClasseSerializer2(classes, many=True)
+
+    matieresSerializer = MatiereSerializer2(matieres, many=True)
+    branches = getListWithoutDuplicatedObject(branchesSerializer.data)
+    data = {'matieres': matieresSerializer.data, 'classes': classesSerializer.data, 'branches': branches}  
+     
+    return  Response(data)
 
 @permission_classes((AllowAny, ))
 class GetExoWithSolutionsFromChapter(views.APIView):

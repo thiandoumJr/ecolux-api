@@ -24,6 +24,11 @@ class BrancheSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Branche
 
+class BrancheSerializer2(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'nom', 'rang']
+    model = Branche
+
 
 class PhotoSerializer(serializers.ModelSerializer):
   class Meta:
@@ -106,10 +111,20 @@ class MatiereSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Matiere
 
+class MatiereSerializer2(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'nom']
+    model = Matiere
+
 
 class ClasseSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
+    model = Classe
+
+class ClasseSerializer2(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'nom', 'rang', 'branches']
     model = Classe
 
 
