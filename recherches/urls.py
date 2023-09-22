@@ -1,25 +1,21 @@
 from django.urls import path
 from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, 
-                              UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, CorrectionDetail, CorrectionList, 
+                              UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, SolutionDetail, SolutionList, 
                               ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
-                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, NiveauDetail, NiveauList)
+                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, 
+                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
 
-    path("livres/", LivreList.as_view(), name="livre_list"),
-    path("livres/<int:pk>/", LivreDetail.as_view(), name="livre_detail"),
+    path("livres/", GetAllBooksWithRelatives.as_view(), name="livre_list"),
+    path("livres-2/", LivreList.as_view(), name="livre_list_2"),
+    path("livres/<int:pk>/", GetBookWithRelatives.as_view(), name="livre_detail"),
+    path("livres-2/<int:pk>/", LivreDetail.as_view(), name="livre_detail_2"),
     path("livres/<int:pk>/<int:pk1>/",
-         ChapitreList.as_view(), name="chapitre_list"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/",
          ChapitreDetail.as_view(), name="chapitre_detail"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/",
-         ExoList.as_view(), name="exo_list"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/",
+    path("livres/<int:pk>/<int:pk1>/<int:pk2>/",
          ExoDetail.as_view(), name="exo_detail"),
-    path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/",
-         CorrectionList.as_view(), name="correction_list"),
-    #
 
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
     #          SousQuestionList.as_view(), name="sous_question_list"),
@@ -31,13 +27,14 @@ urlpatterns = [
 
     path("classes/<int:pk>/", ClasseDetail.as_view(), name="classe_detail"),
     path("classes/", ClasseList.as_view(), name="classe_list"),
+    path("classes-matieres/", GetAllClassesAndMatieres.as_view(), name="classe_matiere_list"),
 
     path("chapitres/<int:pk>/", ChapitreDetail.as_view(), name="chapitre_detail"),
     path("chapitres/", ChapitreList.as_view(), name="chapitre_list"),
-
-    path("corrections/<int:pk>/", CorrectionDetail.as_view(),
-         name="correction_detail"),
-    path("corrections/", CorrectionList.as_view(), name="correction_list"),
+    path("exos/", GetExoWithSolutionsFromChapter.as_view(), name="exo_detail"),
+    path("solutions/<int:pk>/", SolutionDetail.as_view(),
+         name="solution_detail"),
+    path("solutions/", SolutionList.as_view(), name="solution_list"),
 
     path("categories/<int:pk>/", CategorieDetail.as_view(), name="categorie_detail"),
     path("categories/", CategorieList.as_view(), name="categorie_list"),
@@ -59,7 +56,7 @@ urlpatterns = [
     path("niveaux/", NiveauList.as_view(), name="niveau_list"),
 
     # path('pdf/', generate_pdf, name='generate_pdf'),
-    path('corrections/<int:pk>/pdf/',
+    path('solutions/<int:pk>/pdf/',
          ImagePDFView.as_view(), name='generate_pdf1'),
     # path("livres/", LivreListView.as_view(), name="livres"),
     # path("livres/<slug:slug>/", LivreItemView.as_view(), name="livre_item"),
