@@ -166,7 +166,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.1.23"
+ADDRESS_SERVER = "192.168.1.5"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 

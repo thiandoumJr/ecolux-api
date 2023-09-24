@@ -115,6 +115,8 @@ class GetAllBooksWithRelatives(views.APIView):
     branche = request.query_params.get('branche')
     classe = request.query_params.get('classe')
     niveau = request.query_params.get('niveau')
+    matiere = request.query_params.get('matiere')
+    nbPage = request.query_params.get('nbPage')
     livres = None 
     if(not(search is None)):
       if(search.strip() != ''):
@@ -124,7 +126,12 @@ class GetAllBooksWithRelatives(views.APIView):
     elif (not(branche is None)):
       livres = Livre.objects.filter(branches__id__exact = branche).prefetch_related('branches','matieres','classes','niveaux')
     elif (not(classe is None)):
-      livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches','matieres','classes','niveaux')
+      if((not(matiere is None)) and (not(nbPage is None))):
+        livres = Livre.objects.filter(Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) & Q(matieres__id__exact = matiere)
+                    & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+        print(livres)
+      else:
+        livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches','matieres','classes','niveaux')
     elif (not(niveau is None)):
       livres = Livre.objects.filter(niveaux__id__exact = niveau).prefetch_related('branches','matieres','classes','niveaux')
     else:
