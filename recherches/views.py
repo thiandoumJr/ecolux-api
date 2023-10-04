@@ -48,6 +48,66 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
 from .filters import (LivreFilter)
 
 
+class Book(views.APIView):
+    def post(self, request, format=None):
+        serializer = LivreSerializer2(data=request.data)
+        if serializer.is_valid():
+          livre = None
+          try:
+            livre = serializer.save()
+
+            nbExosByChapitre = request.data.get('nbExosByChapitreBrut')
+            matiere = request.data.get('matiereBrut')
+            classe = request.data.get('classeBrut')
+            branches = request.data.get('branchesBrut')
+
+            livre.matieres.add(Matiere.objects.get(id=matiere["id"]))
+      
+            classe = Classe.objects.get(id=classe["id"])
+            livre.classes.add(classe)
+            livre.niveaux.add(classe.niveau)
+
+            branchesId = []
+            for branche in branches:
+              branchesId.append(branche["id"])
+            livre.branches.add(*(Branche.objects.filter(id__in=branchesId)))
+            
+            for numChap in range(1, int(request.data['nbre_chapitres']) + 1):
+              livre.chapitres.create(numero=numChap, nbre_exos=nbExosByChapitre[numChap -1])
+
+            for chapitre in livre.chapitres.all():
+              for numExo in range(1, chapitre.nbre_exos + 1):
+                chapitre.exos.create(numero=numExo)
+            
+            user = request.user
+            livre.utilisateur = user
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+          except Exception:
+             if(livre):
+                livre.delete()
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_object (self, pk):
+       try:
+          return Livre.objects.get(id = pk)
+       except Livre.DoesNotExist:
+          return None
+       
+    def put(self, request, pk, format=None):
+          livre = self.get_object(pk)
+          print(request.data)
+          couverture = request.data["couverture"]
+          if(couverture):
+            try:
+              livre.couverture = couverture
+              livre.save()
+              return Response('Couverture updated!', status=status.HTTP_201_CREATED)
+            except Exception:
+              livre.couverture = None
+              livre.save()
+          return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
+
+
 @permission_classes ((AllowAny,))
 class GetAllClassesAndMatieres(views.APIView):
   def get (self, request, format = None):
@@ -102,7 +162,7 @@ class GetBookWithRelatives(views.APIView):
     def  get(self, request, pk, format=None):
         livre = self.get_object(pk=pk)
         if (livre):
-          livreSerializer = LivreSerializer(livre, many=False)
+          livreSerializer = LivreSerializer(livre, many=False, context={"request": request})
           return Response(livreSerializer.data)
         return Response('Not Found Book', status = HTTP_404_NOT_FOUND)
         
@@ -117,26 +177,53 @@ class GetAllBooksWithRelatives(views.APIView):
     niveau = request.query_params.get('niveau')
     matiere = request.query_params.get('matiere')
     nbPage = request.query_params.get('nbPage')
+    nbChapitre = request.query_params.get('nbChapitre')
+    etat = request.query_params.get('etat')
     livres = None 
-    if(not(search is None)):
-      if(search.strip() != ''):
-        livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches','matieres','classes','niveaux')
-      else:
-        livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
-    elif (not(branche is None)):
-      livres = Livre.objects.filter(branches__id__exact = branche).prefetch_related('branches','matieres','classes','niveaux')
-    elif (not(classe is None)):
-      if((not(matiere is None)) and (not(nbPage is None))):
-        livres = Livre.objects.filter(Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) & Q(matieres__id__exact = matiere)
-                    & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
-        print(livres)
-      else:
-        livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches','matieres','classes','niveaux')
-    elif (not(niveau is None)):
-      livres = Livre.objects.filter(niveaux__id__exact = niveau).prefetch_related('branches','matieres','classes','niveaux')
+    if(not(etat is None) and (int(etat) == Livre.Etat.ACCEPTE)):
+        if(not(search is None)):
+          if(search.strip() != ''):
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & (Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip()))).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(branche is None)):
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(branches__id__exact = branche)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(classe is None)):
+          if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) 
+                                          & Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
+                                          & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
+                                          & Q(matieres__id__exact = matiere)
+                        & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(niveau is None)):
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(niveaux__id__exact = niveau)).prefetch_related('branches','matieres','classes','niveaux')
+        else:
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
     else:
-      livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
-
+        if(not(search is None)):
+          if(search.strip() != ''):
+            livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(branche is None)):
+          livres = Livre.objects.filter(Q(branches__id__exact = branche)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(classe is None)):
+          if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
+            livres = Livre.objects.filter( 
+                                          Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
+                                          & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
+                                          & Q(matieres__id__exact = matiere)
+                                          & Q(classes__id__exact = classe)
+                        ).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(niveau is None)):
+          livres = Livre.objects.filter(Q(niveaux__id__exact = niveau)).prefetch_related('branches','matieres','classes','niveaux')
+        else:
+          livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
+    
     paginator = PageNumberPagination()
     paginator.page_size = 20
     result_page = paginator.paginate_queryset(livres, request)
@@ -163,7 +250,7 @@ class GetAllBooksWithRelatives(views.APIView):
     classes = getListWithoutDuplicatedObject(classesSerializer.data)
     niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
     matieres = getListWithoutDuplicatedObject(matieresSerializer.data)
-    livresSerializer = LivreSerializer2(livres, many=True)
+    livresSerializer = LivreSerializer2(livres, many=True, context={"request": request})
     livres = livresSerializer.data
     data = {'livres': livres, 'matieres': matieres, 'branches': branches, 'classes': classes, 'niveaux': niveaux}  
      

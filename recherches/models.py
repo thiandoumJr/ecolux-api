@@ -216,17 +216,20 @@ def default_questions():
   
 
 class Livre(models.Model):
-  couverture = models.ImageField(upload_to='images/', blank=True)
+  class Etat(models.IntegerChoices):
+        EN_COURS_DE_TRAITEMENT = 0
+        ACCEPTE = 1
+        REJETE = -1
+  couverture = models.ImageField(upload_to='images/livres', blank=True)
   nom = models.CharField(max_length=50, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
-  date_publication = models.DateTimeField(auto_now=True)
+  date_publication = models.DateTimeField(blank=True, null=True)
   edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  # Utilisateur = models.ForeignKey(
-  #     Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   classes = models.ManyToManyField(Classe, blank=True)
@@ -234,8 +237,8 @@ class Livre(models.Model):
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   motif_rejet = models.CharField(max_length=250, blank=True)
-  date_evaluation = models.DateField(auto_now_add=True)
-  etat = models.CharField(max_length=10, blank=True)
+  date_evaluation = models.DateField(null=True, blank=True)
+  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
   nbre_chapitres = models.IntegerField(blank=False)
   nbre_pages = models.IntegerField(blank=False)
 
@@ -263,7 +266,7 @@ class Chapitre(models.Model):
       return 'Chapitre ' + str(self.numero)
     
 class Exo(models.Model):
-  chapitre = models.ForeignKey(Chapitre, on_delete=models.CASCADE, blank=True)
+  chapitre = models.ForeignKey(Chapitre, related_name='exos', on_delete=models.CASCADE, blank=True)
   numero = models.IntegerField(blank=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)

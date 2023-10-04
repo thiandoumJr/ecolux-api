@@ -151,7 +151,7 @@ class LivreSerializer(serializers.ModelSerializer):
     branches = BrancheSerializer(label='branches', many=True, read_only=True, required=False)
     niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True, required=False)
     matieres = MatiereSerializer(label='matieres', many=True, read_only=True, required=False)
-    # Utilisateurs = UtilisateurSerializer(read_only=True, many=False)
+    
     
     def validate(self, attrs):
      return attrs
