@@ -31,8 +31,8 @@ from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
 from .custom_methods import getListWithoutDuplicatedObject
-from .models import (Chapitre, Photo, Notation, Branche, Classe, Categorie, Solution, Utilisateur, Exo,  Livre, 
-                     Matiere, Statut, Niveau)
+from .models import (Chapitre, PhotoSolution, Branche, Classe, Categorie, Utilisateur, Exo,  Livre, 
+                     Matiere, Statut, Niveau, Solution)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
@@ -40,15 +40,62 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           UtilisateurSerializer,
                           SolutionSerializer,
                           CategorieSerializer,
-                          NotationSerializer,
-                          PhotoSerializer,
+                          VoteSerializer,
+                          PhotoSolutionSerializer,
                           UserSerializer,
                           StatutSerializer,
                           NiveauSerializer)
 from .filters import (LivreFilter)
 
 
-class Book(views.APIView):
+class SolutionView(views.APIView):
+    def post(self, request, format=None):
+      print(request.data)
+      camera = int(request.data.get('camera'))
+      exoId = int(request.data.get('exoId'))
+      if camera and exoId:
+        solution = None
+        try:
+          exo = Exo.objects.get(id = exoId)
+          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=request.user)
+          solution.save()
+          print(solution)
+          return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
+        except Exception: 
+          if(solution):
+             solution.delete()
+      return Response("erreur", status=status.HTTP_400_BAD_REQUEST)
+
+    def get_object (self, pk):
+       try:
+          return Solution.objects.get(id = pk)
+       except Solution.DoesNotExist:
+          return None
+
+    def put(self, request, pk, format=None):
+          solution = self.get_object(pk)
+          print(request.data)
+          photo = request.data["photo"]
+          numero = request.query_params.get("numero")
+          if(photo):
+            try:
+              solution.photos.create(url=photo, numero=numero)
+              return Response('Solution updated!', status=status.HTTP_201_CREATED)
+            except Exception:
+              solution.delete()
+          return Response('Erreur de mise à jour de la solution', status=status.HTTP_400_BAD_REQUEST) 
+    
+    def delete(self, request, pk, format=None):
+          solution = self.get_object(pk)
+          try:
+            solution.delete()
+            return Response('Solution deleted!', status=status.HTTP_200_OK)
+          except Exception:
+            return Response('Erreur de suppression de la solution', status=status.HTTP_400_BAD_REQUEST) 
+  
+
+
+class BookView(views.APIView):
     def post(self, request, format=None):
         serializer = LivreSerializer2(data=request.data)
         if serializer.is_valid():
@@ -106,7 +153,6 @@ class Book(views.APIView):
               livre.couverture = None
               livre.save()
           return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
-
 
 @permission_classes ((AllowAny,))
 class GetAllClassesAndMatieres(views.APIView):
@@ -447,28 +493,6 @@ class CategorieDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = CategorieSerializer
 
 
-class SolutionList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Solution.objects.all()
-  serializer_class = SolutionSerializer
-
-
-class SolutionDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Solution.objects.all()
-  serializer_class = SolutionSerializer
-
-
-class NotationList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Notation.objects.all()
-  serializer_class = NotationSerializer
-
-
-class NotationDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Notation.objects.all()
-  serializer_class = NotationSerializer
 
 
 class ImagePDFView(generics.ListCreateAPIView):
@@ -574,13 +598,13 @@ class ProfileView(generics.RetrieveAPIView):
 
 
 
-class PhotoList(generics.ListCreateAPIView):
+class PhotoSolutionList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Photo.objects.all()
-  serializer_class = PhotoSerializer
+  queryset = PhotoSolution.objects.all()
+  serializer_class = PhotoSolutionSerializer
 
 
 class PhotoDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Photo.objects.all()
-  serializer_class = PhotoSerializer
+  queryset = PhotoSolution.objects.all()
+  serializer_class = PhotoSolutionSerializer

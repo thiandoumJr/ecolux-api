@@ -166,11 +166,11 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.1.12"
+ADDRESS_SERVER = "192.168.1.13"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-CORS_ALLOW_METHODS = ('GET', 'POST', 'PUT')
+CORS_ALLOW_METHODS = ('GET', 'POST', 'PUT', 'DELETE')
 
 CORS_ALLOWED_ORIGINS = ( 
     "http://localhost:19006", 

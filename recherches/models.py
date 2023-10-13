@@ -69,11 +69,6 @@ class Branche(models.Model):
     return self.nom + ' ' + self.classe.nom
   
 
-  
-class Photo(models.Model):
-  numero = models.IntegerField(null=True, blank=True) 
-  url = models.ImageField(upload_to='images/', blank=True)
-
 class Categorie(models.Model):
   rang = models.IntegerField(blank=False, null=True)
   nom = models.CharField(max_length=100, blank=False)
@@ -195,20 +190,16 @@ class Utilisateur(AbstractUser):
   def __str__(self):
       return self.tel + '_' + self.first_name + '_' + self.last_name
   
-class Notation(models.Model):
-  nb_point = models.FloatField(blank=False)
-  conformite = models.TextField(blank=False)
-  completude = models.TextField(blank=False)
-  lisibilite = models.IntegerField(blank=False)
-  explication = models.IntegerField(blank=False)
-  commentaire = models.TextField(blank=True)
+class Vote (models.Model):
+  class Couleur(models.IntegerChoices):
+        VERT = 1
+        ROUGE = -1
+  carton = models.IntegerField(blank=False, choices=Couleur.choices)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   utilisateur = models.ForeignKey(
-      Utilisateur, on_delete=models.CASCADE, blank=False)
-  class Meta:
-    ordering = ['-nb_point']
-    
+      Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
+
 
   
 def default_questions():
@@ -279,33 +270,30 @@ class Exo(models.Model):
 
   def __str__(self):
       return 'Livre ' + str(self.chapitre.livre.nom) + '-Chap ' + str(self.chapitre.numero) + '-Exo ' + str(self.numero) 
-    
-    
+
 class Solution(models.Model):
-  exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=True)
-  #numero_questions = ArrayField(models.CharField(max_length=10), default=default_questions)
-  nb_points = models.FloatField(blank=True, default=0)
-  nb_correcteurs = models.IntegerField(blank=True, default=0)
-  nb_signalements = models.IntegerField(blank=True, unique=False, default=0)
-  nb_telechargements = models.IntegerField(blank=True, unique=False, default=0)
-  photos = models.ManyToManyField(Photo, blank=True)
-  notations = models.ManyToManyField(Notation, blank=True)
-  utilisateur = models.ForeignKey(
-      Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
-  lisibilite = models.FloatField(blank=True, default=0)
-  explication = models.FloatField(blank=True, default=0)
-  nb_conformite = models.IntegerField(blank=True, default=0)
-  nb_inconformite = models.IntegerField(blank=True, default=0)
-  nb_completude = models.IntegerField(blank=True, default=0)
-  nb_incompletude = models.IntegerField(blank=True, default=0)
+  class Camera(models.IntegerChoices):
+    EXPO_CAMERA = 1
+    PERSONAL_CAMERA = 2
+  exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
+  nb_points_eleves = models.IntegerField(blank=True, default=0)
+  nb_votants_eleves = models.IntegerField(blank=True, default=0)
+  nb_telechargements = models.IntegerField(blank=True, default=0)
+  votes = models.ManyToManyField(Vote, blank=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  meth_soumission = models.IntegerField(blank=True, default=0)
-  active = models.BooleanField(default=False)
+  camera = models.IntegerField(blank=False, choices=Camera.choices)
+  active = models.BooleanField(blank=True, default=True)
 
   class Meta:
-    ordering = ['nb_telechargements']
+    ordering = ['nb_votants_eleves']
 
+
+class PhotoSolution(models.Model):
+  solution = models.ForeignKey(Solution, related_name='photos', on_delete=models.CASCADE, blank=False)
+  numero = models.IntegerField(blank=False) 
+  url = models.ImageField(upload_to='images/solutions', blank=False)
 
 
 
