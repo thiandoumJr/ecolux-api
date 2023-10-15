@@ -285,6 +285,7 @@ class Solution(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   camera = models.IntegerField(blank=False, choices=Camera.choices)
   active = models.BooleanField(blank=True, default=True)
+  enFilPrincipal = models.BooleanField(blank=True, default=False)
 
   class Meta:
     ordering = ['nb_votants_eleves']
