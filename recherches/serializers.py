@@ -78,7 +78,7 @@ class UtilisateurSerializer(serializers.ModelSerializer):
 
 class UtilisateurSerializer2(serializers.ModelSerializer):
   class Meta:
-    fields = ['id', 'photo', 'first_name', 'last_name', 'mode_discret']
+    fields = ['id', 'photo', 'first_name', 'last_name', 'mode_discret', 'nb_solutions', 'score', 'tendance']
     model = Utilisateur
 
 class VoteSerializer(serializers.ModelSerializer):
@@ -120,7 +120,6 @@ class SolutionSerializer2(serializers.ModelSerializer):
 
 
 class ExoSerializer(serializers.ModelSerializer):
-  solutions = SolutionSerializer2(label='solutions', read_only=True, many=True, required=False)
 
   class Meta:
     model = Exo

@@ -39,7 +39,7 @@ class Classe(models.Model):
   nom = models.CharField(max_length=100, blank=False)
   aliases = models.CharField(max_length=250, blank=True)#comma-separated values
   description = models.TextField(blank=True)
-  niveau = models.ForeignKey(Niveau, on_delete=models.CASCADE, blank=False, null=True)
+  niveau = models.ForeignKey(Niveau, related_name='classes', on_delete=models.CASCADE, blank=False, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
@@ -165,12 +165,10 @@ class Utilisateur(AbstractUser):
   indicatif = models.CharField(max_length=5, blank=False, default='+221')
   mode_discret = models.BooleanField(blank=False, default=False)
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
-  nb_propositions = models.IntegerField(blank=True, default=0)
-  nb_corrections = models.IntegerField(blank=True, default=0)
-  note = models.IntegerField(blank=True, null=True)
-  lisibilite = models.IntegerField(blank=True, null=True)
-  explication = models.IntegerField(blank=True, null=True)
-  score_classement = models.IntegerField(blank=True, default=0)
+  nb_solutions = models.IntegerField(blank=True, default=0)
+  nb_votes_autrui = models.IntegerField(blank=True, default=0)
+  score_autrui = models.IntegerField(blank=True, null=True)
+  score = models.IntegerField(blank=True, default=0)
   tendance = models.IntegerField(blank=True, default=0)
 
 
@@ -183,7 +181,7 @@ class Utilisateur(AbstractUser):
   created_at = models.DateTimeField(auto_now_add=True)
   
   class Meta:
-      ordering = ("score_classement",)
+      ordering = ("score",)
       verbose_name = _("Utilisateur")
       verbose_name_plural = _("Utilisateurs")
 
@@ -275,9 +273,19 @@ class Solution(models.Model):
   class Camera(models.IntegerChoices):
     EXPO_CAMERA = 1
     PERSONAL_CAMERA = 2
+
+  class OrderingStrategy(models.IntegerChoices):
+    NB_VOTE = 1
+    HASARD = 2
+    RECENCE = 3
+    REPUTATION = 4
+
+  MAX_SOLUTION = 100
+    
+
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
-  nb_points_eleves = models.IntegerField(blank=True, default=0)
-  nb_votants_eleves = models.IntegerField(blank=True, default=0)
+  score = models.IntegerField(blank=True, default=0)
+  nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
   votes = models.ManyToManyField(Vote, blank=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
@@ -285,10 +293,9 @@ class Solution(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   camera = models.IntegerField(blank=False, choices=Camera.choices)
   active = models.BooleanField(blank=True, default=True)
-  enFilPrincipal = models.BooleanField(blank=True, default=False)
 
   class Meta:
-    ordering = ['nb_votants_eleves']
+    ordering = ['nb_votants']
 
 
 class PhotoSolution(models.Model):

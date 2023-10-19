@@ -39,6 +39,7 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           BrancheSerializer, BrancheSerializer2,
                           UtilisateurSerializer,
                           SolutionSerializer,
+                          SolutionSerializer2,
                           CategorieSerializer,
                           VoteSerializer,
                           PhotoSolutionSerializer,
@@ -53,11 +54,12 @@ class SolutionView(views.APIView):
       print(request.data)
       camera = int(request.data.get('camera'))
       exoId = int(request.data.get('exoId'))
-      if camera and exoId:
+      user = request.user
+      if camera and exoId and user and user.id:
         solution = None
         try:
           exo = Exo.objects.get(id = exoId)
-          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=request.user)
+          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=user)
           solution.save()
           print(solution)
           return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
@@ -127,7 +129,9 @@ class BookView(views.APIView):
                 chapitre.exos.create(numero=numExo)
             
             user = request.user
-            livre.utilisateur = user
+            if (user.id):
+              livre.utilisateur = user
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
           except Exception:
              if(livre):
@@ -178,22 +182,74 @@ class GetAllClassesAndMatieres(views.APIView):
      
     return  Response(data)
 
-@permission_classes((AllowAny, ))
+
 class GetExoWithSolutionsFromChapter(views.APIView):
     def get_object (self, idChapitre, numExo):
        try:
-          return Exo.objects.prefetch_related('solutions__utilisateur').get(chapitre__id=idChapitre, numero=numExo)
+          return Exo.objects.get(chapitre__id=idChapitre, numero=numExo)
        except Exo.DoesNotExist:
           return None
        
     def  get(self, request, format=None):
         idChapitre = request.query_params.get('chapitre')
         numExo = request.query_params.get('exo')
-        if (not(idChapitre is None) and not(numExo is None)):
+        orderingStrategy = request.query_params.get('orderingStrategy')
+        
+        if (not(idChapitre is None) and not(numExo is None) and not(orderingStrategy is None)):
           exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
-          if(exo):
+          if (exo):
+            user = request.user
+
+            print(user)
+            print(user.id)
+
+            currentUserSolution = None
+            if (user.id):
+              currentUserSolution = Solution.objects.filter(exo=exo, utilisateur=user).select_related("utilisateur")
+              if(currentUserSolution):
+                currentUserSolution = currentUserSolution[0]
+                CUSSerializer = SolutionSerializer2(currentUserSolution, many=False)
+                currentUserSolution = CUSSerializer.data
+
+              
             exoSerializer = ExoSerializer(exo, many=False)
-            return Response(exoSerializer.data)
+            
+            solutions = None
+            match int(orderingStrategy):
+              case Solution.OrderingStrategy.RECENCE:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-created_at").select_related("utilisateur")
+              case Solution.OrderingStrategy.NB_VOTE:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-score").select_related("utilisateur")
+              case Solution.OrderingStrategy.REPUTATION:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__score").select_related("utilisateur")
+              case Solution.OrderingStrategy.HASARD:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("?").select_related("utilisateur")
+              case _:
+                  solutions = None
+
+              
+            print(solutions)
+            print(exo)
+
+            nbSolutions = 0
+            paginator = None
+            if (solutions):
+              nbSolutions = solutions.count()
+              paginator = PageNumberPagination()
+              paginator.page_size = 1
+              result_page = paginator.paginate_queryset(solutions, request)
+              solutions = result_page
+              print(solutions)
+              solutionSerializer = SolutionSerializer2(solutions, many=True) 
+              solutions = solutionSerializer.data
+              
+              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}
+
+              return paginator.get_paginated_response(data)
+            else:
+              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}}
+              return Response(data, status = HTTP_200_OK)       
+            
         return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
 
 
@@ -274,7 +330,6 @@ class GetAllBooksWithRelatives(views.APIView):
     paginator.page_size = 20
     result_page = paginator.paginate_queryset(livres, request)
     livres = result_page
-    print(livres)
     branches=[] 
     classes=[]
     niveaux=[]
@@ -335,16 +390,16 @@ class IsExistingPhoneNumber(views.APIView):
 @permission_classes((AllowAny, ))
 class EverythingRelatedToStatus(views.APIView):
     def get(self, request, format=None):
-        statuts = Statut.objects.prefetch_related('niveaux__classe_set__branche_set').all()
+        statuts = Statut.objects.prefetch_related('niveaux__classes__branches').all()
         niveaux = []
         classes = []
         branches = []
         for statut in statuts:
            for niveau in statut.niveaux.all():
               niveaux.append(niveau)
-              for classe in niveau.classe_set.all():
+              for classe in niveau.classes.all():
                   classes.append(classe)
-                  for branche in classe.branche_set.all():
+                  for branche in classe.branches.all():
                       branches.append(branche)
         statutsSerializer = StatutSerializer(statuts, many=True)
         niveauxSerializer = NiveauSerializer(niveaux, many=True)
