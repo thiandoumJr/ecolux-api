@@ -3,7 +3,7 @@ from django.contrib.auth import authenticate
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly, IsAuthenticated
 from rest_framework.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
@@ -31,22 +31,222 @@ from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
 from .custom_methods import getListWithoutDuplicatedObject
-from .models import (Chapitre, Photo, Notation, Branche, Classe, Categorie, Solution, Utilisateur, Exo,  Livre, 
-                     Matiere, Statut, Niveau)
+from .models import (Chapitre, PhotoSolution, Branche, Classe, Categorie, Utilisateur, Exo,  Livre, 
+                     Matiere, Statut, Niveau, Solution, Vote)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
                           BrancheSerializer, BrancheSerializer2,
                           UtilisateurSerializer,
                           SolutionSerializer,
+                          SolutionSerializer2,
                           CategorieSerializer,
-                          NotationSerializer,
-                          PhotoSerializer,
+                          VoteSerializer, VoteSerializer2,
+                          PhotoSolutionSerializer,
                           UserSerializer,
                           StatutSerializer,
                           NiveauSerializer)
 from .filters import (LivreFilter)
 
+@permission_classes((IsAuthenticatedOrReadOnly,))
+class VoteView(views.APIView):
+    
+    def get(self, request, format=None):
+      userId = request.query_params.get('userId')
+      solutionIds = json.loads(request.query_params.get('solutionIds'))
+      if userId and solutionIds and (len(solutionIds)>0):
+          userId = int(userId)
+          votes = Vote.objects.filter(utilisateur__id = userId, solution__id__in = solutionIds).order_by('-updated_at')
+          if (votes):
+            votesSerializer = VoteSerializer2(votes, many=True)
+            votes = votesSerializer.data
+          return Response(votes, status=status.HTTP_200_OK)
+      return Response("Not vote found", status=status.HTTP_404_NOT_FOUND) 
+    
+    def get_object (self, pk):
+       try:
+          return Vote.objects.get(id = pk)
+       except Vote.DoesNotExist:
+          return None
+    
+    def put(self, request, format=None):
+      user = request.user
+      newVote = request.data["vote"]
+      if (newVote and user and user.id and newVote['solution']):
+        try:
+          prevVote = Vote.objects.filter(utilisateur = user, solution = Solution.objects.get(id=newVote['solution'])).last()
+          if ((newVote['carton'] == Vote.Carton.VERT) and (prevVote.carton == Vote.Carton.ROUGE)):
+            prevVote.carton = newVote['carton']
+            prevVote.solution.score = prevVote.solution.score + 2
+            prevVote.solution.save()
+            prevVote.save()
+          elif ((newVote['carton'] == Vote.Carton.ROUGE) and (prevVote.carton == Vote.Carton.VERT)):
+            prevVote.carton = newVote['carton']
+            prevVote.solution.score = prevVote.solution.score - 2
+            prevVote.solution.save()
+            prevVote.save()
+          elif (int(newVote['carton']) == 0):
+            if (prevVote.carton == Vote.Carton.ROUGE):
+              prevVote.solution.score = prevVote.solution.score + 1
+              prevVote.solution.save()
+              prevVote.delete()
+            elif (prevVote.carton == Vote.Carton.VERT):
+              prevVote.solution.score = prevVote.solution.score - 1
+              prevVote.solution.save()
+              prevVote.delete()
+            else:
+              return Response('error', status = status.HTTP_400_BAD_REQUEST)
+          else:
+            return Response('error', status = status.HTTP_400_BAD_REQUEST)
+          return Response('Vote updated!', status = status.HTTP_201_CREATED)
+        except Exception:
+          return Response('error', status = status.HTTP_400_BAD_REQUEST)
+      return Response('error', status = status.HTTP_400_BAD_REQUEST)
+  
+  
+    def post(self, request, format = None):
+      newVote = request.data['vote']
+      user = request.user
+      if (newVote and newVote['carton'] and newVote['solution'] and user and user.id):
+        vote = None
+        try:
+          solution = Solution.objects.get(id = newVote['solution'])
+          if (newVote['carton'] == Vote.Carton.VERT):
+            solution.score = solution.score + 1
+          elif (newVote['carton'] == Vote.Carton.ROUGE):
+            solution.score = solution.score - 1
+          else:
+            return Response('Error', status = status.HTTP_400_BAD_REQUEST)
+          solution.save()
+             
+          vote = Vote.objects.create(carton = newVote['carton'], utilisateur = user, solution = solution)
+          vote.save()
+          return Response({"id": vote.id}, status = status.HTTP_201_CREATED)
+        except Exception:
+          return Response('Error', status = status.HTTP_400_BAD_REQUEST)
+      return Response('Error', status = status.HTTP_400_BAD_REQUEST)
+
+
+@permission_classes((AllowAny, ))
+class PhotoSolutionView(views.APIView):
+    def get(self, request, format=None):
+      solutionId = request.query_params.get('solutionId')
+      if solutionId:
+        try:
+          solutionId = int(solutionId)
+          solution = Solution.objects.get(id = solutionId)
+          photos = PhotoSolution.objects.filter(solution = solution)
+          psSerializer = PhotoSolutionSerializer(photos, many=True, context={"request": request})
+          return Response(psSerializer.data, status=status.HTTP_200_OK)
+        except Exception: 
+          pass
+      return Response("Not photos found", status=status.HTTP_404_NOT_FOUND) 
+    
+
+class SolutionUploadView(views.APIView):
+    def post(self, request, format=None):
+      camera = int(request.data.get('camera'))
+      exoId = int(request.data.get('exoId'))
+      user = request.user
+      if camera and exoId and user and user.id:
+        solution = None
+        try:
+          exo = Exo.objects.get(id = exoId)
+          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=user)
+          solution.save()
+          return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
+        except Exception: 
+          if(solution):
+             solution.delete()
+      return Response("erreur", status=status.HTTP_400_BAD_REQUEST)
+
+    def get_object (self, pk):
+       try:
+          return Solution.objects.get(id = pk)
+       except Solution.DoesNotExist:
+          return None
+
+    def put(self, request, pk, format=None):
+          solution = self.get_object(pk)
+          photo = request.data["photo"]
+          numero = request.query_params.get("numero")
+          if(photo):
+            try:
+              solution.photos.create(url=photo, numero=numero)
+              return Response('Solution updated!', status=status.HTTP_201_CREATED)
+            except Exception:
+              solution.delete()
+          return Response('Erreur de mise à jour de la solution', status=status.HTTP_400_BAD_REQUEST) 
+    
+    def delete(self, request, pk, format=None):
+          solution = self.get_object(pk)
+          try:
+            solution.delete()
+            return Response('Solution deleted!', status=status.HTTP_200_OK)
+          except Exception:
+            return Response('Erreur de suppression de la solution', status=status.HTTP_400_BAD_REQUEST) 
+  
+
+
+class BookView(views.APIView):
+    def post(self, request, format=None):
+        serializer = LivreSerializer2(data=request.data)
+        if serializer.is_valid():
+          livre = None
+          try:
+            livre = serializer.save()
+
+            nbExosByChapitre = request.data.get('nbExosByChapitreBrut')
+            matiere = request.data.get('matiereBrut')
+            classe = request.data.get('classeBrut')
+            branches = request.data.get('branchesBrut')
+
+            livre.matieres.add(Matiere.objects.get(id=matiere["id"]))
+      
+            classe = Classe.objects.get(id=classe["id"])
+            livre.classes.add(classe)
+            livre.niveaux.add(classe.niveau)
+
+            branchesId = []
+            for branche in branches:
+              branchesId.append(branche["id"])
+            livre.branches.add(*(Branche.objects.filter(id__in=branchesId)))
+            
+            for numChap in range(1, int(request.data['nbre_chapitres']) + 1):
+              livre.chapitres.create(numero=numChap, nbre_exos=nbExosByChapitre[numChap -1])
+
+            for chapitre in livre.chapitres.all():
+              for numExo in range(1, chapitre.nbre_exos + 1):
+                chapitre.exos.create(numero=numExo)
+            
+            user = request.user
+            if (user.id):
+              livre.utilisateur = user
+
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+          except Exception:
+             if(livre):
+                livre.delete()
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def get_object (self, pk):
+       try:
+          return Livre.objects.get(id = pk)
+       except Livre.DoesNotExist:
+          return None
+       
+    def put(self, request, pk, format=None):
+          livre = self.get_object(pk)
+          couverture = request.data["couverture"]
+          if(couverture):
+            try:
+              livre.couverture = couverture
+              livre.save()
+              return Response('Couverture updated!', status=status.HTTP_201_CREATED)
+            except Exception:
+              livre.couverture = None
+              livre.save()
+          return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
 
 @permission_classes ((AllowAny,))
 class GetAllClassesAndMatieres(views.APIView):
@@ -72,22 +272,67 @@ class GetAllClassesAndMatieres(views.APIView):
      
     return  Response(data)
 
-@permission_classes((AllowAny, ))
+
 class GetExoWithSolutionsFromChapter(views.APIView):
     def get_object (self, idChapitre, numExo):
        try:
-          return Exo.objects.prefetch_related('solutions__utilisateur').get(chapitre__id=idChapitre, numero=numExo)
+          return Exo.objects.get(chapitre__id=idChapitre, numero=numExo)
        except Exo.DoesNotExist:
           return None
        
     def  get(self, request, format=None):
         idChapitre = request.query_params.get('chapitre')
         numExo = request.query_params.get('exo')
-        if (not(idChapitre is None) and not(numExo is None)):
+        orderingStrategy = request.query_params.get('orderingStrategy')
+        
+        if (not(idChapitre is None) and not(numExo is None) and not(orderingStrategy is None)):
           exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
-          if(exo):
+          if (exo):
+            user = request.user
+
+            currentUserSolution = None
+            if (user.id):
+              currentUserSolution = Solution.objects.filter(exo=exo, utilisateur=user).select_related("utilisateur")
+              if(currentUserSolution):
+                currentUserSolution = currentUserSolution[0]
+                CUSSerializer = SolutionSerializer2(currentUserSolution, many=False)
+                currentUserSolution = CUSSerializer.data
+
+              
             exoSerializer = ExoSerializer(exo, many=False)
-            return Response(exoSerializer.data)
+            
+            solutions = None
+            match int(orderingStrategy):
+              case Solution.OrderingStrategy.RECENCE:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-created_at").select_related("utilisateur")
+              case Solution.OrderingStrategy.NB_VOTE:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-score").select_related("utilisateur")
+              case Solution.OrderingStrategy.REPUTATION:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__score").select_related("utilisateur")
+              case Solution.OrderingStrategy.HASARD:
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("?").select_related("utilisateur")
+              case _:
+                  solutions = None
+
+
+            nbSolutions = 0
+            paginator = None
+            if (solutions):
+              nbSolutions = solutions.count()
+              paginator = PageNumberPagination()
+              paginator.page_size = 1
+              result_page = paginator.paginate_queryset(solutions, request)
+              solutions = result_page
+              solutionSerializer = SolutionSerializer2(solutions, many=True) 
+              solutions = solutionSerializer.data
+              
+              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}
+
+              return paginator.get_paginated_response(data)
+            else:
+              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}}
+              return Response(data, status = HTTP_200_OK)       
+            
         return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
 
 
@@ -102,7 +347,7 @@ class GetBookWithRelatives(views.APIView):
     def  get(self, request, pk, format=None):
         livre = self.get_object(pk=pk)
         if (livre):
-          livreSerializer = LivreSerializer(livre, many=False)
+          livreSerializer = LivreSerializer(livre, many=False, context={"request": request})
           return Response(livreSerializer.data)
         return Response('Not Found Book', status = HTTP_404_NOT_FOUND)
         
@@ -115,26 +360,59 @@ class GetAllBooksWithRelatives(views.APIView):
     branche = request.query_params.get('branche')
     classe = request.query_params.get('classe')
     niveau = request.query_params.get('niveau')
+    matiere = request.query_params.get('matiere')
+    nbPage = request.query_params.get('nbPage')
+    nbChapitre = request.query_params.get('nbChapitre')
+    etat = request.query_params.get('etat')
     livres = None 
-    if(not(search is None)):
-      if(search.strip() != ''):
-        livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches','matieres','classes','niveaux')
-      else:
-        livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
-    elif (not(branche is None)):
-      livres = Livre.objects.filter(branches__id__exact = branche).prefetch_related('branches','matieres','classes','niveaux')
-    elif (not(classe is None)):
-      livres = Livre.objects.filter(classes__id__exact = classe).prefetch_related('branches','matieres','classes','niveaux')
-    elif (not(niveau is None)):
-      livres = Livre.objects.filter(niveaux__id__exact = niveau).prefetch_related('branches','matieres','classes','niveaux')
+    if(not(etat is None) and (int(etat) == Livre.Etat.ACCEPTE)):
+        if(not(search is None)):
+          if(search.strip() != ''):
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & (Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip()))).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(branche is None)):
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(branches__id__exact = branche)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(classe is None)):
+          if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) 
+                                          & Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
+                                          & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
+                                          & Q(matieres__id__exact = matiere)
+                        & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(niveau is None)):
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(niveaux__id__exact = niveau)).prefetch_related('branches','matieres','classes','niveaux')
+        else:
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
     else:
-      livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
-
+        if(not(search is None)):
+          if(search.strip() != ''):
+            livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(branche is None)):
+          livres = Livre.objects.filter(Q(branches__id__exact = branche)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(classe is None)):
+          if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
+            livres = Livre.objects.filter( 
+                                          Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
+                                          & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
+                                          & Q(matieres__id__exact = matiere)
+                                          & Q(classes__id__exact = classe)
+                        ).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+        elif (not(niveau is None)):
+          livres = Livre.objects.filter(Q(niveaux__id__exact = niveau)).prefetch_related('branches','matieres','classes','niveaux')
+        else:
+          livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
+    
     paginator = PageNumberPagination()
     paginator.page_size = 20
     result_page = paginator.paginate_queryset(livres, request)
     livres = result_page
-    print(livres)
     branches=[] 
     classes=[]
     niveaux=[]
@@ -156,7 +434,7 @@ class GetAllBooksWithRelatives(views.APIView):
     classes = getListWithoutDuplicatedObject(classesSerializer.data)
     niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
     matieres = getListWithoutDuplicatedObject(matieresSerializer.data)
-    livresSerializer = LivreSerializer2(livres, many=True)
+    livresSerializer = LivreSerializer2(livres, many=True, context={"request": request})
     livres = livresSerializer.data
     data = {'livres': livres, 'matieres': matieres, 'branches': branches, 'classes': classes, 'niveaux': niveaux}  
      
@@ -177,7 +455,6 @@ class SignUpView(views.APIView):
 class IsExistingPhoneNumber(views.APIView):
     def get_object (self, tel):
        try:
-          print(tel)
           return Utilisateur.objects.get(tel = tel)
        except Utilisateur.DoesNotExist:
           return None
@@ -195,16 +472,16 @@ class IsExistingPhoneNumber(views.APIView):
 @permission_classes((AllowAny, ))
 class EverythingRelatedToStatus(views.APIView):
     def get(self, request, format=None):
-        statuts = Statut.objects.prefetch_related('niveaux__classe_set__branche_set').all()
+        statuts = Statut.objects.prefetch_related('niveaux__classes__branches').all()
         niveaux = []
         classes = []
         branches = []
         for statut in statuts:
            for niveau in statut.niveaux.all():
               niveaux.append(niveau)
-              for classe in niveau.classe_set.all():
+              for classe in niveau.classes.all():
                   classes.append(classe)
-                  for branche in classe.branche_set.all():
+                  for branche in classe.branches.all():
                       branches.append(branche)
         statutsSerializer = StatutSerializer(statuts, many=True)
         niveauxSerializer = NiveauSerializer(niveaux, many=True)
@@ -353,28 +630,6 @@ class CategorieDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = CategorieSerializer
 
 
-class SolutionList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Solution.objects.all()
-  serializer_class = SolutionSerializer
-
-
-class SolutionDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Solution.objects.all()
-  serializer_class = SolutionSerializer
-
-
-class NotationList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Notation.objects.all()
-  serializer_class = NotationSerializer
-
-
-class NotationDetail(generics.RetrieveUpdateDestroyAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Notation.objects.all()
-  serializer_class = NotationSerializer
 
 
 class ImagePDFView(generics.ListCreateAPIView):
@@ -480,13 +735,13 @@ class ProfileView(generics.RetrieveAPIView):
 
 
 
-class PhotoList(generics.ListCreateAPIView):
+class PhotoSolutionList(generics.ListCreateAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Photo.objects.all()
-  serializer_class = PhotoSerializer
+  queryset = PhotoSolution.objects.all()
+  serializer_class = PhotoSolutionSerializer
 
 
 class PhotoDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Photo.objects.all()
-  serializer_class = PhotoSerializer
+  queryset = PhotoSolution.objects.all()
+  serializer_class = PhotoSolutionSerializer

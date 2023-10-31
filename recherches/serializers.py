@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from .models import (Chapitre, Notation, Utilisateur, Photo, Categorie, Branche, Solution, Classe, Exo, Matiere, 
+from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, Categorie, Branche, Solution, Classe, Exo, Matiere, 
                      Livre, Statut, Niveau)
 
 
@@ -30,10 +30,10 @@ class BrancheSerializer2(serializers.ModelSerializer):
     model = Branche
 
 
-class PhotoSerializer(serializers.ModelSerializer):
+class PhotoSolutionSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
-    model = Photo
+    model = PhotoSolution
 
 
 class CategorieSerializer(serializers.ModelSerializer):
@@ -78,33 +78,21 @@ class UtilisateurSerializer(serializers.ModelSerializer):
 
 class UtilisateurSerializer2(serializers.ModelSerializer):
   class Meta:
-    fields = ['id', 'photo', 'first_name', 'last_name', 'mode_discret']
+    fields = ['id', 'photo', 'first_name', 'last_name', 'mode_discret', 'nb_solutions', 'score', 'tendance']
     model = Utilisateur
 
-class NotationSerializer(serializers.ModelSerializer):
+class VoteSerializer(serializers.ModelSerializer):
     Utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
     class Meta:
-      model = Notation
+      model = Vote
       fields = '__all__'
 
 
-class SolutionSerializer(serializers.ModelSerializer):
-  notations = NotationSerializer(read_only=True, many=True)
-  photos = PhotoSerializer(read_only=True, many=True)
-  utilisateur = UtilisateurSerializer(read_only=True, many=False)
-
-  class Meta:
-    fields = '__all__'
-    model = Solution
-
-class SolutionSerializer2(serializers.ModelSerializer):
-  utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
-
-  class Meta:
-    exclude = ['photos', 'notations']
-    model = Solution
-
+class VoteSerializer2(serializers.ModelSerializer):
+    class Meta:
+      model = Vote
+      fields = '__all__'
 
 class MatiereSerializer(serializers.ModelSerializer):
   class Meta:
@@ -128,12 +116,31 @@ class ClasseSerializer2(serializers.ModelSerializer):
     model = Classe
 
 
+class SolutionSerializer2(serializers.ModelSerializer):
+  utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
+
+  class Meta:
+    fields = '__all__'
+    model = Solution  
+
+
 class ExoSerializer(serializers.ModelSerializer):
-  solutions = SolutionSerializer2(label='solutions', read_only=True, many=True, required=False)
 
   class Meta:
     model = Exo
     fields = '__all__'
+
+
+class SolutionSerializer(serializers.ModelSerializer):
+  votes = VoteSerializer(read_only=True, many=True)
+  photos = PhotoSolutionSerializer(read_only=True, many=True)
+  utilisateur = UtilisateurSerializer(label='utilisateur', read_only=True, many=False)
+  exo = ExoSerializer(label='exo', read_only=False, many=False)
+  
+  class Meta:
+    fields = '__all__'
+    model = Solution
+        
 
 
 class ChapitreSerializer(serializers.ModelSerializer):
@@ -151,7 +158,7 @@ class LivreSerializer(serializers.ModelSerializer):
     branches = BrancheSerializer(label='branches', many=True, read_only=True, required=False)
     niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True, required=False)
     matieres = MatiereSerializer(label='matieres', many=True, read_only=True, required=False)
-    # Utilisateurs = UtilisateurSerializer(read_only=True, many=False)
+    
     
     def validate(self, attrs):
      return attrs
@@ -288,9 +295,8 @@ class UserSerializer(serializers.ModelSerializer):
 """
     
 
-class PhotoSerializer(serializers.ModelSerializer):
-  #corrections = CorrectionSerializer(read_only=True, many=True)
-
+class PhotoSolutionSerializer(serializers.ModelSerializer):
+  
   class Meta:
-    model = Photo
+    model = PhotoSolution
     fields = '__all__'

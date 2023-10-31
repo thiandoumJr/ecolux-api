@@ -1,14 +1,17 @@
 from django.urls import path
-from recherches.views import (ImagePDFView, PhotoDetail, PhotoList, NotationDetail, NotationList, BrancheDetail, BrancheList, 
-                              UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList, SolutionDetail, SolutionList, 
+from recherches.views import (ImagePDFView, BrancheDetail, BrancheList, 
+                              UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList,
                               ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, 
-                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList)
+                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList, 
+                              BookView, SolutionUploadView, PhotoSolutionView, VoteView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
 
     path("livres/", GetAllBooksWithRelatives.as_view(), name="livre_list"),
+    path("livres/add/", BookView.as_view(), name="livre_add"),
+    path("livres/add/<int:pk>/", BookView.as_view(), name="livre_add_cover"),
     path("livres-2/", LivreList.as_view(), name="livre_list_2"),
     path("livres/<int:pk>/", GetBookWithRelatives.as_view(), name="livre_detail"),
     path("livres-2/<int:pk>/", LivreDetail.as_view(), name="livre_detail_2"),
@@ -16,7 +19,10 @@ urlpatterns = [
          ChapitreDetail.as_view(), name="chapitre_detail"),
     path("livres/<int:pk>/<int:pk1>/<int:pk2>/",
          ExoDetail.as_view(), name="exo_detail"),
-
+    path("solutions/add/", SolutionUploadView.as_view(), name="solution_add"),
+    path("solutions/add/<int:pk>/", SolutionUploadView.as_view(), name="solution_add_photos"),
+    path("photosolution/", PhotoSolutionView.as_view(), name="photo_solution"),
+    path("votes/", VoteView.as_view(), name="votes"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
     #          SousQuestionList.as_view(), name="sous_question_list"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/<int:pk8>/",
@@ -32,18 +38,9 @@ urlpatterns = [
     path("chapitres/<int:pk>/", ChapitreDetail.as_view(), name="chapitre_detail"),
     path("chapitres/", ChapitreList.as_view(), name="chapitre_list"),
     path("exos/", GetExoWithSolutionsFromChapter.as_view(), name="exo_detail"),
-    path("solutions/<int:pk>/", SolutionDetail.as_view(),
-         name="solution_detail"),
-    path("solutions/", SolutionList.as_view(), name="solution_list"),
 
     path("categories/<int:pk>/", CategorieDetail.as_view(), name="categorie_detail"),
     path("categories/", CategorieList.as_view(), name="categorie_list"),
-
-    path("notations/<int:pk>/", NotationDetail.as_view(), name="notation_detail"),
-    path("notations/", NotationList.as_view(), name="notation_list"),
-
-    path("photos/<int:pk>/", PhotoDetail.as_view(), name="photo_detail"),
-    path("photos/", PhotoList.as_view(), name="photo_list"),
 
     path("utilisateurs/<int:pk>/", UtilisateurDetail.as_view(), name="Utilisateur_detail"),
     path("utilisateurs/", UtilisateurList.as_view(), name="Utilisateur_list"),

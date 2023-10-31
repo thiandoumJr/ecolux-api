@@ -39,7 +39,7 @@ class Classe(models.Model):
   nom = models.CharField(max_length=100, blank=False)
   aliases = models.CharField(max_length=250, blank=True)#comma-separated values
   description = models.TextField(blank=True)
-  niveau = models.ForeignKey(Niveau, on_delete=models.CASCADE, blank=False, null=True)
+  niveau = models.ForeignKey(Niveau, related_name='classes', on_delete=models.CASCADE, blank=False, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
@@ -68,11 +68,6 @@ class Branche(models.Model):
   def __str__(self):
     return self.nom + ' ' + self.classe.nom
   
-
-  
-class Photo(models.Model):
-  numero = models.IntegerField(null=True, blank=True) 
-  url = models.ImageField(upload_to='images/', blank=True)
 
 class Categorie(models.Model):
   rang = models.IntegerField(blank=False, null=True)
@@ -170,63 +165,38 @@ class Utilisateur(AbstractUser):
   indicatif = models.CharField(max_length=5, blank=False, default='+221')
   mode_discret = models.BooleanField(blank=False, default=False)
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
-  nb_propositions = models.IntegerField(blank=True, default=0)
-  nb_corrections = models.IntegerField(blank=True, default=0)
-  note = models.IntegerField(blank=True, null=True)
-  lisibilite = models.IntegerField(blank=True, null=True)
-  explication = models.IntegerField(blank=True, null=True)
-  score_classement = models.IntegerField(blank=True, default=0)
+  nb_solutions = models.IntegerField(blank=True, default=0)
+  nb_votes_autrui = models.IntegerField(blank=True, default=0)
+  score_autrui = models.IntegerField(blank=True, null=True)
+  score = models.IntegerField(blank=True, default=0)
   tendance = models.IntegerField(blank=True, default=0)
-
-
-  # classe = models.ForeignKey(
-  #     Classe, on_delete=models.CASCADE, blank=True, null=True)
-  #notations = models.ManyToManyField(Notation, blank=True, null=True)
-
-  #corrections = models.ManyToManyField(Propos_Correction, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   
   class Meta:
-      ordering = ("score_classement",)
+      ordering = ("score",)
       verbose_name = _("Utilisateur")
       verbose_name_plural = _("Utilisateurs")
 
   def __str__(self):
       return self.tel + '_' + self.first_name + '_' + self.last_name
   
-class Notation(models.Model):
-  nb_point = models.FloatField(blank=False)
-  conformite = models.TextField(blank=False)
-  completude = models.TextField(blank=False)
-  lisibilite = models.IntegerField(blank=False)
-  explication = models.IntegerField(blank=False)
-  commentaire = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  utilisateur = models.ForeignKey(
-      Utilisateur, on_delete=models.CASCADE, blank=False)
-  class Meta:
-    ordering = ['-nb_point']
-    
-
-  
-def default_questions():
-    return ['1', '2', '3']
-  
 
 class Livre(models.Model):
-  couverture = models.ImageField(upload_to='images/', blank=True)
+  class Etat(models.IntegerChoices):
+        EN_COURS_DE_TRAITEMENT = 0
+        ACCEPTE = 1
+        REJETE = -1
+  couverture = models.ImageField(upload_to='images/livres', blank=True)
   nom = models.CharField(max_length=50, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
-  date_publication = models.DateTimeField(auto_now=True)
+  date_publication = models.DateTimeField(blank=True, null=True)
   edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  # Utilisateur = models.ForeignKey(
-  #     Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   classes = models.ManyToManyField(Classe, blank=True)
@@ -234,8 +204,8 @@ class Livre(models.Model):
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   motif_rejet = models.CharField(max_length=250, blank=True)
-  date_evaluation = models.DateField(auto_now_add=True)
-  etat = models.CharField(max_length=10, blank=True)
+  date_evaluation = models.DateField(null=True, blank=True)
+  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
   nbre_chapitres = models.IntegerField(blank=False)
   nbre_pages = models.IntegerField(blank=False)
 
@@ -263,7 +233,7 @@ class Chapitre(models.Model):
       return 'Chapitre ' + str(self.numero)
     
 class Exo(models.Model):
-  chapitre = models.ForeignKey(Chapitre, on_delete=models.CASCADE, blank=True)
+  chapitre = models.ForeignKey(Chapitre, related_name='exos', on_delete=models.CASCADE, blank=True)
   numero = models.IntegerField(blank=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -276,33 +246,49 @@ class Exo(models.Model):
 
   def __str__(self):
       return 'Livre ' + str(self.chapitre.livre.nom) + '-Chap ' + str(self.chapitre.numero) + '-Exo ' + str(self.numero) 
-    
-    
+
 class Solution(models.Model):
-  exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=True)
-  #numero_questions = ArrayField(models.CharField(max_length=10), default=default_questions)
-  nb_points = models.FloatField(blank=True, default=0)
-  nb_correcteurs = models.IntegerField(blank=True, default=0)
-  nb_signalements = models.IntegerField(blank=True, unique=False, default=0)
-  nb_telechargements = models.IntegerField(blank=True, unique=False, default=0)
-  photos = models.ManyToManyField(Photo, blank=True)
-  notations = models.ManyToManyField(Notation, blank=True)
-  utilisateur = models.ForeignKey(
-      Utilisateur, on_delete=models.CASCADE, blank=True, null=True)
-  lisibilite = models.FloatField(blank=True, default=0)
-  explication = models.FloatField(blank=True, default=0)
-  nb_conformite = models.IntegerField(blank=True, default=0)
-  nb_inconformite = models.IntegerField(blank=True, default=0)
-  nb_completude = models.IntegerField(blank=True, default=0)
-  nb_incompletude = models.IntegerField(blank=True, default=0)
+  class Camera(models.IntegerChoices):
+    EXPO_CAMERA = 1
+    PERSONAL_CAMERA = 2
+
+  class OrderingStrategy(models.IntegerChoices):
+    NB_VOTE = 1
+    HASARD = 2
+    RECENCE = 3
+    REPUTATION = 4
+
+  MAX_SOLUTION = 100
+    
+  exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
+  score = models.IntegerField(blank=True, default=0)
+  nb_votants = models.IntegerField(blank=True, default=0)
+  nb_telechargements = models.IntegerField(blank=True, default=0)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  meth_soumission = models.IntegerField(blank=True, default=0)
-  active = models.BooleanField(default=False)
+  camera = models.IntegerField(blank=False, choices=Camera.choices)
+  active = models.BooleanField(blank=True, default=True)
 
   class Meta:
-    ordering = ['nb_telechargements']
+    ordering = ['nb_votants']
 
+
+class PhotoSolution(models.Model):
+  solution = models.ForeignKey(Solution, related_name='photos', on_delete=models.CASCADE, blank=False)
+  numero = models.IntegerField(blank=False) 
+  url = models.ImageField(upload_to='images/solutions', blank=False)
+
+
+class Vote (models.Model):
+  class Carton(models.IntegerChoices):
+    VERT = 1
+    ROUGE = -1
+  carton = models.IntegerField(blank=False, choices=Carton.choices)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
+  solution = models.ForeignKey(Solution, related_name='votes', on_delete=models.CASCADE, blank=False)
 
 
 
