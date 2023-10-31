@@ -89,6 +89,11 @@ class VoteSerializer(serializers.ModelSerializer):
       fields = '__all__'
 
 
+class VoteSerializer2(serializers.ModelSerializer):
+    class Meta:
+      model = Vote
+      fields = '__all__'
+
 class MatiereSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
@@ -115,7 +120,7 @@ class SolutionSerializer2(serializers.ModelSerializer):
   utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
 
   class Meta:
-    exclude = ['votes']
+    fields = '__all__'
     model = Solution  
 
 
@@ -291,8 +296,7 @@ class UserSerializer(serializers.ModelSerializer):
     
 
 class PhotoSolutionSerializer(serializers.ModelSerializer):
-  #corrections = CorrectionSerializer(read_only=True, many=True)
-
+  
   class Meta:
     model = PhotoSolution
     fields = '__all__'

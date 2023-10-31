@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'django_filters',
     'rest_framework.authtoken',
     "debug_toolbar",
+    'django_cleanup.apps.CleanupConfig',
 ]
 
 MIDDLEWARE = [
@@ -166,7 +167,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.1.10"
+ADDRESS_SERVER = "192.168.1.21"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 

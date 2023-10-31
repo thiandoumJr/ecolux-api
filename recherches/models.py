@@ -170,13 +170,6 @@ class Utilisateur(AbstractUser):
   score_autrui = models.IntegerField(blank=True, null=True)
   score = models.IntegerField(blank=True, default=0)
   tendance = models.IntegerField(blank=True, default=0)
-
-
-  # classe = models.ForeignKey(
-  #     Classe, on_delete=models.CASCADE, blank=True, null=True)
-  #notations = models.ManyToManyField(Notation, blank=True, null=True)
-
-  #corrections = models.ManyToManyField(Propos_Correction, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   
@@ -187,21 +180,6 @@ class Utilisateur(AbstractUser):
 
   def __str__(self):
       return self.tel + '_' + self.first_name + '_' + self.last_name
-  
-class Vote (models.Model):
-  class Couleur(models.IntegerChoices):
-        VERT = 1
-        ROUGE = -1
-  carton = models.IntegerField(blank=False, choices=Couleur.choices)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  utilisateur = models.ForeignKey(
-      Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
-
-
-  
-def default_questions():
-    return ['1', '2', '3']
   
 
 class Livre(models.Model):
@@ -282,12 +260,10 @@ class Solution(models.Model):
 
   MAX_SOLUTION = 100
     
-
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
   score = models.IntegerField(blank=True, default=0)
   nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
-  votes = models.ManyToManyField(Vote, blank=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -302,6 +278,17 @@ class PhotoSolution(models.Model):
   solution = models.ForeignKey(Solution, related_name='photos', on_delete=models.CASCADE, blank=False)
   numero = models.IntegerField(blank=False) 
   url = models.ImageField(upload_to='images/solutions', blank=False)
+
+
+class Vote (models.Model):
+  class Carton(models.IntegerChoices):
+    VERT = 1
+    ROUGE = -1
+  carton = models.IntegerField(blank=False, choices=Carton.choices)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
+  solution = models.ForeignKey(Solution, related_name='votes', on_delete=models.CASCADE, blank=False)
 
 
 
