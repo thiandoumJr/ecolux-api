@@ -50,6 +50,36 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
 from .filters import (LivreFilter)
 
 
+class VuesView(views.APIView):
+    def post(self, request, format=None):
+        idSolution = request.query_params.get('idSolution')
+        user = request.user
+        if(user and user.id and idSolution):
+            solution = None
+            try:
+                solution = Solution.objects.get(id=idSolution)
+                views = solution.vues.split(';')
+                index = -1
+                for i in range(0, len(views)):
+                    if(views[i]):
+                        indexTimer = views[i].find('|')
+                        if(indexTimer != -1) and (int(views[i][0: indexTimer]) == user.id):
+                            index = i
+                            break
+                if (index != -1):
+                    return Response('Already exist', status = status.HTTP_200_OK)
+                else:
+                    solution.nb_vues = solution.nb_vues + 1
+                    views.pop(0)
+                    views.append(str(user.id) + '|' + str(timezone.now().timestamp()))
+                    solution.vues = ';'.join(views)
+                    solution.save()
+                    return Response("View saved", status = status.HTTP_201_CREATED)
+            except Exception:
+                return Response("Error", status = status.HTTP_400_BAD_REQUEST)
+        return Response("Error", status = status.HTTP_400_BAD_REQUEST)
+    
+
 class AlertView(views.APIView):
     def post(self, request, format=None):
         idSolution = request.query_params.get('idSolution')
@@ -61,17 +91,21 @@ class AlertView(views.APIView):
                 alerts = solution.signalements.split(';')
                 index = -1
                 for i in range(0, len(alerts)):
-                    if(alerts[i] and (int(alerts[i]) == user.id)):
-                        index = i
-                        break
+                    if(alerts[i]):
+                        indexTimer = alerts[i].find('|')
+                        print(indexTimer)
+                        if(indexTimer != -1) and (int(alerts[i][0: indexTimer]) == user.id):
+                            print(alerts[i][0: indexTimer])
+                            index = i
+                            break
                 if (index != -1):
                     return Response('Already exist', status = status.HTTP_200_OK)
                 else:
                     solution.nb_signalements = solution.nb_signalements + 1
                     alerts.pop(0)
-                    alerts.append(str(user.id))
+                    alerts.append(str(user.id) + '|' + str(timezone.now().date()))
                     solution.signalements = ';'.join(alerts)
-                    if((not(solution.alerted_at)) and (solution.nb_signalements > Solution.SEUIL_SIGNALEMENT) and (solution.nb_vues >= solution.nb_signalements) and ((solution.nb_signalements/solution.nb_vues) > Solution.TAUX_LIMITE_SIGNALEMENT)):
+                    if((not(solution.alerted_at)) and (solution.nb_signalements > Solution.SEUIL_SIGNALEMENT) and (solution.nb_vues > Solution.SEUIL_SIGNALEMENT) and ((solution.nb_signalements/solution.nb_vues) > Solution.TAUX_LIMITE_SIGNALEMENT)):
                         solution.active = False
                         solution.alerted_at = timezone.now()
                     solution.save()

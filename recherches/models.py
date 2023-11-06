@@ -266,6 +266,7 @@ class Solution(models.Model):
   score = models.IntegerField(blank=True, default=0)
   nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
+  vues = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
   nb_vues = models.IntegerField(blank=True, default=0)
   signalements = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
   nb_signalements = models.IntegerField(blank=True, default=0)
