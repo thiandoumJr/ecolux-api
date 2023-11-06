@@ -259,12 +259,18 @@ class Solution(models.Model):
     REPUTATION = 4
 
   MAX_SOLUTION = 100
+  SEUIL_SIGNALEMENT = 20
+  TAUX_LIMITE_SIGNALEMENT = 0.2
     
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
   score = models.IntegerField(blank=True, default=0)
   nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
+  nb_vues = models.IntegerField(blank=True, default=0)
+  signalements = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
+  nb_signalements = models.IntegerField(blank=True, default=0)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+  alerted_at = models.DateTimeField(blank=True, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   camera = models.IntegerField(blank=False, choices=Camera.choices)

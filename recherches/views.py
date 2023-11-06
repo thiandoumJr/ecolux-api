@@ -14,6 +14,7 @@ from django.db.models import (Prefetch, Q)
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
+from django.utils import timezone
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from rest_framework import generics
@@ -47,6 +48,38 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           StatutSerializer,
                           NiveauSerializer)
 from .filters import (LivreFilter)
+
+
+class AlertView(views.APIView):
+    def post(self, request, format=None):
+        idSolution = request.query_params.get('idSolution')
+        user = request.user
+        if(user and user.id and idSolution):
+            solution = None
+            try:
+                solution = Solution.objects.get(id=idSolution)
+                alerts = solution.signalements.split(';')
+                index = -1
+                for i in range(0, len(alerts)):
+                    if(alerts[i] and (int(alerts[i]) == user.id)):
+                        index = i
+                        break
+                if (index != -1):
+                    return Response('Already exist', status = status.HTTP_200_OK)
+                else:
+                    solution.nb_signalements = solution.nb_signalements + 1
+                    alerts.pop(0)
+                    alerts.append(str(user.id))
+                    solution.signalements = ';'.join(alerts)
+                    if((not(solution.alerted_at)) and (solution.nb_signalements > Solution.SEUIL_SIGNALEMENT) and (solution.nb_vues >= solution.nb_signalements) and ((solution.nb_signalements/solution.nb_vues) > Solution.TAUX_LIMITE_SIGNALEMENT)):
+                        solution.active = False
+                        solution.alerted_at = timezone.now()
+                    solution.save()
+                    return Response("Alert saved", status = status.HTTP_201_CREATED)
+            except Exception:
+                return Response("Error", status = status.HTTP_400_BAD_REQUEST)
+        return Response("Error", status = status.HTTP_400_BAD_REQUEST)
+
 
 @permission_classes((IsAuthenticatedOrReadOnly,))
 class VoteView(views.APIView):
