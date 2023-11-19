@@ -4,8 +4,8 @@ from django.contrib.auth import authenticate
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, Categorie, Branche, Solution, Classe, Exo, Matiere, 
-                     Livre, Statut, Niveau)
+from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Branche, Solution, Classe, Exo, Matiere, 
+                     Livre, Statut, Niveau, ProfilEleve)
 
 
 class NiveauSerializer(serializers.ModelSerializer):
@@ -30,10 +30,26 @@ class BrancheSerializer2(serializers.ModelSerializer):
     model = Branche
 
 
+class ClasseSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Classe
+
+class ClasseSerializer2(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'nom', 'rang', 'branches']
+    model = Classe
+
 class PhotoSolutionSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
     model = PhotoSolution
+
+class PhotoDocumentSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = PhotoDocument  
+
 
 
 class CategorieSerializer(serializers.ModelSerializer):
@@ -42,11 +58,37 @@ class CategorieSerializer(serializers.ModelSerializer):
     model = Categorie
 
 
+class MatiereSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Matiere
+
+class MatiereSerializer2(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'nom']
+    model = Matiere
+
+
+class ProfilEleveSerializer(serializers.ModelSerializer):
+  classe = ClasseSerializer(label='classe', many=False, read_only=True)
+  branche = BrancheSerializer(label='branche', many=False, read_only=True)
+  niveau = NiveauSerializer(label='niveau', many=False, read_only=True)
+  authorizations = MatiereSerializer(label='authorizations', many=True, read_only=True)
+
+  class Meta:
+    fields = '__all__'
+    model = ProfilEleve
+
+
 class UtilisateurSerializer(serializers.ModelSerializer):
+  eleve = ProfilEleveSerializer(read_only=True, many=False)
+  statut = StatutSerializer(read_only=True, many=False)
+  
   class Meta:
     fields = '__all__'
     model = Utilisateur
 
+  """
   def create(self, validated_data):
     return Utilisateur.objects.create_user(**validated_data)
   
@@ -73,16 +115,16 @@ class UtilisateurSerializer(serializers.ModelSerializer):
     if(validated_data.get('password')):
       instance.set_password(validated_data.get('password'))
     instance.save()
-    return instance
+    return instance"""
 
 
 class UtilisateurSerializer2(serializers.ModelSerializer):
   class Meta:
-    fields = ['id', 'photo', 'first_name', 'last_name', 'mode_discret', 'nb_solutions', 'score', 'tendance']
+    fields = ['id', 'photo', 'first_name', 'last_name']#, 'mode_discret', 'nb_solutions', 'score', 'tendance']
     model = Utilisateur
 
 class VoteSerializer(serializers.ModelSerializer):
-    Utilisateur = UtilisateurSerializer(read_only=True, many=False)
+    utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
     class Meta:
       model = Vote
@@ -94,26 +136,7 @@ class VoteSerializer2(serializers.ModelSerializer):
       model = Vote
       fields = '__all__'
 
-class MatiereSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = Matiere
 
-class MatiereSerializer2(serializers.ModelSerializer):
-  class Meta:
-    fields = ['id', 'nom']
-    model = Matiere
-
-
-class ClasseSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = Classe
-
-class ClasseSerializer2(serializers.ModelSerializer):
-  class Meta:
-    fields = ['id', 'nom', 'rang', 'branches']
-    model = Classe
 
 
 class SolutionSerializer2(serializers.ModelSerializer):
@@ -121,7 +144,8 @@ class SolutionSerializer2(serializers.ModelSerializer):
 
   class Meta:
     fields = '__all__'
-    model = Solution  
+    model = Solution 
+ 
 
 
 class ExoSerializer(serializers.ModelSerializer):
@@ -140,7 +164,12 @@ class SolutionSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
     model = Solution
+
         
+class DossierSerializer(serializers.ModelSerializer):  
+  class Meta:
+    fields = '__all__'
+    model = Dossier
 
 
 class ChapitreSerializer(serializers.ModelSerializer):

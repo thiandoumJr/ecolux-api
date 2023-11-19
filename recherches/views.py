@@ -7,7 +7,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly, IsAu
 from rest_framework.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
-    HTTP_200_OK
+    HTTP_200_OK,
+    HTTP_201_CREATED
 )
 import requests, json
 from django.db.models import (Prefetch, Q)
@@ -32,8 +33,8 @@ from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
 from .custom_methods import getListWithoutDuplicatedObject
-from .models import (Chapitre, PhotoSolution, Branche, Classe, Categorie, Utilisateur, Exo,  Livre, 
-                     Matiere, Statut, Niveau, Solution, Vote)
+from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo,  Livre, 
+                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
@@ -41,6 +42,7 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           UtilisateurSerializer,
                           SolutionSerializer,
                           SolutionSerializer2,
+                          DossierSerializer,
                           CategorieSerializer,
                           VoteSerializer, VoteSerializer2,
                           PhotoSolutionSerializer,
@@ -252,6 +254,74 @@ class SolutionUploadView(views.APIView):
             return Response('Solution deleted!', status=status.HTTP_200_OK)
           except Exception:
             return Response('Erreur de suppression de la solution', status=status.HTTP_400_BAD_REQUEST) 
+          
+
+
+class DossierView(views.APIView):
+    def get(self, request, format=None):
+        user = request.user
+        if(user and user.id):
+            try:
+                dossiers = None
+                if((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT)):
+                    dossiers = Dossier.objects.filter(utilisateur=user, statut__id=user.statut.id)
+                
+                dossiersSerializer = DossierSerializer(dossiers, many=True)
+                return Response(dossiersSerializer.data, status = status.HTTP_200_OK)
+            except Exception: 
+                return Response('error', status = status.HTTP_400_BAD_REQUEST)
+        return Response('error', status = status.HTTP_400_BAD_REQUEST)
+
+class DossierUploadView(views.APIView):
+    def post(self, request, format=None):
+        camera = int(request.data.get('camera'))
+        user = request.user
+        if camera and user and user.id:
+            try:
+                dossier = None
+                textToSet = ''
+                if ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT)):
+                    priorAuthorizations = user.eleve.authorizations.all()
+                    if (priorAuthorizations and (len(priorAuthorizations)>0)):
+                        authorization = None
+                        for authorization in priorAuthorizations:
+                            textToSet = textToSet + authorization.nom + ', '
+                        textToSet = textToSet.removesuffix(', ')
+                statut = Statut.objects.get(id=user.statut.id)        
+                dossier = Dossier.objects.create(camera=camera, utilisateur=user, statut=statut, prior_authorizations=textToSet)
+                dossier.save()
+                return Response({'id': dossier.id}, status= status.HTTP_201_CREATED)
+            except Exception:
+                if(dossier):
+                    dossier.delete()
+        return Response('Erreur', status = status.HTTP_400_BAD_REQUEST)
+        
+        
+    def get_object(self, pk):
+        try:
+            return Dossier.objects.get(id=pk)
+        except Dossier.DoesNotExist:
+            return None
+            
+    def put(self, request, pk, format=None):
+        dossier = self.get_object(pk)
+        photo = request.data['photo']
+        numero = request.query_params.get('numero')
+        if (photo):
+            try:
+                dossier.photos.create(url=photo, numero=numero)
+                return Response('Dossier updated!', status = status.HTTP_201_CREATED)
+            except Exception:
+                dossier.delete()
+        return Response('Erreur de mise à jour du dossier', status = status.HTTP_400_BAD_REQUEST)
+        
+    def delete(self, request, pk, format=None):
+        dossier = self.get_object(pk)
+        try:
+            dossier.delete()
+            return Response('Dossier deleted!', status = status.HTTP_200_OK)
+        except Exception:
+            return Response('Erreur de suppression du dossier', status = status.HTTP_400_BAD_REQUEST)
   
 
 
@@ -510,12 +580,34 @@ class GetAllBooksWithRelatives(views.APIView):
      
 @permission_classes((AllowAny, ))
 class SignUpView(views.APIView):
+   
    def post(self, request, format=None):
-        serializer = UtilisateurSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()  
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        if(request.data['tel'] and request.data['statut'] and request.data['first_name'] and request.data['last_name']
+           and request.data['password'] and request.data['indicatif']):
+            try:
+              statut = Statut.objects.get(id = request.data.pop('statut'))
+              if ((statut.rang == Statut.Rank.ELEVE) or (statut.rang == Statut.Rank.ETUDIANT)):
+                niveau = None
+                if(request.data['niveau']):
+                  niveau = Niveau.objects.get(id = request.data.pop('niveau'))
+                classe = None
+                if(request.data['classe']):
+                  classe = Classe.objects.get(id = request.data.pop('classe'))
+                branche = None
+                if(request.data['branche']):
+                  branche = Branche.objects.get(id = request.data.pop('branche'))
+
+                user = Utilisateur.objects.create_user(statut=statut, **request.data)
+                profil = ProfilEleve.objects.create(niveau=niveau, classe=classe, branche=branche, utilisateur=user)
+              elif statut.rang == Statut.Rank.PROFESSEUR:
+                 pass
+              else:
+                return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
+
+              return Response('Registred', status=status.HTTP_201_CREATED)          
+            except Exception:
+              return Response('Error', status=status.HTTP_400_BAD_REQUEST)      
+        return Response('Error', status=status.HTTP_400_BAD_REQUEST)  
    
 
 @permission_classes((AllowAny, ))

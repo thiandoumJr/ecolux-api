@@ -1,6 +1,6 @@
 from django.contrib import admin
-from recherches.models import (Vote, PhotoSolution, Categorie, Branche, Utilisateur, Solution, Chapitre, Classe, Exo, 
-                               Livre, Matiere, Statut, Niveau)
+from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Branche, Utilisateur, Solution, Dossier, Chapitre, Classe, Exo, 
+                               Livre, Matiere, Statut, Niveau, ProfilEleve)
 
 admin.site.register(Niveau)
 admin.site.register(Statut)
@@ -10,8 +10,11 @@ admin.site.register(Exo)
 admin.site.register(Classe)
 admin.site.register(Matiere)
 admin.site.register(Solution)
+admin.site.register(Dossier)
 admin.site.register(Utilisateur)
 admin.site.register(Branche)
 admin.site.register(Categorie)
 admin.site.register(PhotoSolution)
+admin.site.register(PhotoDocument)
 admin.site.register(Vote)
+admin.site.register(ProfilEleve)
