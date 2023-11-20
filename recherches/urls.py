@@ -4,7 +4,8 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, 
                               GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList, 
-                              BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView)
+                              BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
+                              DossierUploadView, DossierView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -24,6 +25,10 @@ urlpatterns = [
     path("photosolution/", PhotoSolutionView.as_view(), name="photo_solution"),
     path("votes/", VoteView.as_view(), name="votes"),
     path("alertes/", AlertView.as_view(), name="alertes"),
+    path("vues/", VuesView.as_view(), name="vues"),
+    path("dossiers/", DossierView.as_view(), name="dossier_list"),
+    path("dossiers/add/", DossierUploadView.as_view(), name="dossier_add"),
+    path("dossiers/add/<int:pk>/", DossierUploadView.as_view(), name="dossier_add_photos"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
     #          SousQuestionList.as_view(), name="sous_question_list"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/<int:pk8>/",

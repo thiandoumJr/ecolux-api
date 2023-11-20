@@ -21,7 +21,11 @@ class Niveau(models.Model):
 
 
 class Statut(models.Model):
-  rang = models.IntegerField(blank=False)
+  class Rank(models.IntegerChoices):
+        ELEVE = 1
+        ETUDIANT = 2
+        PROFESSEUR = 3
+  rang = models.IntegerField(blank=False, choices=Rank.choices)
   nom = models.CharField(blank=False, max_length=50)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
@@ -84,8 +88,8 @@ class Categorie(models.Model):
 
 class Matiere(models.Model):
   rang = models.IntegerField(blank=False, null=True)
-  photo = models.ImageField(upload_to='images/', blank=True)
-  nom = models.CharField(max_length=50, blank=False)
+  photo = models.ImageField(upload_to='images/matieres', blank=True)
+  nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
   description = models.TextField(blank=True)
   categorie = models.ForeignKey(
@@ -143,7 +147,7 @@ class Matiere(models.Model):
 #   class Meta:
 #     ordering = ['updated_at']
 
-      
+
     
 class Utilisateur(AbstractUser):  
   tel = models.CharField(max_length=20, blank=False, unique=True)
@@ -153,34 +157,39 @@ class Utilisateur(AbstractUser):
   objects = CustomUserManager()
 
   statut = models.ForeignKey(Statut, on_delete=models.SET_NULL, blank=False, null=True)
-  branche = models.ForeignKey(Branche, on_delete=models.SET_NULL, blank=False, null=True)
-  classe = models.ForeignKey(Classe, on_delete=models.SET_NULL, blank=False, null=True)
-  niveau = models.ForeignKey(Niveau, on_delete=models.SET_NULL, blank=False, null=True)
-  photo = models.ImageField(upload_to='images/', blank=True)
+  photo = models.ImageField(upload_to='images/utilisateurs', blank=True)
   first_name = models.CharField(max_length=200, blank=False)
   last_name = models.CharField(max_length=200, blank=False)
   username = models.CharField(max_length=50, blank=True, null=True)
   password = models.CharField(max_length=250, blank=False)
   coordonnees_gps = models.JSONField(max_length=100, blank=True, null=True)
   indicatif = models.CharField(max_length=5, blank=False, default='+221')
-  mode_discret = models.BooleanField(blank=False, default=False)
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
-  nb_solutions = models.IntegerField(blank=True, default=0)
-  nb_votes_autrui = models.IntegerField(blank=True, default=0)
-  score_autrui = models.IntegerField(blank=True, null=True)
-  score = models.IntegerField(blank=True, default=0)
-  tendance = models.IntegerField(blank=True, default=0)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   
   class Meta:
-      ordering = ("score",)
       verbose_name = _("Utilisateur")
       verbose_name_plural = _("Utilisateurs")
 
   def __str__(self):
       return self.tel + '_' + self.first_name + '_' + self.last_name
   
+
+class ProfilEleve(models.Model):  
+  branche = models.ForeignKey(Branche, on_delete=models.SET_NULL, blank=False, null=True)
+  classe = models.ForeignKey(Classe, on_delete=models.SET_NULL, blank=False, null=True)
+  niveau = models.ForeignKey(Niveau, on_delete=models.SET_NULL, blank=False, null=True)
+  mode_discret = models.BooleanField(blank=False, default=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  reputation = models.IntegerField(blank=True, default=0)
+  utilisateur = models.OneToOneField(Utilisateur, related_name='eleve', on_delete=models.CASCADE, blank=False, null=False)
+  authorizations = models.ManyToManyField(Matiere, blank=True)  
+
+  def __str__(self):
+      return str(self.id) + '_' + self.utilisateur.tel + '_' + self.utilisateur.first_name + '_' + self.utilisateur.last_name
+
 
 class Livre(models.Model):
   class Etat(models.IntegerChoices):
@@ -266,6 +275,7 @@ class Solution(models.Model):
   score = models.IntegerField(blank=True, default=0)
   nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
+  vues = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
   nb_vues = models.IntegerField(blank=True, default=0)
   signalements = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
   nb_signalements = models.IntegerField(blank=True, default=0)
@@ -297,4 +307,30 @@ class Vote (models.Model):
   solution = models.ForeignKey(Solution, related_name='votes', on_delete=models.CASCADE, blank=False)
 
 
+class Dossier(models.Model):
+  class Camera(models.IntegerChoices):
+    EXPO_CAMERA = 1
+    PERSONAL_CAMERA = 2
 
+  class Etat(models.IntegerChoices):
+    EN_COURS_DE_TRAITEMENT = 0
+    TRAITE = 1
+    
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.CASCADE, blank=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  camera = models.IntegerField(blank=False, choices=Camera.choices)
+  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
+  statut = models.ForeignKey(Statut, on_delete=models.SET_NULL, blank=False, null=True) 
+  prior_authorizations = models.TextField(blank=False)
+
+
+
+
+class PhotoDocument(models.Model):
+  dossier = models.ForeignKey(Dossier, related_name='photos', on_delete=models.CASCADE, blank=False)
+  numero = models.IntegerField(blank=False) 
+  url = models.ImageField(upload_to='images/dossiers', blank=False)
+
+  def __str__(self):
+      return str(self.id) + '_' + str(self.dossier.id) + '_' + self.dossier.utilisateur.tel + '_' + self.dossier.utilisateur.first_name + '_' + self.dossier.utilisateur.last_name
