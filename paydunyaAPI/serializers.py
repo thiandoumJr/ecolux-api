@@ -1,5 +1,11 @@
 from rest_framework import serializers
-from paydunyaAPI.models import PaydunyaPaymentModel
+from paydunyaAPI.models import PaydunyaPaymentModel, Pass
+
+class PassSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Pass
+        fields = "__all__"
+
 
 class PaydunyaPaymentSerializer(serializers.ModelSerializer):
     class Meta:

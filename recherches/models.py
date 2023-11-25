@@ -167,6 +167,10 @@ class Utilisateur(AbstractUser):
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
+  passPaid = models.BooleanField(blank=False, default=False)
+  passRenew = models.DateTimeField(blank=True, null=True)
+  passTo = models.DateTimeField(blank=True, null=True)
+  passSince = models.DateTimeField(blank=True, null=True)
   
   class Meta:
       verbose_name = _("Utilisateur")
@@ -305,7 +309,7 @@ class Vote (models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
   solution = models.ForeignKey(Solution, related_name='votes', on_delete=models.CASCADE, blank=False)
-
+ 
 
 class Dossier(models.Model):
   class Camera(models.IntegerChoices):
@@ -334,3 +338,8 @@ class PhotoDocument(models.Model):
 
   def __str__(self):
       return str(self.id) + '_' + str(self.dossier.id) + '_' + self.dossier.utilisateur.tel + '_' + self.dossier.utilisateur.first_name + '_' + self.dossier.utilisateur.last_name
+  
+
+
+
+      

@@ -2,27 +2,102 @@ from django.shortcuts import render
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.parsers import JSONParser
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly, IsAuthenticated
 from rest_framework.status import (
     HTTP_400_BAD_REQUEST,
     HTTP_404_NOT_FOUND,
-    HTTP_200_OK
+    HTTP_200_OK,
+    HTTP_201_CREATED
 )
+from rest_framework import views
+from rest_framework.response import Response
 import json, hashlib
-
-from paydunyaAPI.models import PaydunyaPaymentModel
-from paydunyaAPI.serializers import PaydunyaPaymentSerializer
+from django.utils import timezone
+from datetime import timedelta
+from paydunyaAPI.models import (PaydunyaPaymentModel, Pass)
+from recherches.models import Utilisateur
+from paydunyaAPI.serializers import PaydunyaPaymentSerializer, PassSerializer
+from recherches.serializers import UtilisateurSerializer
 from ecolux.settings import PAYDUNYA_ACCESS_TOKENS, PAYDUNYA_STORE_INFOS, ALLOWED_HOSTS
 import paydunya
 import socket   
 
+@permission_classes((AllowAny, ))
+class CheckPaymentView(views.APIView):
+    def get(self, request, format=None):
+        billToken = request.query_params.get('billToken')
+        userId = request.query_params.get('userId')
+        if(billToken and userId):
+            paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS
+            invoice = paydunya.Invoice()
+            successful, response = invoice.confirm(str(billToken))
+            if successful:
+                print(response)
+                print(response['status'])
+                if (response['status'] == 'completed'):
+                    user = Utilisateur.objects.get(id=userId)
+                    if (user.passPaid):
+                        user.passRenew = timezone.now()
+                        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
+                    else:
+                        user.passPaid = True
+                        if (not(user.passSince)):
+                            user.passSince = timezone.now()
+                            user.passRenew = user.passSince
+                        else:
+                            user.passRenew = timezone.now()
+                        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
+                    user.save()
+                    PaydunyaPaymentModel.objects.create(
+                        response_code = response['response_code'],
+                        response_text = response['response_text'],
+                        token = response['invoice']['token'],
+                        client_name = response['customer']['name'],
+                        client_phone = response['customer']['phone'],
+                        client_mail = response['customer']['email'],
+                        total_amount = response['invoice']['total_amount'],
+                        description = response['invoice']['description'],
+                        mode = response['mode'],
+                        receipt_url = response['receipt_url'],
+                        utilisateur = user
+                    )
+                    return Response('Completed!', status=HTTP_201_CREATED)
+                elif (response['status'] == 'pending'):
+                    return Response('Pending!', status=HTTP_200_OK)
+                else:
+                    return Response('Canceled!', status=HTTP_400_BAD_REQUEST)
+            return Response('Error', status=HTTP_400_BAD_REQUEST)
+        return Response('Error', status=HTTP_400_BAD_REQUEST)
+    
+
+class PassView(views.APIView):
+    def get(self, request, format=None):
+        user = request.user
+        if(user and user.id):
+            try:
+                passInfo = Pass.objects.all()
+                passInfo = passInfo[0]
+                passInfo = PassSerializer(passInfo, many=False).data
+                user = UtilisateurSerializer(user, many=False).data
+                data = {'passInfo': passInfo, 'bail': Pass.PASS_BAIL
+                        , 'amount_fcfa': Pass.AMOUNT_FCFA, 'amount_dollar': Pass.AMOUNT_DOLLAR
+                        , 'STRATEGY_PASS_SUPPORTER': Pass.Strategy.PASS_SUPPORTER
+                        , 'STRATEGY_PAY_AND_PASS': Pass.Strategy.PAY_AND_PASS
+                        , 'user': user}
+                return Response(data, status=HTTP_200_OK)
+            except Exception:
+                return Response('error', status=HTTP_400_BAD_REQUEST)
+        return Response('error', HTTP_400_BAD_REQUEST)
+                
 
 # Create your views here.
 #View for performing payments via Paydunya PAR API (redirection to paydunya)
-@csrf_exempt
-def payViaPaydunyaParAPI(request):
-    if request.method == "POST":
-        data = JSONParser().parse(request)
-        if data['total_amount'] > 0:
+class PayViaPaydunyaParAPIView(views.APIView):
+    def post(self, request, format=None):
+        user = request.user
+        data = request.data
+        if (data['total_amount'] > 0) and user and user.id:
             print('amount got!')
             #preparing to use paydunya PAR API
             #Activate test mode
@@ -39,10 +114,10 @@ def payViaPaydunyaParAPI(request):
             print("Your Computer Name is:"+hostname)   
             print("Your Computer IP Address is:"+IPAddr)
             #check if it is an allowed host from settings
-
+            #invoice.return_url = "http://"+IPAddr+":8000/paydunya/IPN/"
             #invoice.callback_url = "http://"+IPAddr+":8000/paydunya/IPN/"
             invoice.total_amount = data['total_amount']
-            invoice.description = "Soutien d'un montant de "+str(invoice.total_amount)+" FCFA pour Ecolux!"
+            invoice.description = "Renouvellement pass annuel à "+str(invoice.total_amount)+" FCFA pour " + user.first_name + "!"
 
 
             successful, response = invoice.create()

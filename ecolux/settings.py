@@ -167,7 +167,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.1.11"
+ADDRESS_SERVER = "192.168.1.18"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -199,7 +199,7 @@ PAYDUNYA_ACCESS_TOKENS = {
 # Configuration des informations de votre service/entreprise
 PAYDUNYA_STORE_INFOS = {
   'name': "Ecolux", # Seul le nom est requis
-  'tagline': "Ecolux, au service de l'éducation!",
+  'tagline': "Supporters de  Ecolux",
   'postal_address': "",
   'phone_number': "",
   'website_url': "",

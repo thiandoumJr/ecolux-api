@@ -1,8 +1,18 @@
 from django.db import models
 from django.utils import timezone
+from recherches.models import Utilisateur
 
 # Create your models here.
 
+
+class Pass(models.Model):
+    PASS_BAIL = 366
+    AMOUNT_FCFA = 1000
+    AMOUNT_DOLLAR = 4
+    class Strategy(models.IntegerChoices):
+        PASS_SUPPORTER = 1
+        PAY_AND_PASS = 2
+    strategy = models.IntegerField(blank=False, default=Strategy.PASS_SUPPORTER, choices=Strategy.choices)
 
 class PaydunyaPaymentModel(models.Model):
     response_code = models.CharField(max_length=2, blank=False)
@@ -12,9 +22,11 @@ class PaydunyaPaymentModel(models.Model):
     client_phone = models.CharField(max_length=15, blank=True, default='')
     client_mail = models.EmailField(blank=True, default='')
     total_amount = models.FloatField(blank=False, default=0.0)
-    mode_prod = models.CharField(max_length=4, blank=False)
+    description = models.CharField(max_length=250, blank=True)
+    mode = models.CharField(max_length=4, blank=False)
     receipt_url = models.URLField(blank=False, default='')
-    created = models.DateTimeField(blank=False, auto_now_add=True)
+    created = models.DateTimeField(auto_now_add=True)
+    utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
 
     class Meta:
         ordering = ['created']
