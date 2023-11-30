@@ -62,7 +62,8 @@ class CheckPaymentView(views.APIView):
                         receipt_url = response['receipt_url'],
                         utilisateur = user
                     )
-                    return Response('Completed!', status=HTTP_201_CREATED)
+                    userSerializer = UtilisateurSerializer(user, many=False)
+                    return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
                 elif (response['status'] == 'pending'):
                     return Response('Pending!', status=HTTP_200_OK)
                 else:

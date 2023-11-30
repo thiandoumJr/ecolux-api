@@ -9,10 +9,12 @@ class Pass(models.Model):
     PASS_BAIL = 366
     AMOUNT_FCFA = 1000
     AMOUNT_DOLLAR = 4
+    PAY_AND_PASS_DELAY = 30
     class Strategy(models.IntegerChoices):
         PASS_SUPPORTER = 1
         PAY_AND_PASS = 2
     strategy = models.IntegerField(blank=False, default=Strategy.PASS_SUPPORTER, choices=Strategy.choices)
+    pay_and_pass_delay = models.IntegerField(blank=False, null=False, default=PAY_AND_PASS_DELAY)
 
 class PaydunyaPaymentModel(models.Model):
     response_code = models.CharField(max_length=2, blank=False)
