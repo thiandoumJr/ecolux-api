@@ -62,7 +62,7 @@ class CheckPaymentView(views.APIView):
                         receipt_url = response['receipt_url'],
                         utilisateur = user
                     )
-                    userSerializer = UtilisateurSerializer(user, many=False)
+                    userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
                 elif (response['status'] == 'pending'):
                     return Response('Pending!', status=HTTP_200_OK)
@@ -80,7 +80,7 @@ class PassView(views.APIView):
                 passInfo = Pass.objects.all()
                 passInfo = passInfo[0]
                 passInfo = PassSerializer(passInfo, many=False).data
-                user = UtilisateurSerializer(user, many=False).data
+                user = UtilisateurSerializer(user, many=False, context={"request": request}).data
                 data = {'passInfo': passInfo, 'bail': Pass.PASS_BAIL
                         , 'amount_fcfa': Pass.AMOUNT_FCFA, 'amount_dollar': Pass.AMOUNT_DOLLAR
                         , 'STRATEGY_PASS_SUPPORTER': Pass.Strategy.PASS_SUPPORTER

@@ -5,7 +5,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, 
                               GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
-                              DossierUploadView, DossierView)
+                              DossierUploadView, DossierView, ProfilView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -29,6 +29,7 @@ urlpatterns = [
     path("dossiers/", DossierView.as_view(), name="dossier_list"),
     path("dossiers/add/", DossierUploadView.as_view(), name="dossier_add"),
     path("dossiers/add/<int:pk>/", DossierUploadView.as_view(), name="dossier_add_photos"),
+    path("profil/change/", ProfilView.as_view(), name="profil_change"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
     #          SousQuestionList.as_view(), name="sous_question_list"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/<int:pk8>/",

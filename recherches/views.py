@@ -51,6 +51,45 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           NiveauSerializer)
 from .filters import (LivreFilter)
 
+class ProfilView(views.APIView):
+    def post(self, request, format=None):
+        user = request.user
+        if(user and user.id and user.statut):
+                if (request.data.get('photo')):
+                    print('okay1')
+                    user.photo = request.data['photo']
+                    user.save()
+                    userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                    return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
+                elif (not(request.data.get('mode') is None)):
+                    print('okay2')
+                    if request.data.get('mode') == True:
+                       user.eleve.mode_discret = True
+                    else:
+                       user.eleve.mode_discret = False
+                    user.eleve.save()
+                    print(request.data.get('mode'))
+                    print(user.eleve.mode_discret)
+                    userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                    return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
+                elif (request.data.get('tel') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('tel') == user.tel)):
+                    print('okay3')
+                    user = authenticate(tel=request.data.get('tel'), password=request.data.get('lastPwd'))
+                    if not user:
+                        return Response('error', status = status.HTTP_404_NOT_FOUND)
+                    user.set_password(request.data.get('newPwd'))
+                    user.save()
+                    token = Token.objects.get(user = user)
+                    token.delete()
+                    token = Token.objects.create(user = user)
+                    userSerializer = UtilisateurSerializer(token.user, context={"request": request})
+                    return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
+                else:
+                    print('okay4')
+                    return Response('error', status = status.HTTP_400_BAD_REQUEST)
+                return Response('error', status = status.HTTP_400_BAD_REQUEST)
+        return Response('error', status = status.HTTP_400_BAD_REQUEST)
+
 
 class VuesView(views.APIView):
     def post(self, request, format=None):
@@ -868,7 +907,7 @@ def login(request):
                         status=HTTP_404_NOT_FOUND)
     print(type(utilisateur))
     token, _ = Token.objects.get_or_create(user=utilisateur)
-    userResponse = UtilisateurSerializer(token.user)
+    userResponse = UtilisateurSerializer(token.user, context={"request": request})
     print(userResponse.data)
     return Response({'token': token.key, 'user': userResponse.data},
                     status=HTTP_200_OK)
