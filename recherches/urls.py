@@ -2,10 +2,10 @@ from django.urls import path
 from recherches.views import (ImagePDFView, BrancheDetail, BrancheList, 
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList,
                               ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
-                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingPhoneNumber, GetAllBooksWithRelatives, 
+                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingEmail, GetAllBooksWithRelatives, 
                               GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
-                              DossierUploadView, DossierView, ProfilView)
+                              DossierUploadView, DossierView, ProfilView, EmailView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -30,6 +30,7 @@ urlpatterns = [
     path("dossiers/add/", DossierUploadView.as_view(), name="dossier_add"),
     path("dossiers/add/<int:pk>/", DossierUploadView.as_view(), name="dossier_add_photos"),
     path("profil/change/", ProfilView.as_view(), name="profil_change"),
+    path("email/", EmailView.as_view(), name="email"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/",
     #          SousQuestionList.as_view(), name="sous_question_list"),
     #     path("livres/<int:pk>/<int:pk1>/<int:pk2>/<int:pk3>/<int:pk4>/<int:pk5>/<int:pk6>/<int:pk7>/<int:pk8>/",
@@ -51,7 +52,7 @@ urlpatterns = [
 
     path("utilisateurs/<int:pk>/", UtilisateurDetail.as_view(), name="Utilisateur_detail"),
     path("utilisateurs/", UtilisateurList.as_view(), name="Utilisateur_list"),
-    path('utilisateurs/exists/<str:tel>/', IsExistingPhoneNumber.as_view(), name='is_existing_phone_number'),
+    path('utilisateurs/exists/<str:email>/', IsExistingEmail.as_view(), name='is_existing_email'),
 
     path("branches/<int:pk>/", BrancheDetail.as_view(), name="branche_detail"),
     path("branches/", BrancheList.as_view(), name="branche_list"),

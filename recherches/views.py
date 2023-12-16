@@ -32,6 +32,7 @@ from io import BytesIO
 from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
+from django.core.mail import send_mail
 from .custom_methods import getListWithoutDuplicatedObject
 from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo,  Livre, 
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve)
@@ -55,6 +56,7 @@ class ProfilView(views.APIView):
     def post(self, request, format=None):
         user = request.user
         if(user and user.id and user.statut):
+            try:
                 if (request.data.get('photo')):
                     print('okay1')
                     user.photo = request.data['photo']
@@ -72,9 +74,9 @@ class ProfilView(views.APIView):
                     print(user.eleve.mode_discret)
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
-                elif (request.data.get('tel') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('tel') == user.tel)):
+                elif (request.data.get('email') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('email') == user.email)):
                     print('okay3')
-                    user = authenticate(tel=request.data.get('tel'), password=request.data.get('lastPwd'))
+                    user = authenticate(email=request.data.get('email'), password=request.data.get('lastPwd'))
                     if not user:
                         return Response('error', status = status.HTTP_404_NOT_FOUND)
                     user.set_password(request.data.get('newPwd'))
@@ -87,6 +89,7 @@ class ProfilView(views.APIView):
                 else:
                     print('okay4')
                     return Response('error', status = status.HTTP_400_BAD_REQUEST)
+            except Exception:
                 return Response('error', status = status.HTTP_400_BAD_REQUEST)
         return Response('error', status = status.HTTP_400_BAD_REQUEST)
 
@@ -621,7 +624,7 @@ class GetAllBooksWithRelatives(views.APIView):
 class SignUpView(views.APIView):
    
    def post(self, request, format=None):
-        if(request.data['tel'] and request.data['statut'] and request.data['first_name'] and request.data['last_name']
+        if(request.data['email'] and request.data['tel'] and request.data['statut'] and request.data['first_name'] and request.data['last_name']
            and request.data['password'] and request.data['indicatif']):
             try:
               statut = Statut.objects.get(id = request.data.pop('statut'))
@@ -646,19 +649,50 @@ class SignUpView(views.APIView):
               return Response('Registred', status=status.HTTP_201_CREATED)          
             except Exception:
               return Response('Error', status=status.HTTP_400_BAD_REQUEST)      
-        return Response('Error', status=status.HTTP_400_BAD_REQUEST)  
+        return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
+
+
+@permission_classes((AllowAny, ))
+class EmailView(views.APIView):
+    def get(self, request):
+        subject = self.request.GET.get('subject')
+        txt_ = self.request.GET.get('text')
+        html_ = self.request.GET.get('html')
+        recipient_list = self.request.GET.get('recipient_list')
+        from_email = settings.DEFAULT_FROM_EMAIL
+
+        if subject is None and txt_ is None and html_ is None and recipient_list is None:
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
+        elif html_ is not None and txt_ is not None:
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
+        elif html_ is None and txt_ is None:
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
+        elif recipient_list is None:
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
+        elif subject is None:
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
+        else:
+            sent_mail = send_mail(
+                subject,
+                txt_,
+                from_email,
+                recipient_list.split(','),
+                html_message=html_,
+                fail_silently=False,
+            )
+            return Response({'msg': sent_mail}, status=status.HTTP_200_OK) 
    
 
 @permission_classes((AllowAny, ))
-class IsExistingPhoneNumber(views.APIView):
-    def get_object (self, tel):
+class IsExistingEmail(views.APIView):
+    def get_object (self, email):
        try:
-          return Utilisateur.objects.get(tel = tel)
+          return Utilisateur.objects.get(email = email)
        except Utilisateur.DoesNotExist:
           return None
        
-    def  get(self, request, tel, format=None):
-        user = self.get_object(tel=tel)
+    def  get(self, request, email, format=None): 
+        user = self.get_object(email=email)
         response = {"userExists": None}
         if (user):
           response["userExists"] = True
@@ -896,12 +930,12 @@ class ImagePDFView(generics.ListCreateAPIView):
 @api_view(["POST"])
 @permission_classes((AllowAny,))
 def login(request):
-    tel = request.data.get("tel")
+    email = request.data.get("email")
     password = request.data.get("password")
-    if tel is None or password is None:
-        return Response({'error': 'Please provide both phone number and password'},
+    if email is None or password is None:
+        return Response({'error': 'Please provide both email and password'},
                         status=HTTP_400_BAD_REQUEST)
-    utilisateur = authenticate(tel=tel, password=password)
+    utilisateur = authenticate(email=email, password=password)
     if not utilisateur:
         return Response({'error': 'Invalid Credentials'},
                         status=HTTP_404_NOT_FOUND)

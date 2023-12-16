@@ -205,3 +205,12 @@ PAYDUNYA_STORE_INFOS = {
   'website_url': "",
   'logo_url': "https://drive.google.com/uc?id=1BZ0R65GXj8ixTK1AD3bb8i1VpX2vmibv"
 }
+
+
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_HOST_USER = 'ecoluxapp@gmail.com'
+EMAIL_HOST_PASSWORD ='onjx fbtg hsqt hajp'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 300 # in seconds
+DEFAULT_FROM_EMAIL = 'Ecolux ecoluxapp@gmail.com'

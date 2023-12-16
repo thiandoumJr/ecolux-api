@@ -149,9 +149,9 @@ class Matiere(models.Model):
 
 
     
-class Utilisateur(AbstractUser):  
-  tel = models.CharField(max_length=20, blank=False, unique=True)
-  USERNAME_FIELD = 'tel'
+class Utilisateur(AbstractUser): 
+  email = models.EmailField(max_length=50, blank=False, null=False, unique=True)
+  USERNAME_FIELD = 'email'
   REQUIRED_FIELDS = ['indicatif', 'first_name', 'last_name'] #required for admin superuser creation
 
   objects = CustomUserManager()
@@ -160,7 +160,8 @@ class Utilisateur(AbstractUser):
   photo = models.ImageField(upload_to='images/utilisateurs', blank=True)
   first_name = models.CharField(max_length=200, blank=False)
   last_name = models.CharField(max_length=200, blank=False)
-  username = models.CharField(max_length=50, blank=True, null=True)
+  username = models.CharField(max_length=50, blank=True, null=True, unique=True) 
+  tel = models.CharField(max_length=20, blank=False, null=False)
   password = models.CharField(max_length=250, blank=False)
   coordonnees_gps = models.JSONField(max_length=100, blank=True, null=True)
   indicatif = models.CharField(max_length=5, blank=False, default='+221')
