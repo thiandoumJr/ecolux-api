@@ -92,6 +92,17 @@ class ProfilView(views.APIView):
             except Exception:
                 return Response('error', status = status.HTTP_400_BAD_REQUEST)
         return Response('error', status = status.HTTP_400_BAD_REQUEST)
+    
+    def get(self, request, format=None):
+      deletePhotoProfil = request.query_params.get('deletePhotoProfil')
+      user = request.user
+      if user and user.id:
+          if (not(deletePhotoProfil is None)) and (deletePhotoProfil == "true"):
+              user.photo = None
+              user.save()
+              userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+              return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
+      return Response('error', status = status.HTTP_400_BAD_REQUEST)
 
 
 class VuesView(views.APIView):

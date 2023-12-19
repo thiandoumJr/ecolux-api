@@ -178,7 +178,7 @@ class Utilisateur(AbstractUser):
       verbose_name_plural = _("Utilisateurs")
 
   def __str__(self):
-      return self.tel + '_' + self.first_name + '_' + self.last_name
+      return str(self.id) + '_' + self.email + '_' + self.first_name + '_' + self.last_name
   
 
 class ProfilEleve(models.Model):  
@@ -193,7 +193,7 @@ class ProfilEleve(models.Model):
   authorizations = models.ManyToManyField(Matiere, blank=True)  
 
   def __str__(self):
-      return str(self.id) + '_' + self.utilisateur.tel + '_' + self.utilisateur.first_name + '_' + self.utilisateur.last_name
+      return str(self.id) + '_' + self.utilisateur.email + '_' + self.utilisateur.first_name + '_' + self.utilisateur.last_name
 
 
 class Livre(models.Model):
