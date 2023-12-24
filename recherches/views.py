@@ -86,6 +86,63 @@ class ProfilView(views.APIView):
                     token = Token.objects.create(user = user)
                     userSerializer = UtilisateurSerializer(token.user, context={"request": request})
                     return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
+                elif (request.data.get('principalesInfosUpdate')):
+                   print(type(request.data.get('principalesInfosUpdate')))
+                   statut = Statut.objects.get(id = request.data['statut'])
+                   if (statut.rang == Statut.Rank.ELEVE or statut.rang == Statut.Rank.ETUDIANT):
+                      if (request.data['first_name'] and request.data['last_name'] and request.data['email'] and request.data['tel'] and request.data['indicatif']):
+                         user.first_name = request.data['first_name']
+                         user.last_name = request.data['last_name']
+                         user.email = request.data['email']
+                         user.tel = request.data['tel']
+                         user.indicatif = request.data['indicatif']
+                         
+                      if (request.data['statut']):
+                          if (request.data['statut'] != user.statut.id):
+                              statut = Statut.objects.get(id = request.data['statut'])
+                              user.statut = statut
+                      
+                      if (request.data['niveau']):
+                         if (user.eleve.niveau):
+                            if (request.data['niveau'] != user.eleve.niveau.id):
+                               niveau = Niveau.objects.get(id = request.data['niveau'])
+                               user.eleve.niveau = niveau
+                         else:
+                            niveau = Niveau.objects.get(id = request.data['niveau']) 
+                            user.eleve.niveau = niveau
+                      else:
+                         if (user.eleve.niveau):
+                            user.eleve.niveau = None
+
+                      if (request.data['classe']):
+                         if (user.eleve.classe):
+                            if (request.data['classe'] != user.eleve.classe.id):
+                               classe = Classe.objects.get(id = request.data['classe'])
+                               user.eleve.classe = classe
+                         else:
+                            classe = Classe.objects.get(id = request.data['classe']) 
+                            user.eleve.classe = classe
+                      else:
+                         if (user.eleve.classe):
+                            user.eleve.classe = None
+
+                      if (request.data['branche']):
+                         if (user.eleve.branche):
+                            if (request.data['branche'] != user.eleve.branche.id):
+                               branche = Branche.objects.get(id = request.data['branche'])
+                               user.eleve.branche = branche
+                         else:
+                            branche = Branche.objects.get(id = request.data['branche']) 
+                            user.eleve.branche = branche
+                      else:
+                         if (user.eleve.branche):
+                            user.eleve.branche = None
+                            
+                      user.infos_basic_updated_at = timezone.now()
+                      user.save()
+                      userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                      return Response({'user': userSerializer.data}, status=status.HTTP_200_OK)
+
                 else:
                     print('okay4')
                     return Response('error', status = status.HTTP_400_BAD_REQUEST)
@@ -652,8 +709,8 @@ class SignUpView(views.APIView):
 
                 user = Utilisateur.objects.create_user(statut=statut, **request.data)
                 profil = ProfilEleve.objects.create(niveau=niveau, classe=classe, branche=branche, utilisateur=user)
-              elif statut.rang == Statut.Rank.PROFESSEUR:
-                 pass
+            # elif statut.rang == Statut.Rank.PROFESSEUR:
+            #   pass
               else:
                 return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
 
@@ -950,10 +1007,9 @@ def login(request):
     if not utilisateur:
         return Response({'error': 'Invalid Credentials'},
                         status=HTTP_404_NOT_FOUND)
-    print(type(utilisateur))
+    
     token, _ = Token.objects.get_or_create(user=utilisateur)
     userResponse = UtilisateurSerializer(token.user, context={"request": request})
-    print(userResponse.data)
     return Response({'token': token.key, 'user': userResponse.data},
                     status=HTTP_200_OK)
 
