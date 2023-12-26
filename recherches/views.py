@@ -611,9 +611,18 @@ class GetAllBooksWithRelatives(views.APIView):
     nbPage = request.query_params.get('nbPage')
     nbChapitre = request.query_params.get('nbChapitre')
     etat = request.query_params.get('etat')
+    ids = request.query_params.get('ids')
+
     livres = None 
     if(not(etat is None) and (int(etat) == Livre.Etat.ACCEPTE)):
-        if(not(search is None)):
+        
+        if(not(ids is None)):
+          ids = json.loads(ids)
+          if(len(ids) != 0):
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(id__in = ids)).prefetch_related('branches','matieres','classes','niveaux')
+          else:
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
+        elif(not(search is None)):
           if(search.strip() != ''):
             livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & (Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip()))).prefetch_related('branches','matieres','classes','niveaux')
           else:
