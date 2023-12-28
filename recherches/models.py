@@ -191,6 +191,7 @@ class ProfilEleve(models.Model):
   reputation = models.IntegerField(blank=True, default=0)
   utilisateur = models.OneToOneField(Utilisateur, related_name='eleve', on_delete=models.CASCADE, blank=False, null=False)
   authorizations = models.ManyToManyField(Matiere, blank=True)  
+  retributions = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
 
   def __str__(self):
       return str(self.id) + '_' + self.utilisateur.email + '_' + self.utilisateur.first_name + '_' + self.utilisateur.last_name
@@ -262,6 +263,20 @@ class Exo(models.Model):
       return 'Livre ' + str(self.chapitre.livre.nom) + '-Chap ' + str(self.chapitre.numero) + '-Exo ' + str(self.numero) 
 
 class Solution(models.Model):
+
+  class Carton(models.IntegerChoices):
+    VERT = 1
+    ROUGE = 2
+    BLANCHE = 0
+
+  class Retribution(models.IntegerChoices):
+    SOLUTION_UP_VOTED = 20
+    SOLUTION_DOWN_VOTED = -20
+    SOLUTION_ALERTED = -100
+    APPROUVED_VOTE = 1
+    UNAPPROUVED_VOTE = -1
+
+
   class Camera(models.IntegerChoices):
     EXPO_CAMERA = 1
     PERSONAL_CAMERA = 2
@@ -273,8 +288,10 @@ class Solution(models.Model):
     REPUTATION = 4
 
   MAX_SOLUTION = 100
-  SEUIL_SIGNALEMENT = 20
-  TAUX_LIMITE_SIGNALEMENT = 0.2
+  SEUIL_DESACTIVATION = -100
+  SEUIL_RETRIBUTION = 2
+  SEUIL_SIGNALEMENT = 3
+  TAUX_LIMITE_SIGNALEMENT = 0
     
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
   score = models.IntegerField(blank=True, default=0)
@@ -290,6 +307,7 @@ class Solution(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   camera = models.IntegerField(blank=False, choices=Camera.choices)
   active = models.BooleanField(blank=True, default=True)
+  carton = models.IntegerField(blank=False, choices=Carton.choices, default=Carton.BLANCHE)
 
   class Meta:
     ordering = ['nb_votants']

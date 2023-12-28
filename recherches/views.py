@@ -194,6 +194,26 @@ class VuesView(views.APIView):
 
 class AlertView(views.APIView):
     def post(self, request, format=None):
+        
+        def update_reputation(solution, points):
+          solution.utilisateur.eleve.reputation = solution.utilisateur.eleve.reputation  + points
+          if points > 0:
+              points = '+' + str(points)
+          else:
+              points = str(points)
+                  
+          retributions = solution.utilisateur.eleve.retributions.split(';')
+          retributions.pop(0)
+          if(request.data['exo'] and request.data['chapitre'] and request.data['livre']):
+              retributions.append(points + " points, vous avez été signalé sur l'exo " 
+              + str(request.data['exo']) + " - chapitre " + str(request.data['chapitre'])
+              + " - livre " + str(request.data['livre']))
+          else:
+              retributions.append(points + " points")
+          solution.utilisateur.eleve.retributions = ';'.join(retributions)
+          solution.utilisateur.eleve.save()
+
+
         idSolution = request.query_params.get('idSolution')
         user = request.user
         if(user and user.id and idSolution):
@@ -219,7 +239,8 @@ class AlertView(views.APIView):
                     solution.signalements = ';'.join(alerts)
                     if((not(solution.alerted_at)) and (solution.nb_signalements > Solution.SEUIL_SIGNALEMENT) and (solution.nb_vues > Solution.SEUIL_SIGNALEMENT) and ((solution.nb_signalements/solution.nb_vues) > Solution.TAUX_LIMITE_SIGNALEMENT)):
                         solution.active = False
-                        solution.alerted_at = timezone.now()
+                        solution.alerted_at = timezone.now() 
+                        update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_ALERTED)
                     solution.save()
                     return Response("Alert saved", status = status.HTTP_201_CREATED)
             except Exception:
@@ -229,7 +250,7 @@ class AlertView(views.APIView):
 
 @permission_classes((IsAuthenticatedOrReadOnly,))
 class VoteView(views.APIView):
-    
+
     def get(self, request, format=None):
       userId = request.query_params.get('userId')
       solutionIds = json.loads(request.query_params.get('solutionIds'))
@@ -284,6 +305,26 @@ class VoteView(views.APIView):
   
   
     def post(self, request, format = None):
+
+      def update_reputation(solution, points):
+        solution.utilisateur.eleve.reputation = solution.utilisateur.eleve.reputation  + points
+        if points > 0:
+            points = '+' + str(points)
+        else:
+            points = str(points)
+                
+        retributions = solution.utilisateur.eleve.retributions.split(';')
+        retributions.pop(0)
+        if(request.data['exo'] and request.data['chapitre'] and request.data['livre']):
+            retributions.append(points + " points sur l'exo " 
+            + str(request.data['exo']) + " - chapitre " + str(request.data['chapitre'])
+            + " - livre " + str(request.data['livre']))
+        else:
+            retributions.append(points + " points")
+        solution.utilisateur.eleve.retributions = ';'.join(retributions)
+        solution.utilisateur.eleve.save()
+
+
       newVote = request.data['vote']
       user = request.user
       if (newVote and newVote['carton'] and newVote['solution'] and user and user.id):
@@ -296,6 +337,28 @@ class VoteView(views.APIView):
             solution.score = solution.score - 1
           else:
             return Response('Error', status = status.HTTP_400_BAD_REQUEST)
+          
+          # MAJ reputation eleve
+          if solution.carton == Solution.Carton.BLANCHE:
+             if solution.score >= Solution.SEUIL_RETRIBUTION:
+                solution.carton = Solution.Carton.VERT
+                update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_UP_VOTED)
+             elif solution.score <= -Solution.SEUIL_RETRIBUTION:
+                solution.carton = Solution.Carton.ROUGE
+                update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_DOWN_VOTED)
+          elif solution.carton == Solution.Carton.VERT:
+             if solution.score <= -Solution.SEUIL_RETRIBUTION:
+                solution.carton = Solution.Carton.ROUGE
+                update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_DOWN_VOTED)
+          elif solution.carton == Solution.Carton.ROUGE:
+             if solution.score >= Solution.SEUIL_RETRIBUTION:
+                solution.carton = Solution.Carton.VERT
+                update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_UP_VOTED)
+
+          # DESACTIVATION solution
+          if (solution.score < Solution.SEUIL_DESACTIVATION) and solution.active:
+             solution.active = False
+
           solution.save()
              
           vote = Vote.objects.create(carton = newVote['carton'], utilisateur = user, solution = solution)
@@ -555,7 +618,7 @@ class GetExoWithSolutionsFromChapter(views.APIView):
               case Solution.OrderingStrategy.NB_VOTE:
                   solutions = Solution.objects.filter(exo=exo, active=True).order_by("-score").select_related("utilisateur")
               case Solution.OrderingStrategy.REPUTATION:
-                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__score").select_related("utilisateur")
+                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
               case Solution.OrderingStrategy.HASARD:
                   solutions = Solution.objects.filter(exo=exo, active=True).order_by("?").select_related("utilisateur")
               case _:

@@ -110,10 +110,10 @@ class PayViaPaydunyaParAPIView(views.APIView):
             #facturation
             invoice = paydunya.Invoice(store)
             #confirmation sur nos serveurs à travers une notification de paiement
-            hostname=socket.gethostname()   
-            IPAddr=socket.gethostbyname(hostname)   
-            print("Your Computer Name is:"+hostname)   
-            print("Your Computer IP Address is:"+IPAddr)
+            #hostname=socket.gethostname()   
+            #IPAddr=socket.gethostbyname(hostname)   
+            #print("Your Computer Name is:"+hostname)   
+            #print("Your Computer IP Address is:"+IPAddr)
             #check if it is an allowed host from settings
             #invoice.return_url = "http://"+IPAddr+":8000/paydunya/IPN/"
             #invoice.callback_url = "http://"+IPAddr+":8000/paydunya/IPN/"
