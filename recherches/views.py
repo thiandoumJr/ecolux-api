@@ -213,6 +213,12 @@ class AlertView(views.APIView):
           solution.utilisateur.eleve.retributions = ';'.join(retributions)
           solution.utilisateur.eleve.save()
 
+          #Nettoyage eventuel
+          if solution.utilisateur.eleve.reputation < Solution.SEUIL_NETTOYAGE_TRACE:
+              hisOtherSolutions = Solution.objects.filter(utilisateur = solution.utilisateur, active = True).all()
+              for sol in hisOtherSolutions.all():
+                 sol.active = False
+                 sol.save()
 
         idSolution = request.query_params.get('idSolution')
         user = request.user
@@ -323,6 +329,13 @@ class VoteView(views.APIView):
             retributions.append(points + " points")
         solution.utilisateur.eleve.retributions = ';'.join(retributions)
         solution.utilisateur.eleve.save()
+
+        #Nettoyage eventuel
+        if solution.utilisateur.eleve.reputation < Solution.SEUIL_NETTOYAGE_TRACE:
+          hisOtherSolutions = Solution.objects.filter(utilisateur = solution.utilisateur, active = True).all()
+          for sol in hisOtherSolutions.all():
+            sol.active = False
+            sol.save()
 
 
       newVote = request.data['vote']

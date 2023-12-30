@@ -255,7 +255,7 @@ class Exo(models.Model):
   ouverture_solution = models.BooleanField(default=True)
 
   class Meta:
-      ordering = ("numero",)
+      ordering = ("numero",) 
       verbose_name = _("Exo")
       verbose_name_plural = _("Exos")
 
@@ -288,6 +288,7 @@ class Solution(models.Model):
     REPUTATION = 4
 
   MAX_SOLUTION = 100
+  SEUIL_NETTOYAGE_TRACE = -1000
   SEUIL_DESACTIVATION = -100
   SEUIL_RETRIBUTION = 2
   SEUIL_SIGNALEMENT = 3
