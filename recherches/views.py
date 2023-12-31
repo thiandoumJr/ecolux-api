@@ -34,8 +34,8 @@ from PIL import Image as PILImage
 from django.conf import settings
 from django.core.mail import send_mail
 from .custom_methods import getListWithoutDuplicatedObject
-from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo,  Livre, 
-                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve)
+from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo, Livre, 
+                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
@@ -330,12 +330,43 @@ class VoteView(views.APIView):
         solution.utilisateur.eleve.retributions = ';'.join(retributions)
         solution.utilisateur.eleve.save()
 
+        #MAJ reputation matiere
+        update_reputation_matiere(solution=solution, points=points)
+
         #Nettoyage eventuel
         if solution.utilisateur.eleve.reputation < Solution.SEUIL_NETTOYAGE_TRACE:
           hisOtherSolutions = Solution.objects.filter(utilisateur = solution.utilisateur, active = True).all()
           for sol in hisOtherSolutions.all():
             sol.active = False
             sol.save()
+
+      
+      def update_reputation_matiere(solution, points):
+         matieres = solution.exo.chapitre.livre.matieres.all()
+         matiereReputations = Reputation.objects.filter(eleve = solution.utilisateur, matiere__id__in = matieres)
+         for matiere in matieres:
+            found = False
+            for reputation in matiereReputations:
+              if reputation.matiere.id == matiere.id:
+                 found = True
+                 reputation.score = reputation.score + points
+                 reputation.save()
+                 update_authorizations(reputation=reputation)
+            if not found:
+               update_authorizations(reputation=Reputation.objects.create(eleve = solution.utilisateur, matiere = matiere, score = points))
+
+      def update_authorizations(reputation):
+         for auth in reputation.eleve.authorizations.all():
+            found = False
+            if auth.id == reputation.matiere.id:
+               found = True
+            
+            if found:
+               if reputation.score <= Solution.SEUIL_AUTH_VOTE_MATIERE:
+                  reputation.eleve.authorizations.delete(reputation.matiere)
+            else:
+               if reputation.score >= (-Solution.SEUIL_AUTH_VOTE_MATIERE):
+                  reputation.eleve.authorizations.create(reputation.matiere)
 
 
       newVote = request.data['vote']

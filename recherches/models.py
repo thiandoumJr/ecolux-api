@@ -193,9 +193,20 @@ class ProfilEleve(models.Model):
   authorizations = models.ManyToManyField(Matiere, blank=True)  
   retributions = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
 
+
   def __str__(self):
       return str(self.id) + '_' + self.utilisateur.email + '_' + self.utilisateur.first_name + '_' + self.utilisateur.last_name
 
+
+class Reputation(models.Model):  
+  eleve = models.ForeignKey(ProfilEleve, related_name='reputations', on_delete=models.CASCADE, blank=False)
+  matiere = models.ForeignKey(Matiere, related_name='reputations', on_delete=models.CASCADE, blank=False)
+  score = models.IntegerField(blank=True, default=0)  
+
+  class Meta:
+          constraints = [
+              models.UniqueConstraint(fields=['eleve', 'matiere'], name='unique_matiere_reputation')
+          ]
 
 class Livre(models.Model):
   class Etat(models.IntegerChoices):
@@ -289,6 +300,7 @@ class Solution(models.Model):
 
   MAX_SOLUTION = 100
   SEUIL_NETTOYAGE_TRACE = -1000
+  SEUIL_AUTH_VOTE_MATIERE = -100
   SEUIL_DESACTIVATION = -100
   SEUIL_RETRIBUTION = 2
   SEUIL_SIGNALEMENT = 3
