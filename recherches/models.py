@@ -191,7 +191,7 @@ class ProfilEleve(models.Model):
   reputation = models.IntegerField(blank=True, default=0)
   utilisateur = models.OneToOneField(Utilisateur, related_name='eleve', on_delete=models.CASCADE, blank=False, null=False)
   authorizations = models.ManyToManyField(Matiere, blank=True)  
-  retributions = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
+  retributions = models.TextField(blank=True, default=";;;;;;;;;")
 
 
   def __str__(self):

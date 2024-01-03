@@ -58,13 +58,11 @@ class ProfilView(views.APIView):
         if(user and user.id and user.statut):
             try:
                 if (request.data.get('photo')):
-                    print('okay1')
                     user.photo = request.data['photo']
                     user.save()
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
                 elif (not(request.data.get('mode') is None)):
-                    print('okay2')
                     if request.data.get('mode') == True:
                        user.eleve.mode_discret = True
                     else:
@@ -75,7 +73,6 @@ class ProfilView(views.APIView):
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('email') == user.email)):
-                    print('okay3')
                     user = authenticate(email=request.data.get('email'), password=request.data.get('lastPwd'))
                     if not user:
                         return Response('error', status = status.HTTP_404_NOT_FOUND)
@@ -87,7 +84,6 @@ class ProfilView(views.APIView):
                     userSerializer = UtilisateurSerializer(token.user, context={"request": request})
                     return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
                 elif (request.data.get('principalesInfosUpdate')):
-                   print(type(request.data.get('principalesInfosUpdate')))
                    statut = Statut.objects.get(id = request.data['statut'])
                    if (statut.rang == Statut.Rank.ELEVE or statut.rang == Statut.Rank.ETUDIANT):
                       if (request.data['first_name'] and request.data['last_name'] and request.data['email'] and request.data['tel'] and request.data['indicatif']):
@@ -144,7 +140,6 @@ class ProfilView(views.APIView):
                       return Response({'user': userSerializer.data}, status=status.HTTP_200_OK)
 
                 else:
-                    print('okay4')
                     return Response('error', status = status.HTTP_400_BAD_REQUEST)
             except Exception:
                 return Response('error', status = status.HTTP_400_BAD_REQUEST)
@@ -454,14 +449,24 @@ class SolutionUploadView(views.APIView):
 
     def put(self, request, pk, format=None):
           solution = self.get_object(pk)
-          photo = request.data["photo"]
+          photo = request.data.get("photo")
           numero = request.query_params.get("numero")
+          disable = request.data.get("disable")
           if(photo):
             try:
               solution.photos.create(url=photo, numero=numero)
               return Response('Solution updated!', status=status.HTTP_201_CREATED)
             except Exception:
               solution.delete()
+        
+          elif disable:
+            try:
+              solution.active = False
+              solution.save()
+              return Response('Solution disabled!', status=status.HTTP_200_OK)
+            except Exception:
+              return Response('Erreur de désactivation de la solution', status=status.HTTP_400_BAD_REQUEST)
+             
           return Response('Erreur de mise à jour de la solution', status=status.HTTP_400_BAD_REQUEST) 
     
     def delete(self, request, pk, format=None):
@@ -649,11 +654,11 @@ class GetExoWithSolutionsFromChapter(views.APIView):
               currentUserSolution = Solution.objects.filter(exo=exo, utilisateur=user).select_related("utilisateur")
               if(currentUserSolution):
                 currentUserSolution = currentUserSolution[0]
-                CUSSerializer = SolutionSerializer2(currentUserSolution, many=False)
+                CUSSerializer = SolutionSerializer2(currentUserSolution, many=False, context={"request": request})
                 currentUserSolution = CUSSerializer.data
 
               
-            exoSerializer = ExoSerializer(exo, many=False)
+            exoSerializer = ExoSerializer(exo, many=False, context={"request": request})
             
             solutions = None
             match int(orderingStrategy):
@@ -677,7 +682,7 @@ class GetExoWithSolutionsFromChapter(views.APIView):
               paginator.page_size = 1
               result_page = paginator.paginate_queryset(solutions, request)
               solutions = result_page
-              solutionSerializer = SolutionSerializer2(solutions, many=True) 
+              solutionSerializer = SolutionSerializer2(solutions, many=True, context={"request": request}) 
               solutions = solutionSerializer.data
               
               data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}

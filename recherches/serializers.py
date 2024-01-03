@@ -5,7 +5,7 @@ from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Branche, Solution, Classe, Exo, Matiere, 
-                     Livre, Statut, Niveau, ProfilEleve)
+                     Livre, Statut, Niveau, ProfilEleve, Reputation)
 
 
 class NiveauSerializer(serializers.ModelSerializer):
@@ -13,9 +13,19 @@ class NiveauSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Niveau
 
+class NiveauSerializer2(serializers.ModelSerializer):
+  class Meta:
+    exclude = ['description', 'created_at', 'updated_at']
+    model = Niveau
+
 class StatutSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
+    model = Statut
+
+class StatutSerializer2(serializers.ModelSerializer):
+  class Meta:
+    exclude = ['created_at', 'updated_at']
     model = Statut
 
 
@@ -26,7 +36,7 @@ class BrancheSerializer(serializers.ModelSerializer):
 
 class BrancheSerializer2(serializers.ModelSerializer):
   class Meta:
-    fields = ['id', 'nom', 'rang']
+    exclude = ['description', 'created_at', 'updated_at']
     model = Branche
 
 
@@ -37,7 +47,7 @@ class ClasseSerializer(serializers.ModelSerializer):
 
 class ClasseSerializer2(serializers.ModelSerializer):
   class Meta:
-    fields = ['id', 'nom', 'rang', 'branches']
+    exclude = ['description', 'created_at', 'updated_at']
     model = Classe
 
 class PhotoSolutionSerializer(serializers.ModelSerializer):
@@ -57,6 +67,11 @@ class CategorieSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Categorie
 
+class CategorieSerializer2(serializers.ModelSerializer):
+  class Meta:
+    exclude = ['description', 'created_at', 'updated_at']
+    model = Categorie
+
 
 class MatiereSerializer(serializers.ModelSerializer):
   class Meta:
@@ -65,7 +80,7 @@ class MatiereSerializer(serializers.ModelSerializer):
 
 class MatiereSerializer2(serializers.ModelSerializer):
   class Meta:
-    fields = ['id', 'nom']
+    exclude = ['description', 'created_at', 'updated_at']
     model = Matiere
 
 
@@ -79,10 +94,30 @@ class ProfilEleveSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = ProfilEleve
 
+class ReputationSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Reputation
+
+
+class ProfilEleveSerializer2(serializers.ModelSerializer):
+  classe = ClasseSerializer2(label='classe', many=False, read_only=True)
+  branche = BrancheSerializer2(label='branche', many=False, read_only=True)
+  niveau = NiveauSerializer2(label='niveau', many=False, read_only=True)
+  authorizations = MatiereSerializer2(label='authorizations', many=True, read_only=True)
+  # reputations = 
+
+  class Meta:
+    exclude = ['created_at', 'updated_at']
+    model = ProfilEleve
+
+
+
+
 
 class UtilisateurSerializer(serializers.ModelSerializer):
-  eleve = ProfilEleveSerializer(read_only=True, many=False)
-  statut = StatutSerializer(read_only=True, many=False)
+  eleve = ProfilEleveSerializer2(read_only=True, many=False)
+  statut = StatutSerializer2(read_only=True, many=False)
   
   class Meta:
     fields = '__all__'
