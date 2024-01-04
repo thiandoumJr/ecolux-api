@@ -154,8 +154,9 @@ class UtilisateurSerializer(serializers.ModelSerializer):
 
 
 class UtilisateurSerializer2(serializers.ModelSerializer):
+  eleve = ProfilEleveSerializer2(read_only=True, many=False)
   class Meta:
-    fields = ['id', 'photo', 'first_name', 'last_name']#, 'mode_discret', 'nb_solutions', 'score', 'tendance']
+    fields = ['id', 'photo', 'first_name', 'last_name', 'username', 'eleve']#, 'mode_discret', 'nb_solutions', 'score', 'tendance']
     model = Utilisateur
 
 class VoteSerializer(serializers.ModelSerializer):

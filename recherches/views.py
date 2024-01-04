@@ -307,6 +307,35 @@ class VoteView(views.APIView):
   
     def post(self, request, format = None):
 
+      def update_authorizations(reputation):
+         for auth in reputation.eleve.authorizations.all():
+            found = False
+            if auth.id == reputation.matiere.id:
+               found = True
+            
+            if found:
+               if reputation.score <= Solution.SEUIL_AUTH_VOTE_MATIERE:
+                  reputation.eleve.authorizations.delete(reputation.matiere)
+            else:
+               if reputation.score >= (-Solution.SEUIL_AUTH_VOTE_MATIERE):
+                  reputation.eleve.authorizations.create(reputation.matiere)
+
+
+      def update_reputation_matiere(solution, points):
+         matieres = solution.exo.chapitre.livre.matieres.all()
+         matiereReputations = Reputation.objects.filter(eleve = solution.utilisateur, matiere__id__in = matieres)
+         for matiere in matieres:
+            found = False
+            for reputation in matiereReputations:
+              if reputation.matiere.id == matiere.id:
+                 found = True
+                 reputation.score = reputation.score + points
+                 reputation.save()
+                 update_authorizations(reputation=reputation)
+            if not found:
+               update_authorizations(reputation=Reputation.objects.create(eleve = solution.utilisateur, matiere = matiere, score = points))
+
+
       def update_reputation(solution, points):
         solution.utilisateur.eleve.reputation = solution.utilisateur.eleve.reputation  + points
         if points > 0:
@@ -335,33 +364,6 @@ class VoteView(views.APIView):
             sol.active = False
             sol.save()
 
-      
-      def update_reputation_matiere(solution, points):
-         matieres = solution.exo.chapitre.livre.matieres.all()
-         matiereReputations = Reputation.objects.filter(eleve = solution.utilisateur, matiere__id__in = matieres)
-         for matiere in matieres:
-            found = False
-            for reputation in matiereReputations:
-              if reputation.matiere.id == matiere.id:
-                 found = True
-                 reputation.score = reputation.score + points
-                 reputation.save()
-                 update_authorizations(reputation=reputation)
-            if not found:
-               update_authorizations(reputation=Reputation.objects.create(eleve = solution.utilisateur, matiere = matiere, score = points))
-
-      def update_authorizations(reputation):
-         for auth in reputation.eleve.authorizations.all():
-            found = False
-            if auth.id == reputation.matiere.id:
-               found = True
-            
-            if found:
-               if reputation.score <= Solution.SEUIL_AUTH_VOTE_MATIERE:
-                  reputation.eleve.authorizations.delete(reputation.matiere)
-            else:
-               if reputation.score >= (-Solution.SEUIL_AUTH_VOTE_MATIERE):
-                  reputation.eleve.authorizations.create(reputation.matiere)
 
 
       newVote = request.data['vote']
@@ -812,6 +814,23 @@ class GetAllBooksWithRelatives(views.APIView):
 @permission_classes((AllowAny, ))
 class SignUpView(views.APIView):
    
+   def get_initial(firstname, lastname):
+      if (not(firstname or lastname)):
+         return None
+      else:
+         initial = ""
+         firstname = firstname.split(" ")
+         for i in range(0, len(firstname)):
+            if (firstname[i]):
+               initial = initial + firstname[i][0:1].upper()
+
+         lastname = lastname.split(" ")
+         for i in range(0, len(lastname)):
+            if (lastname[i]):
+               initial = initial + lastname[i][0:1].upper()
+         return initial
+          
+   
    def post(self, request, format=None):
         if(request.data['email'] and request.data['tel'] and request.data['statut'] and request.data['first_name'] and request.data['last_name']
            and request.data['password'] and request.data['indicatif']):
@@ -830,6 +849,14 @@ class SignUpView(views.APIView):
 
                 user = Utilisateur.objects.create_user(statut=statut, **request.data)
                 profil = ProfilEleve.objects.create(niveau=niveau, classe=classe, branche=branche, utilisateur=user)
+                
+                initial = SignUpView.get_initial(user.first_name, user.last_name)
+                if initial:
+                  user.username = initial + str(user.id)
+                else:
+                  user.username = str(user.id)
+                user.save()
+              
             # elif statut.rang == Statut.Rank.PROFESSEUR:
             #   pass
               else:
