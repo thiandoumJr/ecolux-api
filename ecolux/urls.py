@@ -30,6 +30,7 @@ urlpatterns = [
     path('logout/', views.LogoutView.as_view()),
     path('profile/', views.ProfileView.as_view()),
     path('register/', views.SignUpView.as_view(), name='auth_register'),
+    path('register/<str:email>/', views.SignUpView.as_view(), name='update_user_credentials'),
     path('admin/', admin.site.urls),
     path("api/", include("recherches.urls")), 
     path("apis/", include("salleDesProfs.urls")), 

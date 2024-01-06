@@ -58,7 +58,7 @@ class ProfilView(views.APIView):
         if(user and user.id and user.statut):
             try:
                 if (request.data.get('photo')):
-                    user.photo = request.data['photo']
+                    user.photo = request.data.get('photo')
                     user.save()
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
@@ -72,6 +72,15 @@ class ProfilView(views.APIView):
                     print(user.eleve.mode_discret)
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
+                elif (request.data.get('email') and request.data.get('resetPwd') and (request.data.get('email') == user.email)):
+                    if user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT)):
+                        user.set_password(request.data.get('resetPwd'))
+                        user.save()
+                        token = Token.objects.get(user = user)
+                        token.delete()
+                        token = Token.objects.create(user = user)
+                        userSerializer = UtilisateurSerializer(token.user, context={"request": request})
+                        return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('email') == user.email)):
                     user = authenticate(email=request.data.get('email'), password=request.data.get('lastPwd'))
                     if not user:
@@ -84,51 +93,51 @@ class ProfilView(views.APIView):
                     userSerializer = UtilisateurSerializer(token.user, context={"request": request})
                     return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
                 elif (request.data.get('principalesInfosUpdate')):
-                   statut = Statut.objects.get(id = request.data['statut'])
+                   statut = Statut.objects.get(id = request.data.get('statut'))
                    if (statut.rang == Statut.Rank.ELEVE or statut.rang == Statut.Rank.ETUDIANT):
-                      if (request.data['first_name'] and request.data['last_name'] and request.data['email'] and request.data['tel'] and request.data['indicatif']):
-                         user.first_name = request.data['first_name']
-                         user.last_name = request.data['last_name']
-                         user.email = request.data['email']
-                         user.tel = request.data['tel']
-                         user.indicatif = request.data['indicatif']
+                      if (request.data.get('first_name') and request.data.get('last_name') and request.data.get('email') and request.data.get('tel') and request.data.get('indicatif')):
+                         user.first_name = request.data.get('first_name')
+                         user.last_name = request.data.get('last_name')
+                         user.email = request.data.get('email')
+                         user.tel = request.data.get('tel')
+                         user.indicatif = request.data.get('indicatif')
                          
-                      if (request.data['statut']):
-                          if (request.data['statut'] != user.statut.id):
-                              statut = Statut.objects.get(id = request.data['statut'])
+                      if (request.data.get('statut')):
+                          if (request.data.get('statut') != user.statut.id):
+                              statut = Statut.objects.get(id = request.data.get('statut'))
                               user.statut = statut
                       
-                      if (request.data['niveau']):
+                      if (request.data.get('niveau')):
                          if (user.eleve.niveau):
-                            if (request.data['niveau'] != user.eleve.niveau.id):
-                               niveau = Niveau.objects.get(id = request.data['niveau'])
+                            if (request.data.get('niveau') != user.eleve.niveau.id):
+                               niveau = Niveau.objects.get(id = request.data.get('niveau'))
                                user.eleve.niveau = niveau
                          else:
-                            niveau = Niveau.objects.get(id = request.data['niveau']) 
+                            niveau = Niveau.objects.get(id = request.data.get('niveau')) 
                             user.eleve.niveau = niveau
                       else:
                          if (user.eleve.niveau):
                             user.eleve.niveau = None
 
-                      if (request.data['classe']):
+                      if (request.data.get('classe')):
                          if (user.eleve.classe):
-                            if (request.data['classe'] != user.eleve.classe.id):
-                               classe = Classe.objects.get(id = request.data['classe'])
+                            if (request.data.get('classe') != user.eleve.classe.id):
+                               classe = Classe.objects.get(id = request.data.get('classe'))
                                user.eleve.classe = classe
                          else:
-                            classe = Classe.objects.get(id = request.data['classe']) 
+                            classe = Classe.objects.get(id = request.data.get('classe')) 
                             user.eleve.classe = classe
                       else:
                          if (user.eleve.classe):
                             user.eleve.classe = None
 
-                      if (request.data['branche']):
+                      if (request.data.get('branche')):
                          if (user.eleve.branche):
-                            if (request.data['branche'] != user.eleve.branche.id):
-                               branche = Branche.objects.get(id = request.data['branche'])
+                            if (request.data.get('branche') != user.eleve.branche.id):
+                               branche = Branche.objects.get(id = request.data.get('branche'))
                                user.eleve.branche = branche
                          else:
-                            branche = Branche.objects.get(id = request.data['branche']) 
+                            branche = Branche.objects.get(id = request.data.get('branche')) 
                             user.eleve.branche = branche
                       else:
                          if (user.eleve.branche):
@@ -199,10 +208,10 @@ class AlertView(views.APIView):
                   
           retributions = solution.utilisateur.eleve.retributions.split(';')
           retributions.pop(0)
-          if(request.data['exo'] and request.data['chapitre'] and request.data['livre']):
+          if(request.data.get('exo') and request.data.get('chapitre') and request.data.get('livre')):
               retributions.append(points + " points, vous avez été signalé sur l'exo " 
-              + str(request.data['exo']) + " - chapitre " + str(request.data['chapitre'])
-              + " - livre " + str(request.data['livre']))
+              + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
+              + " - livre " + str(request.data.get('livre')))
           else:
               retributions.append(points + " points")
           solution.utilisateur.eleve.retributions = ';'.join(retributions)
@@ -345,10 +354,10 @@ class VoteView(views.APIView):
                 
         retributions = solution.utilisateur.eleve.retributions.split(';')
         retributions.pop(0)
-        if(request.data['exo'] and request.data['chapitre'] and request.data['livre']):
+        if(request.data.get('exo') and request.data.get('chapitre') and request.data.get('livre')):
             retributions.append(points + " points sur l'exo " 
-            + str(request.data['exo']) + " - chapitre " + str(request.data['chapitre'])
-            + " - livre " + str(request.data['livre']))
+            + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
+            + " - livre " + str(request.data.get('livre')))
         else:
             retributions.append(points + " points")
         solution.utilisateur.eleve.retributions = ';'.join(retributions)
@@ -366,7 +375,7 @@ class VoteView(views.APIView):
 
 
 
-      newVote = request.data['vote']
+      newVote = request.data.get('vote')
       user = request.user
       if (newVote and newVote['carton'] and newVote['solution'] and user and user.id):
         vote = None
@@ -529,7 +538,7 @@ class DossierUploadView(views.APIView):
             
     def put(self, request, pk, format=None):
         dossier = self.get_object(pk)
-        photo = request.data['photo']
+        photo = request.data.get('photo')
         numero = request.query_params.get('numero')
         if (photo):
             try:
@@ -573,7 +582,7 @@ class BookView(views.APIView):
               branchesId.append(branche["id"])
             livre.branches.add(*(Branche.objects.filter(id__in=branchesId)))
             
-            for numChap in range(1, int(request.data['nbre_chapitres']) + 1):
+            for numChap in range(1, int(request.data.get('nbre_chapitres')) + 1):
               livre.chapitres.create(numero=numChap, nbre_exos=nbExosByChapitre[numChap -1])
 
             for chapitre in livre.chapitres.all():
@@ -832,23 +841,32 @@ class SignUpView(views.APIView):
           
    
    def post(self, request, format=None):
-        if(request.data['email'] and request.data['tel'] and request.data['statut'] and request.data['first_name'] and request.data['last_name']
-           and request.data['password'] and request.data['indicatif']):
-            try:
+        if(request.data.get('email') and request.data.get('tel') and request.data.get('statut') and request.data.get('first_name') and request.data.get('last_name')
+           and request.data.get('password') and request.data.get('indicatif')):
+          try:    
               statut = Statut.objects.get(id = request.data.pop('statut'))
               if ((statut.rang == Statut.Rank.ELEVE) or (statut.rang == Statut.Rank.ETUDIANT)):
                 niveau = None
-                if(request.data['niveau']):
-                  niveau = Niveau.objects.get(id = request.data.pop('niveau'))
+                n = request.data.pop('niveau')
+                if n:
+                  n = int(n)
+                  niveau = Niveau.objects.get(id = n)
+
                 classe = None
-                if(request.data['classe']):
-                  classe = Classe.objects.get(id = request.data.pop('classe'))
+                c = request.data.pop('classe')
+                if c:
+                  c = int(c)
+                  classe = Classe.objects.get(id = c)
+                
                 branche = None
-                if(request.data['branche']):
-                  branche = Branche.objects.get(id = request.data.pop('branche'))
+                b = request.data.pop('branche')
+                if b:
+                  b = int(b)
+                  branche = Branche.objects.get(id = b)
 
                 user = Utilisateur.objects.create_user(statut=statut, **request.data)
-                profil = ProfilEleve.objects.create(niveau=niveau, classe=classe, branche=branche, utilisateur=user)
+    
+                profil = ProfilEleve.objects.create(niveau=niveau, classe=classe, branche=branche, utilisateur=user) 
                 
                 initial = SignUpView.get_initial(user.first_name, user.last_name)
                 if initial:
@@ -863,9 +881,23 @@ class SignUpView(views.APIView):
                 return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
 
               return Response('Registred', status=status.HTTP_201_CREATED)          
-            except Exception:
+          except Exception:
               return Response('Error', status=status.HTTP_400_BAD_REQUEST)      
         return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
+   
+   def put(self, request, email, format=None):
+          user = Utilisateur.objects.get(email = email)
+          if(user and user.id and request.data.get('resetPwd') and user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT))):
+            try:
+              user.set_password(request.data.get('resetPwd'))
+              user.save()
+              token = Token.objects.get(user = user)
+              token.delete()
+              token = Token.objects.create(user = user)
+              return Response('Mot de passe reinitialized!', status= status.HTTP_200_OK)
+            except Exception:
+              return Response('Erreur', status=status.HTTP_400_BAD_REQUEST)
+          return Response('Erreur', status=status.HTTP_400_BAD_REQUEST)
 
 
 @permission_classes((AllowAny, ))
