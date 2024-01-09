@@ -332,7 +332,7 @@ class VoteView(views.APIView):
 
       def update_reputation_matiere(solution, points):
          matieres = solution.exo.chapitre.livre.matieres.all()
-         matiereReputations = Reputation.objects.filter(eleve = solution.utilisateur, matiere__id__in = matieres)
+         matiereReputations = Reputation.objects.filter(eleve = solution.utilisateur.eleve, matiere__id__in = matieres)
          for matiere in matieres:
             found = False
             for reputation in matiereReputations:
@@ -342,7 +342,7 @@ class VoteView(views.APIView):
                  reputation.save()
                  update_authorizations(reputation=reputation)
             if not found:
-               update_authorizations(reputation=Reputation.objects.create(eleve = solution.utilisateur, matiere = matiere, score = points))
+               update_authorizations(reputation=Reputation.objects.create(eleve = solution.utilisateur.eleve, matiere = matiere, score = points))
 
 
       def update_reputation(solution, points):
@@ -378,8 +378,8 @@ class VoteView(views.APIView):
       newVote = request.data.get('vote')
       user = request.user
       if (newVote and newVote['carton'] and newVote['solution'] and user and user.id):
-        vote = None
-        try:
+          vote = None
+   
           solution = Solution.objects.get(id = newVote['solution'])
           if (newVote['carton'] == Vote.Carton.VERT):
             solution.score = solution.score + 1
@@ -414,7 +414,7 @@ class VoteView(views.APIView):
           vote = Vote.objects.create(carton = newVote['carton'], utilisateur = user, solution = solution)
           vote.save()
           return Response({"id": vote.id}, status = status.HTTP_201_CREATED)
-        except Exception:
+          #except Exception:
           return Response('Error', status = status.HTTP_400_BAD_REQUEST)
       return Response('Error', status = status.HTTP_400_BAD_REQUEST)
 
@@ -639,6 +639,7 @@ class GetAllClassesAndMatieres(views.APIView):
     matieresSerializer = MatiereSerializer2(matieres, many=True)
     branches = getListWithoutDuplicatedObject(branchesSerializer.data)
     data = {'matieres': matieresSerializer.data, 'classes': classesSerializer.data, 'branches': branches}  
+    
      
     return  Response(data)
 
@@ -659,6 +660,7 @@ class GetExoWithSolutionsFromChapter(views.APIView):
           exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
           if (exo):
             user = request.user
+            userSerializer = UtilisateurSerializer(user, context={"request": request})
 
             currentUserSolution = None
             if (user.id):
@@ -696,11 +698,11 @@ class GetExoWithSolutionsFromChapter(views.APIView):
               solutionSerializer = SolutionSerializer2(solutions, many=True, context={"request": request}) 
               solutions = solutionSerializer.data
               
-              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}
+              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data}
 
               return paginator.get_paginated_response(data)
             else:
-              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution}}
+              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data}}
               return Response(data, status = HTTP_200_OK)       
             
         return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)

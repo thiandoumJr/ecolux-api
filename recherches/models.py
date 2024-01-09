@@ -204,9 +204,10 @@ class Reputation(models.Model):
   score = models.IntegerField(blank=True, default=0)  
 
   class Meta:
-          constraints = [
-              models.UniqueConstraint(fields=['eleve', 'matiere'], name='unique_matiere_reputation')
-          ]
+    constraints = [
+      models.UniqueConstraint(fields=['eleve', 'matiere'], name='unique_matiere_reputation')
+    ]
+
 
 class Livre(models.Model):
   class Etat(models.IntegerChoices):
@@ -241,7 +242,7 @@ class Livre(models.Model):
       verbose_name_plural = _("Livres")
 
   def __str__(self):
-      return self.nom
+      return str(self.nom) + '_Etat' + str(self.etat) + '_NbChap' + str(self.nbre_chapitres) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
   
 
 class Chapitre(models.Model):
@@ -256,7 +257,7 @@ class Chapitre(models.Model):
       ordering = ("numero",)
     
     def __str__(self):
-      return 'Chapitre ' + str(self.numero)
+      return 'Livre ' + str(self.livre.nom) + 'Chapitre ' + str(self.numero)
     
 class Exo(models.Model):
   chapitre = models.ForeignKey(Chapitre, related_name='exos', on_delete=models.CASCADE, blank=True)
@@ -325,11 +326,21 @@ class Solution(models.Model):
   class Meta:
     ordering = ['nb_votants']
 
+  def __str__(self):
+      if self.utilisateur.username:
+        return str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_@' + str(self.utilisateur.username)
+      else:
+        return str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_@student' + str(self.utilisateur.id)
 
 class PhotoSolution(models.Model):
   solution = models.ForeignKey(Solution, related_name='photos', on_delete=models.CASCADE, blank=False)
   numero = models.IntegerField(blank=False) 
   url = models.ImageField(upload_to='images/solutions', blank=False)
+
+  def __str__(self):
+      return 'Sol' + str(self.solution.id) + '_Photo' + str(self.numero) + '_Id' + str(self.id)
+  
+
 
 
 class Vote (models.Model):
@@ -341,6 +352,14 @@ class Vote (models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
   solution = models.ForeignKey(Solution, related_name='votes', on_delete=models.CASCADE, blank=False)
+
+  def __str__(self):
+      if self.solution.utilisateur.username:
+        return str(self.id) + '_Cart' + str(self.carton) + '_De' + self.utilisateur.email + '_A@' + self.solution.utilisateur.username + '_Sol' + str(self.solution.id)
+      else:
+        return str(self.id) + '_Cart' + str(self.carton) + '_De' + self.utilisateur.email + '_A@student' + str(self.solution.utilisateur.id) + '_Sol' + str(self.solution.id)
+
+  
  
 
 class Dossier(models.Model):
@@ -359,6 +378,10 @@ class Dossier(models.Model):
   etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
   statut = models.ForeignKey(Statut, on_delete=models.SET_NULL, blank=False, null=True) 
   prior_authorizations = models.TextField(blank=False)
+  message = models.TextField(blank=True, null=True)
+
+  def __str__(self):
+      return str(self.id) + '_' + self.utilisateur.email + '_Rang' + str(self.statut.rang) + '_Etat' + str(self.etat) + '_RepEleve' + str(self.utilisateur.eleve.reputation) + '_Pass' + str(self.utilisateur.passPaid)
 
 
 
@@ -369,7 +392,7 @@ class PhotoDocument(models.Model):
   url = models.ImageField(upload_to='images/dossiers', blank=False)
 
   def __str__(self):
-      return str(self.id) + '_' + str(self.dossier.id) + '_' + self.dossier.utilisateur.tel + '_' + self.dossier.utilisateur.first_name + '_' + self.dossier.utilisateur.last_name
+      return 'Dos' + str(self.dossier.id) + '_Num' + self.numero  + '_' + self.dossier.utilisateur.email
   
 
 

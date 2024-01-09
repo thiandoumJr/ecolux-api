@@ -15,7 +15,7 @@ class NiveauSerializer(serializers.ModelSerializer):
 
 class NiveauSerializer2(serializers.ModelSerializer):
   class Meta:
-    exclude = ['description', 'created_at', 'updated_at']
+    fields = ['id', 'nom', 'rang']
     model = Niveau
 
 class StatutSerializer(serializers.ModelSerializer):
@@ -36,7 +36,7 @@ class BrancheSerializer(serializers.ModelSerializer):
 
 class BrancheSerializer2(serializers.ModelSerializer):
   class Meta:
-    exclude = ['description', 'created_at', 'updated_at']
+    fields = ['id', 'nom', 'rang']
     model = Branche
 
 
@@ -47,7 +47,7 @@ class ClasseSerializer(serializers.ModelSerializer):
 
 class ClasseSerializer2(serializers.ModelSerializer):
   class Meta:
-    exclude = ['description', 'created_at', 'updated_at']
+    fields = ['id', 'nom', 'rang', 'branches']
     model = Classe
 
 class PhotoSolutionSerializer(serializers.ModelSerializer):
