@@ -737,44 +737,49 @@ class GetAllBooksWithRelatives(views.APIView):
     nbChapitre = request.query_params.get('nbChapitre')
     etat = request.query_params.get('etat')
     ids = request.query_params.get('ids')
+    indicatif = request.query_params.get('indicatifPays')
+
+    if (indicatif and (indicatif.find('+') == -1)):
+           indicatif = '+' + indicatif.strip()
 
     livres = None 
-    if(not(etat is None) and (int(etat) == Livre.Etat.ACCEPTE)):
+    if(not(etat is None) and (int(etat) == Livre.Etat.ACCEPTE) and indicatif):
         
         if(not(ids is None)):
           ids = json.loads(ids)
           if(len(ids) != 0):
-            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(id__in = ids)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(id__in = ids) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif(not(search is None)):
           if(search.strip() != ''):
-            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & (Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip()))).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & (Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(branche is None)):
-          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(branches__id__exact = branche)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(branches__id__exact = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(classe is None)):
           if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
             livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) 
                                           & Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
                                           & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
                                           & Q(matieres__id__exact = matiere)
-                        & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+                        & Q(classes__id__exact = classe)
+                        & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(classes__id__exact = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(niveau is None)):
-          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(niveaux__id__exact = niveau)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(niveaux__id__exact = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         else:
-          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
     else:
         if(not(search is None)):
           if(search.strip() != ''):
-            livres = Livre.objects.filter(Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter((Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(branche is None)):
-          livres = Livre.objects.filter(Q(branches__id__exact = branche)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(branches__id__exact = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(classe is None)):
           if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
             livres = Livre.objects.filter( 
@@ -782,13 +787,14 @@ class GetAllBooksWithRelatives(views.APIView):
                                           & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
                                           & Q(matieres__id__exact = matiere)
                                           & Q(classes__id__exact = classe)
+                                          & Q(pays__indicatif = indicatif)
                         ).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.filter(Q(classes__id__exact = classe)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(classes__id__exact = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(niveau is None)):
-          livres = Livre.objects.filter(Q(niveaux__id__exact = niveau)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(niveaux__id__exact = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         else:
-          livres = Livre.objects.all().prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
     
     paginator = PageNumberPagination()
     paginator.page_size = 20
@@ -845,7 +851,7 @@ class SignUpView(views.APIView):
    def post(self, request, format=None):
         if(request.data.get('email') and request.data.get('tel') and request.data.get('statut') and request.data.get('first_name') and request.data.get('last_name')
            and request.data.get('password') and request.data.get('indicatif')):
-          try:    
+              #try:    
               statut = Statut.objects.get(id = request.data.pop('statut'))
               if ((statut.rang == Statut.Rank.ELEVE) or (statut.rang == Statut.Rank.ETUDIANT)):
                 niveau = None
@@ -883,7 +889,7 @@ class SignUpView(views.APIView):
                 return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
 
               return Response('Registred', status=status.HTTP_201_CREATED)          
-          except Exception:
+            #except Exception:
               return Response('Error', status=status.HTTP_400_BAD_REQUEST)      
         return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
    
@@ -954,27 +960,39 @@ class IsExistingEmail(views.APIView):
 @permission_classes((AllowAny, ))
 class EverythingRelatedToStatus(views.APIView):
     def get(self, request, format=None):
-        statuts = Statut.objects.prefetch_related('niveaux__classes__branches').all()
-        niveaux = []
-        classes = []
-        branches = []
-        for statut in statuts:
-           for niveau in statut.niveaux.all():
-              niveaux.append(niveau)
-              for classe in niveau.classes.all():
-                  classes.append(classe)
-                  for branche in classe.branches.all():
-                      branches.append(branche)
-        statutsSerializer = StatutSerializer(statuts, many=True)
-        niveauxSerializer = NiveauSerializer(niveaux, many=True)
-        classesSerializer = ClasseSerializer(classes, many=True)
-        branchesSerializer = BrancheSerializer(branches, many=True)
-        classes = getListWithoutDuplicatedObject(classesSerializer.data)
-        niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
-        statuts = getListWithoutDuplicatedObject(statutsSerializer.data)
-        branches = getListWithoutDuplicatedObject(branchesSerializer.data)
-        data = {'statuts':statuts, 'niveaux': niveaux, 'classes':classes, 'branches':branches}
-        return Response(data)
+        indicatif = request.query_params.get('indicatifPays')
+
+        if (indicatif and (indicatif.find('+') == -1)):
+           indicatif = '+' + indicatif.strip()
+
+        if indicatif and (indicatif.find('+') > -1):
+          statuts = Statut.objects.prefetch_related('niveaux__classes__branches__pays').all()
+          niveaux = []
+          classes = []
+          branches = []
+          for statut in statuts:
+            for niveau in statut.niveaux.all():
+                niveaux.append(niveau)
+                for classe in niveau.classes.all():
+                    classes.append(classe)
+                    for branche in classe.branches.all():
+                        for pays in branche.pays.all():
+                           if pays.indicatif == indicatif:
+                              branches.append(branche)
+                              break
+          statutsSerializer = StatutSerializer(statuts, many=True)
+          niveauxSerializer = NiveauSerializer(niveaux, many=True)
+          classesSerializer = ClasseSerializer(classes, many=True)
+          branchesSerializer = BrancheSerializer(branches, many=True)
+          classes = getListWithoutDuplicatedObject(classesSerializer.data)
+          niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
+          statuts = getListWithoutDuplicatedObject(statutsSerializer.data)
+          branches = getListWithoutDuplicatedObject(branchesSerializer.data)
+          data = {'statuts':statuts, 'niveaux': niveaux, 'classes':classes, 'branches':branches}
+          return Response(data, status=status.HTTP_200_OK)
+        else:
+          return Response('error', status=status.HTTP_400_BAD_REQUEST)
+           
 
     
 
@@ -1021,6 +1039,7 @@ class NiveauDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = Niveau.objects.all()
   serializer_class = NiveauSerializer
+
 
 
 @permission_classes((AllowAny, ))
@@ -1079,6 +1098,17 @@ class BrancheList(generics.ListCreateAPIView):
   serializer_class = BrancheSerializer
 
   filterset_fields = ['classe']
+
+  def get_queryset(self, *args, **kwargs):
+      indicatif = self.request.query_params.get('indicatifPays')
+      if (indicatif):
+          if (indicatif.find('+') == -1):
+            indicatif = '+' + indicatif.strip()   
+          return Branche.objects.filter(pays__indicatif=indicatif)
+      else:
+          return None
+      
+
   
 
 

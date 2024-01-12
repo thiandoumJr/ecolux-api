@@ -5,6 +5,21 @@ from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser
 from .custom_classes import CustomUserManager
 
+class Pays(models.Model):
+  indicatif = models.CharField(blank=False, unique=True, max_length=5)
+  nom = models.CharField(blank=False, unique=True, max_length=250)
+  code = models.CharField(blank=False, unique=True, max_length=7)
+  tel = models.IntegerField(blank=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  class Meta:
+    ordering = ['nom']
+    #verbose_name = _("Niveau")
+    #verbose_name_plural = _("Niveaux")
+
+  def __str__(self):
+    return self.nom
+
 class Niveau(models.Model):
   rang = models.IntegerField(blank=False)
   nom = models.CharField(blank=False, max_length=250)
@@ -61,6 +76,7 @@ class Branche(models.Model):
   description = models.TextField(blank=True)
   classe = models.ForeignKey(
         Classe, related_name='branches', on_delete=models.CASCADE, blank=False)
+  pays = models.ManyToManyField(Pays, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
@@ -164,7 +180,7 @@ class Utilisateur(AbstractUser):
   tel = models.CharField(max_length=20, blank=False, null=False)
   password = models.CharField(max_length=250, blank=False)
   coordonnees_gps = models.JSONField(max_length=100, blank=True, null=True)
-  indicatif = models.CharField(max_length=5, blank=False, default='+221')
+  indicatif = models.CharField(max_length=5, blank=False)
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -228,6 +244,7 @@ class Livre(models.Model):
   niveaux = models.ManyToManyField(Niveau, blank=True)
   classes = models.ManyToManyField(Classe, blank=True)
   branches = models.ManyToManyField(Branche, blank=True)
+  pays = models.ManyToManyField(Pays, blank=True)
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   motif_rejet = models.CharField(max_length=250, blank=True)
