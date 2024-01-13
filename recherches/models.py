@@ -322,6 +322,7 @@ class Solution(models.Model):
   SEUIL_DESACTIVATION = -100
   SEUIL_RETRIBUTION = 2
   SEUIL_SIGNALEMENT = 3
+  SEUIL_VOTE = 3
   TAUX_LIMITE_SIGNALEMENT = 0
     
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
@@ -338,6 +339,7 @@ class Solution(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   camera = models.IntegerField(blank=False, choices=Camera.choices)
   active = models.BooleanField(blank=True, default=True)
+  champion = models.BooleanField(blank=True, default=False)
   carton = models.IntegerField(blank=False, choices=Carton.choices, default=Carton.BLANCHE)
 
   class Meta:
@@ -345,9 +347,9 @@ class Solution(models.Model):
 
   def __str__(self):
       if self.utilisateur.username:
-        return str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_@' + str(self.utilisateur.username)
+        return str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_Votes' + str(self.score) + '_@' + str(self.utilisateur.username)
       else:
-        return str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_@student' + str(self.utilisateur.id)
+        return str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_Votes' + str(self.score) + '_@student' + str(self.utilisateur.id)
 
 class PhotoSolution(models.Model):
   solution = models.ForeignKey(Solution, related_name='photos', on_delete=models.CASCADE, blank=False)

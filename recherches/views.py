@@ -201,19 +201,20 @@ class AlertView(views.APIView):
         
         def update_reputation(solution, points):
           solution.utilisateur.eleve.reputation = solution.utilisateur.eleve.reputation  + points
+          strPoints = ""
           if points > 0:
-              points = '+' + str(points)
+              strPoints = '+' + str(points)
           else:
-              points = str(points)
+              strPoints = str(points)
                   
           retributions = solution.utilisateur.eleve.retributions.split(';')
           retributions.pop(0)
           if(request.data.get('exo') and request.data.get('chapitre') and request.data.get('livre')):
-              retributions.append(points + " points, vous avez été signalé sur l'exo " 
+              retributions.append(strPoints + " points, vous avez été signalé sur l'exo " 
               + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
               + " - livre " + str(request.data.get('livre')))
           else:
-              retributions.append(points + " points")
+              retributions.append(strPoints + " points")
           solution.utilisateur.eleve.retributions = ';'.join(retributions)
           solution.utilisateur.eleve.save()
 
@@ -347,19 +348,20 @@ class VoteView(views.APIView):
 
       def update_reputation(solution, points):
         solution.utilisateur.eleve.reputation = solution.utilisateur.eleve.reputation  + points
+        strPoints = ""
         if points > 0:
-            points = '+' + str(points)
+            strPoints = '+' + str(points)
         else:
-            points = str(points)
+            strPoints = str(points)
                 
         retributions = solution.utilisateur.eleve.retributions.split(';')
         retributions.pop(0)
         if(request.data.get('exo') and request.data.get('chapitre') and request.data.get('livre')):
-            retributions.append(points + " points sur l'exo " 
+            retributions.append(strPoints + " points sur l'exo " 
             + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
             + " - livre " + str(request.data.get('livre')))
         else:
-            retributions.append(points + " points")
+            retributions.append(strPoints + " points")
         solution.utilisateur.eleve.retributions = ';'.join(retributions)
         solution.utilisateur.eleve.save()
 
@@ -374,12 +376,18 @@ class VoteView(views.APIView):
             sol.save()
 
 
+      def delete_votes(solution):
+        votes = Vote.objects.filter(solution = solution)
+        for vote in votes:
+           print(vote)
+           vote.delete()
 
       newVote = request.data.get('vote')
       user = request.user
       if (newVote and newVote['carton'] and newVote['solution'] and user and user.id):
+          #try:
           vote = None
-   
+
           solution = Solution.objects.get(id = newVote['solution'])
           if (newVote['carton'] == Vote.Carton.VERT):
             solution.score = solution.score + 1
@@ -408,7 +416,15 @@ class VoteView(views.APIView):
           # DESACTIVATION solution
           if (solution.score < Solution.SEUIL_DESACTIVATION) and solution.active:
              solution.active = False
+             #deleting previous votes to free space in database
+             delete_votes(solution=solution)
 
+          # MAXIMISATION votes de la solution
+          if (solution.score >= Solution.SEUIL_VOTE) and (not(solution.champion)):
+             solution.champion = True
+             #deleting previous votes to free space in database
+             delete_votes(solution=solution)
+             
           solution.save()
              
           vote = Vote.objects.create(carton = newVote['carton'], utilisateur = user, solution = solution)
