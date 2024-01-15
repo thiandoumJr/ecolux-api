@@ -33,8 +33,8 @@ class CheckPaymentView(views.APIView):
             invoice = paydunya.Invoice()
             successful, response = invoice.confirm(str(billToken))
             if successful:
-                print(response)
-                print(response['status'])
+                #print(response)
+                #print(response['status'])
                 if (response['status'] == 'completed'):
                     user = Utilisateur.objects.get(id=userId)
                     if (user.passPaid):
@@ -99,7 +99,7 @@ class PayViaPaydunyaParAPIView(views.APIView):
         user = request.user
         data = request.data
         if (data['total_amount'] > 0) and user and user.id:
-            print('amount got!')
+            #print('amount got!')
             #preparing to use paydunya PAR API
             #Activate test mode
             paydunya.debug = True
@@ -135,7 +135,7 @@ def paydunyaIPNView(request):
         data = JSONParser().parse(request)
         #test if the request coming from PAYDUNYA
         if data['data']['hash'] == hashlib.sha512(PAYDUNYA_ACCESS_TOKENS['PAYDUNYA-MASTER-KEY'].encode('utf-8')).hexdigest():
-            print("This request comes from PAYDUNYA!")
+            #print("This request comes from PAYDUNYA!")
             #restructure the JSON data to match the model structure 
             object = {
                 "response_code" : data['data']['response_code'],
@@ -152,7 +152,7 @@ def paydunyaIPNView(request):
             serializer = PaydunyaPaymentSerializer(data=object)
             if serializer.is_valid():
                 serializer.save()
-                print("The IPN has been successfully saved!")
+                #print("The IPN has been successfully saved!")
                 return JsonResponse(serializer.data, status=201)
             return JsonResponse(serializer.errors, status=400)
         else:

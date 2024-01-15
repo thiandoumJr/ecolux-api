@@ -68,8 +68,8 @@ class ProfilView(views.APIView):
                     else:
                        user.eleve.mode_discret = False
                     user.eleve.save()
-                    print(request.data.get('mode'))
-                    print(user.eleve.mode_discret)
+                    #print(request.data.get('mode'))
+                    #print(user.eleve.mode_discret)
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('resetPwd') and (request.data.get('email') == user.email)):
@@ -236,9 +236,9 @@ class AlertView(views.APIView):
                 for i in range(0, len(alerts)):
                     if(alerts[i]):
                         indexTimer = alerts[i].find('|')
-                        print(indexTimer)
+                        #print(indexTimer)
                         if(indexTimer != -1) and (int(alerts[i][0: indexTimer]) == user.id):
-                            print(alerts[i][0: indexTimer])
+                            #print(alerts[i][0: indexTimer])
                             index = i
                             break
                 if (index != -1):
@@ -379,7 +379,7 @@ class VoteView(views.APIView):
       def delete_votes(solution):
         votes = Vote.objects.filter(solution = solution)
         for vote in votes:
-           print(vote)
+           #print(vote)
            vote.delete()
 
       newVote = request.data.get('vote')
