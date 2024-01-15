@@ -422,6 +422,7 @@ class VoteView(views.APIView):
           # MAXIMISATION votes de la solution
           if (solution.score >= Solution.SEUIL_VOTE) and (not(solution.champion)):
              solution.champion = True
+             update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_CHAMPION)
              #deleting previous votes to free space in database
              delete_votes(solution=solution)
              
