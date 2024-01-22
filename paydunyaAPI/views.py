@@ -15,7 +15,7 @@ from rest_framework.response import Response
 import json, hashlib
 from django.utils import timezone
 from datetime import timedelta
-from paydunyaAPI.models import (PaydunyaPaymentModel, Pass)
+from paydunyaAPI.models import (PaydunyaPaymentModel, Pass, PaydunyaIPNModel)
 from recherches.models import Utilisateur
 from paydunyaAPI.serializers import PaydunyaPaymentSerializer, PassSerializer
 from recherches.serializers import UtilisateurSerializer
@@ -101,8 +101,9 @@ class PayViaPaydunyaParAPIView(views.APIView):
         if (data['total_amount'] > 0) and user and user.id:
             #print('amount got!')
             #preparing to use paydunya PAR API
-            #Activate test mode
-            paydunya.debug = True
+            #Activate live mode
+            paydunya.debug = False
+        
             #Setting keys
             paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS 
             store = paydunya.Store(name=PAYDUNYA_STORE_INFOS['name'], logo_url=PAYDUNYA_STORE_INFOS['logo_url']
@@ -129,35 +130,34 @@ class PayViaPaydunyaParAPIView(views.APIView):
                                   , status=HTTP_400_BAD_REQUEST, safe=False)
 
 # View for getting Instant Payment Notifications from Paydunya Server
-@csrf_exempt
-def paydunyaIPNView(request):
-    if request.method == 'POST':
+@permission_classes((AllowAny, ))
+class PaydunyaIPNView(views.APIView):
+    def post(self, request, format=None):
         data = JSONParser().parse(request)
         #test if the request coming from PAYDUNYA
         if data['data']['hash'] == hashlib.sha512(PAYDUNYA_ACCESS_TOKENS['PAYDUNYA-MASTER-KEY'].encode('utf-8')).hexdigest():
             #print("This request comes from PAYDUNYA!")
             #restructure the JSON data to match the model structure 
-            object = {
-                "response_code" : data['data']['response_code'],
-                "response_text" : data['data']['response_text'],
-                "token" : data['data']['invoice']['token'],
-                "client_phone" : data['data']['customer']['phone'],
-                "client_name" : data['data']['customer']['name'],
-                "client_mail" : data['data']['customer']['email'],
-                "total_amount" : data['data']['invoice']['total_amount'],
-                "mode_prod" : data['data']['mode'],
-                "receipt_url" : data['data']['receipt_url']
-            } 
-            #deserialize JSON to a model Instance
-            serializer = PaydunyaPaymentSerializer(data=object)
-            if serializer.is_valid():
-                serializer.save()
-                #print("The IPN has been successfully saved!")
-                return JsonResponse(serializer.data, status=201)
-            return JsonResponse(serializer.errors, status=400)
+            PaydunyaIPNModel.objects.create(
+                        response_code = data['data']['response_code'],
+                        response_text = data['data']['response_text'],
+                        token = data['data']['invoice']['token'],
+                        client_name = data['data']['customer']['name'],
+                        client_phone = data['data']['customer']['phone'],
+                        client_mail = data['data']['customer']['email'],
+                        total_amount = data['data']['invoice']['total_amount'],
+                        description = data['data']['invoice']['description'],
+                        mode = data['data']['mode'],
+                        receipt_url = data['data']['receipt_url'],
+            ) 
+            return Response('good', status=HTTP_200_OK)
         else:
             print("This request doesn't come from PAYDUNYA!")
-        
+            return Response('error', status=HTTP_400_BAD_REQUEST)
+    
+    def get(self, request, format=None):
+        return Response('okay', status=HTTP_200_OK)
+
 
 """
 https://developers.paydunya.com/doc/FR/Python

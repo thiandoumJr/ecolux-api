@@ -1,8 +1,8 @@
-venv/
-schema.yml/
-images/
-VirtualEnvironment/
-env/
+*.log
+*.pot
+*.pyc
 **/__pycache__/
 db.sqlite3
-.venv
+media/
+static/
+VirtualEnvironment/

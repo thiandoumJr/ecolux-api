@@ -1,0 +1,15 @@
+[Environment]::SetEnvironmentVariable('GOOGLE_APPLICATION_CREDENTIALS', 'C:\Users\thian\OneDrive\Bureau\gcloud\ecolux-api-0eeb0bb7c4fe.json')
+[Environment]::SetEnvironmentVariable('USE_CLOUD_SQL_AUTH_PROXY', 'true')
+[Environment]::SetEnvironmentVariable('GOOGLE_CLOUD_PROJECT','ecolux-api')
+
+
+
+
+$ gcloud beta app repair
+$ gcloud app deploy --bucket=gs://ecoluxbucket
+
+You can stream logs from the command line by running:
+  $ gcloud app logs tail -s default
+
+To view your application in the web browser run:
+  $ gcloud app browse

@@ -35,7 +35,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 from .custom_methods import getListWithoutDuplicatedObject
 from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo, Livre, 
-                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation)
+                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
@@ -101,6 +101,7 @@ class ProfilView(views.APIView):
                          user.email = request.data.get('email')
                          user.tel = request.data.get('tel')
                          user.indicatif = request.data.get('indicatif')
+
                          
                       if (request.data.get('statut')):
                           if (request.data.get('statut') != user.statut.id):
@@ -144,6 +145,7 @@ class ProfilView(views.APIView):
                             user.eleve.branche = None
                             
                       user.infos_basic_updated_at = timezone.now()
+                      user.eleve.save()
                       user.save()
                       userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                       return Response({'user': userSerializer.data}, status=status.HTTP_200_OK)
@@ -587,6 +589,13 @@ class BookView(views.APIView):
             matiere = request.data.get('matiereBrut')
             classe = request.data.get('classeBrut')
             branches = request.data.get('branchesBrut')
+            indicatif = request.data.get('indicatifPays')
+
+   
+            if (indicatif and (indicatif.find('+') == -1)):
+                indicatif = '+' + indicatif.strip()
+
+            livre.pays.add(Pays.objects.get(indicatif__exact = indicatif))
 
             livre.matieres.add(Matiere.objects.get(id=matiere["id"]))
       
@@ -638,26 +647,35 @@ class BookView(views.APIView):
 @permission_classes ((AllowAny,))
 class GetAllClassesAndMatieres(views.APIView):
   def get (self, request, format = None):
-    classes=None
-    matieres=None
-   
-    classes = Classe.objects.all().prefetch_related('branches').order_by('rang')
-    matieres = Matiere.objects.all().order_by('nom')
+    data = None
+    indicatif = request.query_params.get('indicatifPays')
+    niveau = request.query_params.get('niveau')
+    if (indicatif and (indicatif.find('+') == -1)):
+        indicatif = '+' + indicatif.strip()
 
-    branches=[] 
+    if indicatif and (indicatif.find('+') > -1) and niveau:
+        classes=None
+        matieres=None
+      
+        classes = Classe.objects.filter(niveau = int(niveau)).prefetch_related('branches__pays').order_by('rang')
+        matieres = Matiere.objects.filter(niveaux__id = int(niveau)).order_by('rang')
 
-    for classe in classes:
-      for branche in classe.branches.all():
-        branches.append(branche)
+        branches=[] 
 
-    branchesSerializer = BrancheSerializer2(branches, many=True)
-    classesSerializer = ClasseSerializer2(classes, many=True)
+        for classe in classes:
+          for branche in classe.branches.all():
+            for pays in branche.pays.all():
+              if pays.indicatif == indicatif:
+                branches.append(branche)
+                break
 
-    matieresSerializer = MatiereSerializer2(matieres, many=True)
-    branches = getListWithoutDuplicatedObject(branchesSerializer.data)
-    data = {'matieres': matieresSerializer.data, 'classes': classesSerializer.data, 'branches': branches}  
-    
-     
+        branchesSerializer = BrancheSerializer2(branches, many=True)
+        classesSerializer = ClasseSerializer2(classes, many=True)
+
+        matieresSerializer = MatiereSerializer2(matieres, many=True)
+        branches = getListWithoutDuplicatedObject(branchesSerializer.data)
+        data = {'matieres': matieresSerializer.data, 'classes': classesSerializer.data, 'branches': branches}  
+        
     return  Response(data)
 
 
@@ -759,6 +777,29 @@ class GetAllBooksWithRelatives(views.APIView):
     if (indicatif and (indicatif.find('+') == -1)):
            indicatif = '+' + indicatif.strip()
 
+    if branche:
+       branche = int(branche)
+
+    if classe:
+       classe = int(classe)
+
+    if niveau:
+       niveau = int(niveau)
+      
+    if matiere:
+       matiere = int(matiere)
+
+    if nbPage:
+       nbPage = int(nbPage)
+
+    if nbChapitre:
+       nbChapitre = int(nbChapitre)
+
+    if etat:
+       etat = int(etat)
+
+    
+
     livres = None 
     if(not(etat is None) and (int(etat) == Livre.Etat.ACCEPTE) and indicatif):
         
@@ -774,19 +815,19 @@ class GetAllBooksWithRelatives(views.APIView):
           else:
             livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(branche is None)):
-          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(branches__id__exact = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(branches__id = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(classe is None)):
           if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
             livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) 
                                           & Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
                                           & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
-                                          & Q(matieres__id__exact = matiere)
-                        & Q(classes__id__exact = classe)
+                                          & Q(matieres__id = matiere)
+                        & Q(classes__id = classe)
                         & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(classes__id__exact = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(classes__id = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(niveau is None)):
-          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(niveaux__id__exact = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(niveaux__id = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         else:
           livres = Livre.objects.filter(Q(etat = Livre.Etat.ACCEPTE) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
     else:
@@ -796,20 +837,20 @@ class GetAllBooksWithRelatives(views.APIView):
           else:
             livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(branche is None)):
-          livres = Livre.objects.filter(Q(branches__id__exact = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(branches__id = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(classe is None)):
           if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
             livres = Livre.objects.filter( 
                                           Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
                                           & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
-                                          & Q(matieres__id__exact = matiere)
-                                          & Q(classes__id__exact = classe)
+                                          & Q(matieres__id = matiere)
+                                          & Q(classes__id = classe)
                                           & Q(pays__indicatif = indicatif)
                         ).prefetch_related('branches','matieres','classes','niveaux')
           else:
-            livres = Livre.objects.filter(Q(classes__id__exact = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+            livres = Livre.objects.filter(Q(classes__id = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         elif (not(niveau is None)):
-          livres = Livre.objects.filter(Q(niveaux__id__exact = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+          livres = Livre.objects.filter(Q(niveaux__id = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
         else:
           livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
     
@@ -1109,21 +1150,20 @@ class ExoDetail(generics.RetrieveUpdateDestroyAPIView):
   serializer_class = ExoSerializer
 
 
-class BrancheList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Branche.objects.all()
-  serializer_class = BrancheSerializer
-
-  filterset_fields = ['classe']
-
-  def get_queryset(self, *args, **kwargs):
-      indicatif = self.request.query_params.get('indicatifPays')
-      if (indicatif):
-          if (indicatif.find('+') == -1):
-            indicatif = '+' + indicatif.strip()   
-          return Branche.objects.filter(pays__indicatif=indicatif)
-      else:
-          return None
+class BrancheList(views.APIView):
+    def get(self, request, format=None):
+        indicatif = request.query_params.get('indicatifPays')
+        classe = request.query_params.get('classe')
+        
+        if (indicatif and classe):
+            if (indicatif.find('+') == -1):
+              indicatif = '+' + indicatif.strip()   
+            
+            branches = Branche.objects.filter(classe=int(classe), pays__indicatif=indicatif)
+            branchesSerializer = BrancheSerializer(branches, many=True)
+            return Response(branchesSerializer.data, status=status.HTTP_200_OK)
+        else:
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
       
 
   

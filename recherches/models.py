@@ -24,6 +24,7 @@ class Niveau(models.Model):
   rang = models.IntegerField(blank=False)
   nom = models.CharField(blank=False, max_length=250)
   description = models.TextField(blank=True)
+  pays = models.ManyToManyField(Pays, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   class Meta:
@@ -59,6 +60,7 @@ class Classe(models.Model):
   aliases = models.CharField(max_length=250, blank=True)#comma-separated values
   description = models.TextField(blank=True)
   niveau = models.ForeignKey(Niveau, related_name='classes', on_delete=models.CASCADE, blank=False, null=True)
+  pays = models.ManyToManyField(Pays, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
@@ -81,7 +83,7 @@ class Branche(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
 
   class Meta:
-    ordering = ['nom']      
+    ordering = ['rang']     
     #verbose_name = _("Branche")
     #verbose_name_plural = _("Branches")
     
@@ -110,14 +112,15 @@ class Matiere(models.Model):
   description = models.TextField(blank=True)
   categorie = models.ForeignKey(
       Categorie, on_delete=models.CASCADE, blank=False, null=True)
+  niveaux = models.ManyToManyField(Niveau, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
   class Meta:
-    ordering = ['nom']
+    ordering = ['rang']
 
   def __str__(self):
-    return self.nom
+    return self.nom + '_' + self.niveaux.all()[0].nom
 
 ''' class SousQuestion(models.Model):
   numero = models.IntegerField()
@@ -168,7 +171,7 @@ class Matiere(models.Model):
 class Utilisateur(AbstractUser): 
   email = models.EmailField(max_length=50, blank=False, null=False, unique=True)
   USERNAME_FIELD = 'email'
-  REQUIRED_FIELDS = ['indicatif', 'first_name', 'last_name'] #required for admin superuser creation
+  REQUIRED_FIELDS = ['indicatif', 'first_name', 'last_name', 'tel'] #required for admin superuser creation
 
   objects = CustomUserManager()
 

@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "ecolux-api",
+  "private_key_id": "0eeb0bb7c4feefc49703d3619b902ac00e2ab329",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC+13P0sLNx8BVS\nbJEErOa5WHFyALfwTP1Y1aIIpzBDtB8I8OupU4md4lcVeKC7Y9HnuW8oT2oeLqL0\nAZd2CmgT0KJXh15Xymd6VDqKnDXAqR+t1SdO1+aJfO1sv4nswtdjqNWOtTAHlExj\nAWTRltHLGGui9dZeBkCq453bwQC812UY4idEUkoz5zTcpLTSxOwsvJRhE0zv1NQg\nVqcBMflMBbSlQ8+hDIULJt/8OZBjpW/qx4Z9YZ1WecCIkeuB0vNbh3OSS9P+HjXW\noZMnZ9nWh8VuQG/kUTY0Dj1Hj2aXdAqoL3WQT/mmVQWS9gskxtK7/HOoj1o/wBON\n4evNgkGdAgMBAAECggEAGngUFWVXsi8gKfM0Zu9bPexKKct3N51aCzLwOx6DN3S5\nVDpkGTNktDEDLo9xTaRR5f+mbvMazw5dXBYHbaASYOMwTQ8Rsv/3+7PIfdaeLvdW\nFTxp7AnOaBXbcViclunMSX6OhjFTtM1pDddQ5i/yr6ZWsX7C6X4ZBIq255aclVRV\nwV0juHBUdoxtozmDi65jcMNB5B5aS8pIL6TvAf8fu3TgChDdnoYT7ok+cpwiTgRg\nD4E5FXEmuQcQAez90C+Nctv/FxjMUnC/rex4ZOvmzYykO0cGK2DjlRRBgWO02xJ5\nMtXwl9E7yBwYbmvBRiMGT67zVtY7srBYX3cuWOOW2QKBgQD9/ZfcZses94DvCrO4\nzYnOuPWkJwmi6g8b10LL0dv9Ro/6CR+4vWOOicwAUMLZqqojRIZX/k/k3JOfcS++\nBKIX5v5PHXGq8/k/E9lCtdpg6EkLJGwmEekjtepTx8L6iNy2uZETNxYXs7I4/bur\nySJzw0ZRQKYvC+1bijA3Sk2diQKBgQDAWfbVlTywNSEa0SfRglB3d0OJbRICkJpB\nz3MhHCq2MclN9NoXZjwlp6xzM6rnPoOk6uGc72vW5uJOGNrmt0oA6IIEuHKs7En7\nSIbzoF+RAwufvUzAqTHLiRRQa0EXBCd/J431s0NQiyjJSY3i2YvJHwx/VnC4GZvP\n6NayPICydQKBgCNiMsfHocWc7V9f1E3IhIxCBCaMMbF6fgRY5rtSTx1nuSMSJlMs\nPzRaSgs5NQvx1KX5I+YaTbMKb55kvEvyhUpjKcaHyZARUQXSlA/RGc0qTxK4TkC3\neg05iJ2HVMhmTKlADM/qeq9un0OFRaHW8W/DIoarRPuE49o+1By/wzRRAoGAIHqQ\nXTwXxUETV+3dJVk1sRZoRvotwlUcVuRqcjrJU35QmWMwuCbBHTKUwdcFkopRvDUU\n52Td9qmBqOI1hCOK0WBxI87pPh2f2FhEwTphKKE1A0H5hcaL6+w3i+SwVuySprvN\nEqG0ShNVTbenx5goLEub1pyH5+4bCx4rsmjY6kkCgYEA2yKpbjXr//1eiX/ZOq0J\n76QLDACHgK35T/NB0+zusCFG+Bd218TB6lGCIDRRcYdYnyVA9nHHH0e6aSWVGUvv\nUX+2zsBPaXfnIRTyknlpucVGVtIyNKyaleZqVCuyg42cifpdCHkkhrMFpV7EQPTu\n7F4re/iG1OkHKflovtOP6jU=\n-----END PRIVATE KEY-----\n",
+  "client_email": "ecolux-api@appspot.gserviceaccount.com",
+  "client_id": "113483285441192565797",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/ecolux-api%40appspot.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}

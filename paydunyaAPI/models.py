@@ -36,3 +36,21 @@ class PaydunyaPaymentModel(models.Model):
         ordering = ['created']
 
 
+class PaydunyaIPNModel(models.Model):
+    response_code = models.CharField(max_length=2, blank=False)
+    response_text = models.CharField(max_length=100, blank=False)
+    token = models.CharField(max_length=100, blank=False)
+    client_name = models.CharField(max_length=100, blank=True, default='')
+    client_phone = models.CharField(max_length=15, blank=True, default='')
+    client_mail = models.EmailField(blank=True, default='')
+    total_amount = models.FloatField(blank=False, default=0.0)
+    description = models.CharField(max_length=250, blank=True)
+    mode = models.CharField(max_length=4, blank=False)
+    receipt_url = models.URLField(blank=False, default='')
+    created = models.DateTimeField(auto_now_add=True)
+    utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+
+    class Meta:
+        ordering = ['created']
+
+

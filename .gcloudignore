@@ -1,0 +1,23 @@
+.gcloudignore
+
+launch.txt
+
+# If you would like to upload your .git directory, .gitignore file, or files
+# from your .gitignore file, remove the corresponding line
+# below:
+.git
+.gitignore
+
+
+# Python pycache:
+**/__pycache__/
+
+# Ignore collected static and media files
+media/
+static/
+
+# Ignore the local DB
+db.sqlite3
+
+# Ignored by the build system
+VirtualEnvironment/
