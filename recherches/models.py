@@ -324,10 +324,10 @@ class Solution(models.Model):
   SEUIL_NETTOYAGE_TRACE = -1000
   SEUIL_AUTH_VOTE_MATIERE = -100
   SEUIL_DESACTIVATION = -100
-  SEUIL_RETRIBUTION = 2
-  SEUIL_SIGNALEMENT = 3
-  SEUIL_VOTE = 3
-  TAUX_LIMITE_SIGNALEMENT = 0
+  SEUIL_RETRIBUTION = 20
+  SEUIL_SIGNALEMENT = 20
+  SEUIL_VOTE = 1000
+  TAUX_LIMITE_SIGNALEMENT = 0.3
     
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
   score = models.IntegerField(blank=True, default=0)

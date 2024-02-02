@@ -51,6 +51,7 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           StatutSerializer,
                           NiveauSerializer)
 from .filters import (LivreFilter)
+from ecolux.settings import (ADDRESS_SERVER)
 
 class ProfilView(views.APIView):
     def post(self, request, format=None):
@@ -173,6 +174,7 @@ class VuesView(views.APIView):
         idSolution = request.query_params.get('idSolution')
         user = request.user
         if(user and user.id and idSolution):
+            idSolution = int(idSolution)
             solution = None
             try:
                 solution = Solution.objects.get(id=idSolution)
@@ -230,6 +232,7 @@ class AlertView(views.APIView):
         idSolution = request.query_params.get('idSolution')
         user = request.user
         if(user and user.id and idSolution):
+            idSolution = int(idSolution)
             solution = None
             try:
                 solution = Solution.objects.get(id=idSolution)
@@ -359,9 +362,14 @@ class VoteView(views.APIView):
         retributions = solution.utilisateur.eleve.retributions.split(';')
         retributions.pop(0)
         if(request.data.get('exo') and request.data.get('chapitre') and request.data.get('livre')):
-            retributions.append(strPoints + " points sur l'exo " 
-            + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
-            + " - livre " + str(request.data.get('livre')))
+            if points == Solution.Retribution.SOLUTION_CHAMPION:
+              retributions.append(strPoints + " points, solution étoile sur l'exo " 
+              + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
+              + " - livre " + str(request.data.get('livre')))
+            else: 
+              retributions.append(strPoints + " points sur l'exo " 
+              + str(request.data.get('exo')) + " - chapitre " + str(request.data.get('chapitre'))
+              + " - livre " + str(request.data.get('livre')))
         else:
             retributions.append(strPoints + " points")
         solution.utilisateur.eleve.retributions = ';'.join(retributions)
@@ -387,7 +395,7 @@ class VoteView(views.APIView):
       newVote = request.data.get('vote')
       user = request.user
       if (newVote and newVote['carton'] and newVote['solution'] and user and user.id):
-          #try:
+        try:
           vote = None
 
           solution = Solution.objects.get(id = newVote['solution'])
@@ -433,7 +441,7 @@ class VoteView(views.APIView):
           vote = Vote.objects.create(carton = newVote['carton'], utilisateur = user, solution = solution)
           vote.save()
           return Response({"id": vote.id}, status = status.HTTP_201_CREATED)
-          #except Exception:
+        except Exception:
           return Response('Error', status = status.HTTP_400_BAD_REQUEST)
       return Response('Error', status = status.HTTP_400_BAD_REQUEST)
 
@@ -484,6 +492,7 @@ class SolutionUploadView(views.APIView):
           disable = request.data.get("disable")
           if(photo):
             try:
+              numero = int(numero)
               solution.photos.create(url=photo, numero=numero)
               return Response('Solution updated!', status=status.HTTP_201_CREATED)
             except Exception:
@@ -561,6 +570,7 @@ class DossierUploadView(views.APIView):
         numero = request.query_params.get('numero')
         if (photo):
             try:
+                numero = int(numero)
                 dossier.photos.create(url=photo, numero=numero)
                 return Response('Dossier updated!', status = status.HTTP_201_CREATED)
             except Exception:
@@ -618,6 +628,7 @@ class BookView(views.APIView):
             user = request.user
             if (user.id):
               livre.utilisateur = user
+              livre.save()
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
           except Exception:
@@ -654,6 +665,7 @@ class GetAllClassesAndMatieres(views.APIView):
         indicatif = '+' + indicatif.strip()
 
     if indicatif and (indicatif.find('+') > -1) and niveau:
+        niveau = int(niveau)
         classes=None
         matieres=None
       
@@ -692,6 +704,9 @@ class GetExoWithSolutionsFromChapter(views.APIView):
         orderingStrategy = request.query_params.get('orderingStrategy')
         
         if (not(idChapitre is None) and not(numExo is None) and not(orderingStrategy is None)):
+          idChapitre = int(idChapitre)
+          numExo = int(numExo)
+          orderingStrategy = int(orderingStrategy)
           exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
           if (exo):
             user = request.user
@@ -709,17 +724,14 @@ class GetExoWithSolutionsFromChapter(views.APIView):
             exoSerializer = ExoSerializer(exo, many=False, context={"request": request})
             
             solutions = None
-            match int(orderingStrategy):
-              case Solution.OrderingStrategy.RECENCE:
-                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-created_at").select_related("utilisateur")
-              case Solution.OrderingStrategy.NB_VOTE:
-                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-score").select_related("utilisateur")
-              case Solution.OrderingStrategy.REPUTATION:
-                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
-              case Solution.OrderingStrategy.HASARD:
-                  solutions = Solution.objects.filter(exo=exo, active=True).order_by("?").select_related("utilisateur")
-              case _:
-                  solutions = None
+            if orderingStrategy == Solution.OrderingStrategy.RECENCE:
+                solutions = Solution.objects.filter(exo=exo, active=True).order_by("-created_at").select_related("utilisateur")
+            elif orderingStrategy == Solution.OrderingStrategy.NB_VOTE:
+                solutions = Solution.objects.filter(exo=exo, active=True).order_by("-score").select_related("utilisateur")
+            elif orderingStrategy == Solution.OrderingStrategy.REPUTATION:
+                solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
+            elif orderingStrategy == Solution.OrderingStrategy.HASARD:
+                solutions = Solution.objects.filter(exo=exo, active=True).order_by("?").select_related("utilisateur")
 
 
             nbSolutions = 0
@@ -727,7 +739,7 @@ class GetExoWithSolutionsFromChapter(views.APIView):
             if (solutions):
               nbSolutions = solutions.count()
               paginator = PageNumberPagination()
-              paginator.page_size = 1
+              paginator.page_size = 7
               result_page = paginator.paginate_queryset(solutions, request)
               solutions = result_page
               solutionSerializer = SolutionSerializer2(solutions, many=True, context={"request": request}) 
@@ -1156,6 +1168,7 @@ class BrancheList(views.APIView):
         classe = request.query_params.get('classe')
         
         if (indicatif and classe):
+            classe = int(classe)
             if (indicatif.find('+') == -1):
               indicatif = '+' + indicatif.strip()   
             

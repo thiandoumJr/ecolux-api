@@ -13,3 +13,14 @@ You can stream logs from the command line by running:
 
 To view your application in the web browser run:
   $ gcloud app browse
+
+
+
+  gcloud dns managed-zones create ecoluxapp.com --description="nom de zone dns public" --dns-name=ecoluxapp.com
+
+
+  gcloud compute ssh ecolux-api-vm --troubleshoot
+
+  gcloud compute addresses create 34.77.74.195 --region=europe-west-1-b
+
+  gcloud compute addresses create www.ecoluxapp.com --global --ip-version IPV4

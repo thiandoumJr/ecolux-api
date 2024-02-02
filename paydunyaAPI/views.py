@@ -29,6 +29,7 @@ class CheckPaymentView(views.APIView):
         billToken = request.query_params.get('billToken')
         userId = request.query_params.get('userId')
         if(billToken and userId):
+            userId = int(userId)
             paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS
             invoice = paydunya.Invoice()
             successful, response = invoice.confirm(str(billToken))
@@ -39,7 +40,6 @@ class CheckPaymentView(views.APIView):
                     user = Utilisateur.objects.get(id=userId)
                     if (user.passPaid):
                         user.passRenew = timezone.now()
-                        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
                     else:
                         user.passPaid = True
                         if (not(user.passSince)):
@@ -47,7 +47,20 @@ class CheckPaymentView(views.APIView):
                             user.passRenew = user.passSince
                         else:
                             user.passRenew = timezone.now()
-                        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
+
+                    
+                    if (user.passTo):
+                      diffRenewAndTo = user.passRenew - user.passTo
+                      if (diffRenewAndTo.days > 7):
+                        # il ne s'agit d'opérations qui se succédent entre notification IPN et our own payment check above
+                        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)     
+                      else:
+                        # c'est l'ipn paydunya et notre propre check vers paydunya qui se succedent    
+                        # diffRenewAndTo.days équivaut probablement à zero
+                        pass
+                    else:
+                      user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
+
                     user.save()
                     PaydunyaPaymentModel.objects.create(
                         response_code = response['response_code'],
@@ -62,6 +75,7 @@ class CheckPaymentView(views.APIView):
                         receipt_url = response['receipt_url'],
                         utilisateur = user
                     )
+
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
                 elif (response['status'] == 'pending'):
@@ -121,7 +135,6 @@ class PayViaPaydunyaParAPIView(views.APIView):
             invoice.total_amount = data['total_amount']
             invoice.description = "Renouvellement pass annuel à "+str(invoice.total_amount)+" FCFA pour " + user.first_name + "!"
 
-
             successful, response = invoice.create()
             if successful:
               return JsonResponse(response
@@ -138,18 +151,21 @@ class PaydunyaIPNView(views.APIView):
         if data['data']['hash'] == hashlib.sha512(PAYDUNYA_ACCESS_TOKENS['PAYDUNYA-MASTER-KEY'].encode('utf-8')).hexdigest():
             #print("This request comes from PAYDUNYA!")
             #restructure the JSON data to match the model structure 
-            PaydunyaIPNModel.objects.create(
-                        response_code = data['data']['response_code'],
-                        response_text = data['data']['response_text'],
-                        token = data['data']['invoice']['token'],
-                        client_name = data['data']['customer']['name'],
-                        client_phone = data['data']['customer']['phone'],
-                        client_mail = data['data']['customer']['email'],
-                        total_amount = data['data']['invoice']['total_amount'],
-                        description = data['data']['invoice']['description'],
-                        mode = data['data']['mode'],
-                        receipt_url = data['data']['receipt_url'],
-            ) 
+            if (data['data']['status'] == 'completed'):
+              
+                PaydunyaIPNModel.objects.create(
+                            response_code = data['data']['response_code'],
+                            response_text = data['data']['response_text'],
+                            token = data['data']['invoice']['token'],
+                            client_name = data['data']['customer']['name'],
+                            client_phone = data['data']['customer']['phone'],
+                            client_mail = data['data']['customer']['email'],
+                            total_amount = data['data']['invoice']['total_amount'],
+                            description = data['data']['invoice']['description'],
+                            mode = data['data']['mode'],
+                            receipt_url = data['data']['receipt_url'],
+                )
+
             return Response('good', status=HTTP_200_OK)
         else:
             print("This request doesn't come from PAYDUNYA!")
@@ -158,6 +174,42 @@ class PaydunyaIPNView(views.APIView):
     def get(self, request, format=None):
         return Response('okay', status=HTTP_200_OK)
 
+
+"""
+{"response_code": "00", 
+"response_text": "Transaction Found", 
+"hash": "66e330fc70d3c5fe5f4d0a72cd1821f3a0b2216bfbd21babfe02a7675f2ce70a022e51a2c827c", 
+"invoice": {
+  "token": "uu0MM7rITKDxUxaOIW8Y", 
+  "pal_is_on": false, 
+  "items": {}, "taxes": {}, 
+  "total_amount": 1000, 
+  "total_amount_without_fees": "1000.00", 
+  "description": "Renouvellement pass annuel \u00e0 1000 FCFA pour Sonene!", 
+  "expire_date": "2024-02-01 23:22:07"
+  }, 
+  "custom_data": {
+    "id": 2
+  }, 
+  "actions": {
+    "cancel_url": "", 
+    "callback_url": "", 
+    "return_url": ""
+  }, 
+  "mode": "live", 
+  "status": "completed", 
+  "fail_reason": "", 
+  "customer": {
+    "name": "GoodWishes", 
+    "phone": "774967072", 
+    "email": "Thiandoummohammed@gmail.com", 
+    "payment_method": "orange_money_senegal"
+    }, 
+    "receipt_identifier": "PYDUNA-7987460102885976", 
+    "receipt_url": "https://paydunya.com/checkout/receipt/pdf/uu0MM7rITKDxUxaOIW8Y.pdf", 
+    "provider_reference": "MP240201.2253.A92988"
+    }
+"""
 
 """
 https://developers.paydunya.com/doc/FR/Python
