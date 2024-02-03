@@ -415,9 +415,14 @@ class PhotoDocument(models.Model):
   url = models.ImageField(upload_to='images/dossiers', blank=False)
 
   def __str__(self):
-      return 'Dos' + str(self.dossier.id) + '_Num' + self.numero  + '_' + self.dossier.utilisateur.email
+      return 'Dos' + str(self.dossier.id) + '_Num' + str(self.numero)  + '_' + self.dossier.utilisateur.email
   
 
+class StoresLink(models.Model):
+    playStoreLink = models.URLField(blank=True, null=True, default='')
+    appStoreLink = models.URLField(blank=True, null=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
       

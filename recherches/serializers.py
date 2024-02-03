@@ -5,7 +5,7 @@ from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Branche, Solution, Classe, Exo, Matiere, 
-                     Livre, Statut, Niveau, ProfilEleve, Reputation)
+                     Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink)
 
 
 class NiveauSerializer(serializers.ModelSerializer):
@@ -364,4 +364,10 @@ class PhotoSolutionSerializer(serializers.ModelSerializer):
   
   class Meta:
     model = PhotoSolution
+    fields = '__all__'
+
+
+class StoresLinkSerializer(serializers.ModelSerializer):
+  class Meta:
+    model = StoresLink
     fields = '__all__'

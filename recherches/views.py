@@ -35,7 +35,7 @@ from django.conf import settings
 from django.core.mail import send_mail
 from .custom_methods import getListWithoutDuplicatedObject
 from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo, Livre, 
-                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays)
+                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
@@ -49,9 +49,20 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           PhotoSolutionSerializer,
                           UserSerializer,
                           StatutSerializer,
-                          NiveauSerializer)
+                          NiveauSerializer, StoresLinkSerializer)
 from .filters import (LivreFilter)
-from ecolux.settings import (ADDRESS_SERVER)
+
+@permission_classes((AllowAny, ))
+class StoresLinkView(views.APIView):
+    def get(self, request, format=None):
+        try:
+            storeInfo = StoresLink.objects.all()
+            storeInfo = storeInfo[0]
+            storeInfo = StoresLinkSerializer(storeInfo, many=False).data
+            return Response(storeInfo, status=HTTP_200_OK)
+        except Exception:
+            return Response('error', status=HTTP_400_BAD_REQUEST)
+    
 
 class ProfilView(views.APIView):
     def post(self, request, format=None):
