@@ -178,6 +178,30 @@ class ProfilView(views.APIView):
               userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
               return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
       return Response('error', status = status.HTTP_400_BAD_REQUEST)
+    
+
+
+class UserView(views.APIView):
+    def delete(self, request, pk, format=None):
+        user = request.user
+        if user and user.id:
+            try:
+              solutions = Solution.objects.filter(utilisateur=user.id)
+              for sol in solutions:
+                sol.delete()
+
+              dossiers = Dossier.objects.filter(utilisateur=user.id)
+              for dos in dossiers:
+                dos.delete()
+
+              user.is_active = False
+              user.save()
+                 
+              return Response('Compte désactivé et solutions supprimées!', status=status.HTTP_200_OK)
+            except Exception:
+              return Response('Erreur de désactivation compte ou suppression des solutions', status=status.HTTP_400_BAD_REQUEST)
+        return Response('Erreur de désactivation compte ou suppression des solutions', status=status.HTTP_400_BAD_REQUEST)     
+          
 
 
 class VuesView(views.APIView):
@@ -391,7 +415,7 @@ class VoteView(views.APIView):
 
         #Nettoyage eventuel
         if solution.utilisateur.eleve.reputation < Solution.SEUIL_NETTOYAGE_TRACE:
-          hisOtherSolutions = Solution.objects.filter(utilisateur = solution.utilisateur, active = True).all()
+          hisOtherSolutions = Solution.objects.filter(utilisateur = solution.utilisateur, active = True)
           for sol in hisOtherSolutions.all():
             sol.active = False
             sol.save()
@@ -486,7 +510,7 @@ class SolutionUploadView(views.APIView):
           solution.save()
           return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
         except Exception: 
-          if(solution):
+          if (solution):
              solution.delete()
       return Response("erreur", status=status.HTTP_400_BAD_REQUEST)
 
@@ -501,7 +525,7 @@ class SolutionUploadView(views.APIView):
           photo = request.data.get("photo")
           numero = request.query_params.get("numero")
           disable = request.data.get("disable")
-          if(photo):
+          if (photo):
             try:
               numero = int(numero)
               solution.photos.create(url=photo, numero=numero)
