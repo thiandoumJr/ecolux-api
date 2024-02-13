@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/4.1/ref/settings/
 """
 
 from pathlib import Path
+from decouple import config
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,11 +21,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-w)_+#wv4v7^0p+xe3vczd!7=*c-wtw+$a4kp-k7@-n4u^^4(n3'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = config('SECRET_KEY')
+
+DEBUG = config('DEBUG', default=False, cast=bool)
 
 
 # Application definition
@@ -94,6 +94,18 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+
+#DATABASES = {
+#    'default': {
+#        'ENGINE': config('DB_ENGINE'),
+#        'NAME': config('DB_NAME'),
+#        'USER': config('DB_USER'),
+#        'PASSWORD': config('DB_PASSWORD'),
+#        'HOST': config('DB_HOST'),
+#        'PORT': config('DB_PORT'),
+#    }
+#}
 
 
 # Password validation
@@ -167,7 +179,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = "192.168.1.14"
+ADDRESS_SERVER = config('ADDRESS_SERVER')
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -191,9 +203,9 @@ INTERNAL_IPS = [
 
 
 PAYDUNYA_ACCESS_TOKENS = {
-  'PAYDUNYA-MASTER-KEY': "PzBPS8iT-8Lst-EKru-ERUT-Qn4ouCxJqisQ",
-  'PAYDUNYA-PRIVATE-KEY': "test_private_ofIMIq6aJq4zQThCIzYYI87cOqv",
-  'PAYDUNYA-TOKEN': "lH3SWnaBXYpckDptmQOr"
+  'PAYDUNYA-MASTER-KEY': config('PAYDUNYA_MASTER_KEY'),
+  'PAYDUNYA-PRIVATE-KEY': config('PAYDUNYA_PRIVATE_KEY'),
+  'PAYDUNYA-TOKEN': config('PAYDUNYA_TOKEN')
 }
 
 # Configuration des informations de votre service/entreprise
@@ -209,7 +221,7 @@ PAYDUNYA_STORE_INFOS = {
 
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_HOST_USER = 'ecoluxapp@gmail.com'
-EMAIL_HOST_PASSWORD ='onjx fbtg hsqt hajp'
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_TIMEOUT = 300 # in seconds

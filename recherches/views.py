@@ -184,7 +184,7 @@ class ProfilView(views.APIView):
 class UserView(views.APIView):
     def delete(self, request, pk, format=None):
         user = request.user
-        if user and user.id:
+        if user and user.id and pk and (user.id == int(pk)):
             try:
               solutions = Solution.objects.filter(utilisateur=user.id)
               for sol in solutions:
@@ -506,7 +506,7 @@ class SolutionUploadView(views.APIView):
         solution = None
         try:
           exo = Exo.objects.get(id = exoId)
-          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=user)
+          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=user, indicatif=user.indicatif)
           solution.save()
           return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
         except Exception: 
@@ -661,7 +661,7 @@ class BookView(views.APIView):
                 chapitre.exos.create(numero=numExo)
             
             user = request.user
-            if (user.id):
+            if (user and user.id):
               livre.utilisateur = user
               livre.save()
 
@@ -737,19 +737,19 @@ class GetExoWithSolutionsFromChapter(views.APIView):
         idChapitre = request.query_params.get('chapitre')
         numExo = request.query_params.get('exo')
         orderingStrategy = request.query_params.get('orderingStrategy')
+        user = request.user
         
-        if (not(idChapitre is None) and not(numExo is None) and not(orderingStrategy is None)):
+        if (not(idChapitre is None) and not(numExo is None) and not(orderingStrategy is None) and user and user.id):
           idChapitre = int(idChapitre)
           numExo = int(numExo)
           orderingStrategy = int(orderingStrategy)
           exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
           if (exo):
-            user = request.user
             userSerializer = UtilisateurSerializer(user, context={"request": request})
 
             currentUserSolution = None
             if (user.id):
-              currentUserSolution = Solution.objects.filter(exo=exo, utilisateur=user).select_related("utilisateur")
+              currentUserSolution = Solution.objects.filter(exo=exo, utilisateur=user, indicatif__exact=user.indicatif).select_related("utilisateur")
               if(currentUserSolution):
                 currentUserSolution = currentUserSolution[0]
                 CUSSerializer = SolutionSerializer2(currentUserSolution, many=False, context={"request": request})
@@ -760,13 +760,13 @@ class GetExoWithSolutionsFromChapter(views.APIView):
             
             solutions = None
             if orderingStrategy == Solution.OrderingStrategy.RECENCE:
-                solutions = Solution.objects.filter(exo=exo, active=True).order_by("-created_at").select_related("utilisateur")
+                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("-created_at").select_related("utilisateur")
             elif orderingStrategy == Solution.OrderingStrategy.NB_VOTE:
-                solutions = Solution.objects.filter(exo=exo, active=True).order_by("-score").select_related("utilisateur")
+                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("-score").select_related("utilisateur")
             elif orderingStrategy == Solution.OrderingStrategy.REPUTATION:
-                solutions = Solution.objects.filter(exo=exo, active=True).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
+                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
             elif orderingStrategy == Solution.OrderingStrategy.HASARD:
-                solutions = Solution.objects.filter(exo=exo, active=True).order_by("?").select_related("utilisateur")
+                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("?").select_related("utilisateur")
 
 
             nbSolutions = 0

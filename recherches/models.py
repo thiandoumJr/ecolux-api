@@ -183,7 +183,7 @@ class Utilisateur(AbstractUser):
   tel = models.CharField(max_length=20, blank=False, null=False)
   password = models.CharField(max_length=250, blank=False)
   coordonnees_gps = models.JSONField(max_length=100, blank=True, null=True)
-  indicatif = models.CharField(max_length=5, blank=False)
+  indicatif = models.CharField(max_length=5, blank=False, null=False)
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -330,6 +330,7 @@ class Solution(models.Model):
   TAUX_LIMITE_SIGNALEMENT = 0.3
     
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
+  indicatif = models.CharField(max_length=5, blank=False, null=False)
   score = models.IntegerField(blank=True, default=0)
   nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
@@ -337,7 +338,7 @@ class Solution(models.Model):
   nb_vues = models.IntegerField(blank=True, default=0)
   signalements = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
   nb_signalements = models.IntegerField(blank=True, default=0)
-  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=False, null=True)
   alerted_at = models.DateTimeField(blank=True, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
