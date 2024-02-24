@@ -582,8 +582,9 @@ class DossierUploadView(views.APIView):
                         authorization = None
                         for authorization in priorAuthorizations:
                             textToSet = textToSet + authorization.nom + ', '
-                        textToSet = textToSet.removesuffix(', ')
-                statut = Statut.objects.get(id=user.statut.id)        
+                        if (textToSet):
+                            textToSet = textToSet[0:len(textToSet) - len(', ')]
+                statut = Statut.objects.get(id=user.statut.id)
                 dossier = Dossier.objects.create(camera=camera, utilisateur=user, statut=statut, prior_authorizations=textToSet)
                 dossier.save()
                 return Response({'id': dossier.id}, status= status.HTTP_201_CREATED)

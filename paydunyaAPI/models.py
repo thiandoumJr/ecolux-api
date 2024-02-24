@@ -1,6 +1,6 @@
 from django.db import models
 from django.utils import timezone
-from recherches.models import Utilisateur
+from recherches.models import Utilisateur, Niveau
 
 # Create your models here.
 
@@ -17,6 +17,7 @@ class Pass(models.Model):
     strategy = models.IntegerField(blank=False, default=Strategy.PASS_SUPPORTER, choices=Strategy.choices)
     pay_and_pass_delay = models.IntegerField(blank=False, null=False, default=PAY_AND_PASS_DELAY)
     reputation_par_mois_pass = models.IntegerField(blank=False, null=False, default=REPUTATION_PAR_MOIS_PASS)
+    niveau_pay_and_pass = models.ManyToManyField(Niveau, blank=True)
 
 class PaydunyaPaymentModel(models.Model):
     response_code = models.CharField(max_length=2, blank=False)
