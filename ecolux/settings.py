@@ -141,6 +141,13 @@ USE_I18N = True
 
 USE_TZ = True
 
+# WARNING DO NOT TOUCH! CRITICAL DATA!
+APP_VERSION_IN_STORE = {
+    'APPLE_STORE': '15-03-2024', 
+    'GOOGLE_PLAY_STORE': '15-03-2024',
+    'FORCE_UPDATE': True
+}   
+
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.1/howto/static-files/

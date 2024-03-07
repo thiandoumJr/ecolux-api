@@ -32,8 +32,9 @@ from io import BytesIO
 from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from django.conf import settings
+from ecolux.settings import APP_VERSION_IN_STORE
 from django.core.mail import send_mail
-from .custom_methods import getListWithoutDuplicatedObject
+from .custom_methods import (getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200)
 from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo, Livre, 
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
@@ -51,6 +52,8 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           StatutSerializer,
                           NiveauSerializer, StoresLinkSerializer)
 from .filters import (LivreFilter)
+from datetime import timedelta
+from paydunyaAPI.models import (Pass)
 
 @permission_classes((AllowAny, ))
 class StoresLinkView(views.APIView):
@@ -357,6 +360,25 @@ class VoteView(views.APIView):
   
     def post(self, request, format = None):
 
+      def give_bonus_pass_supporter(user, message):
+        if (user.passPaid):
+          user.passRenew = timezone.now()
+        else:
+          user.passPaid = True
+          if (not(user.passSince)):
+            user.passSince = timezone.now()
+            user.passRenew = user.passSince
+          else:
+            user.passRenew = timezone.now()
+        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
+        user.save()
+
+        retributions = user.eleve.retributions.split(';')
+        retributions.pop(0)
+        retributions.append(message + user.passTo.strftime("%Y-%m-%d"))
+        user.eleve.retributions = ';'.join(retributions)
+        user.eleve.save()
+
       def update_authorizations(reputation):
          for auth in reputation.eleve.authorizations.all():
             found = False
@@ -409,6 +431,11 @@ class VoteView(views.APIView):
             retributions.append(strPoints + " points")
         solution.utilisateur.eleve.retributions = ';'.join(retributions)
         solution.utilisateur.eleve.save()
+
+        #récompenses au posteur marquant beaucoup de points (200 de plus ou retribution de champion)
+        if (points > 0) and ((points == Solution.Retribution.SOLUTION_CHAMPION) or (est_multiple_de_200(solution.utilisateur.eleve.reputation))):
+          give_bonus_pass_supporter(user=solution.utilisateur, message="Pass Supporter " + solution.utilisateur.first_name + "! De par vos solutions de champion trés utiles, Ecolux vous récompense en rallongeant votre pass supporter jusqu'au ")
+           
 
         #MAJ reputation matiere
         update_reputation_matiere(solution=solution, points=points)
@@ -475,6 +502,16 @@ class VoteView(views.APIView):
              
           vote = Vote.objects.create(carton = newVote['carton'], utilisateur = user, solution = solution)
           vote.save()
+
+          # SAVE VOTES UTILES (PREMIERS VOTES)
+          if ((solution.score >= -Solution.SEUIL_RETRIBUTION) and (solution.score <= Solution.SEUIL_RETRIBUTION)):
+            user.eleve.nb_premiers_votes = user.eleve.nb_premiers_votes + 1
+            user.eleve.save()
+
+            # Bonus every 100 premiers votes
+            if(est_multiple_de_100(user.eleve.nb_premiers_votes)):
+              give_bonus_pass_supporter(user=user, message="Pass Supporter " + user.first_name + "! De par vos votes trés utiles de solutions sous-votées, Ecolux vous récompense en rallongeant votre pass supporter jusqu'au ")         
+
           return Response({"id": vote.id}, status = status.HTTP_201_CREATED)
         except Exception:
           return Response('Error', status = status.HTTP_400_BAD_REQUEST)
@@ -781,11 +818,11 @@ class GetExoWithSolutionsFromChapter(views.APIView):
               solutionSerializer = SolutionSerializer2(solutions, many=True, context={"request": request}) 
               solutions = solutionSerializer.data
               
-              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data}
+              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}
 
               return paginator.get_paginated_response(data)
             else:
-              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data}}
+              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}}
               return Response(data, status = HTTP_200_OK)       
             
         return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
@@ -903,7 +940,7 @@ class GetAllBooksWithRelatives(views.APIView):
           livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
     
     paginator = PageNumberPagination()
-    paginator.page_size = 20
+    paginator.page_size = 40
     result_page = paginator.paginate_queryset(livres, request)
     livres = result_page
     branches=[] 

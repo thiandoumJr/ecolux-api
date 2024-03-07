@@ -10,14 +10,21 @@ class Pass(models.Model):
     AMOUNT_FCFA = 1000
     AMOUNT_DOLLAR = 4
     PAY_AND_PASS_DELAY = 30
-    REPUTATION_PAR_MOIS_PASS = 100
+    MIN_REPUTATION_PAR_MOIS_PASS = 20 #Nombre de poins minimale par mois offrant exemption 
+    MIN_VOTE_PAR_SEMAINE_PASS = 2 #Nombre de votes minimale par semaine offrant exemption 
+    MIN_POST_PAR_SEMAINE_PASS = 1 #Nombre de postes minimale par semaine offrant exemption 
+    MAX_VUE_PAR_SEMAINE_PASS = 7 #Nombre de vues maximale par semaine offrant exemption 
     class Strategy(models.IntegerChoices):
         PASS_SUPPORTER = 1
         PAY_AND_PASS = 2
     strategy = models.IntegerField(blank=False, default=Strategy.PASS_SUPPORTER, choices=Strategy.choices)
     pay_and_pass_delay = models.IntegerField(blank=False, null=False, default=PAY_AND_PASS_DELAY)
-    reputation_par_mois_pass = models.IntegerField(blank=False, null=False, default=REPUTATION_PAR_MOIS_PASS)
     niveau_pay_and_pass = models.ManyToManyField(Niveau, blank=True)
+    reputation_par_mois_pass = models.IntegerField(blank=False, null=False, default=MIN_REPUTATION_PAR_MOIS_PASS)
+    min_vote_par_semaine_pass = models.IntegerField(blank=False, null=False, default=MIN_VOTE_PAR_SEMAINE_PASS)
+    min_post_par_semaine_pass = models.IntegerField(blank=False, null=False, default=MIN_POST_PAR_SEMAINE_PASS)
+    max_vue_par_semaine_pass = models.IntegerField(blank=False, null=False, default=MAX_VUE_PAR_SEMAINE_PASS)
+    
 
 class PaydunyaPaymentModel(models.Model):
     response_code = models.CharField(max_length=2, blank=False)

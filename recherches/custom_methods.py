@@ -9,3 +9,9 @@ def getListWithoutDuplicatedObject(liste):
         if(not(found)):
             newListe.append(obj)
     return newListe
+
+def est_multiple_de_100(nombre):
+    return (nombre % 100) == 0
+
+def est_multiple_de_200(nombre):
+    return (nombre % 200) == 0

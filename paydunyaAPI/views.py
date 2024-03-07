@@ -19,7 +19,7 @@ from paydunyaAPI.models import (PaydunyaPaymentModel, Pass, PaydunyaIPNModel)
 from recherches.models import Utilisateur
 from paydunyaAPI.serializers import PaydunyaPaymentSerializer, PassSerializer
 from recherches.serializers import UtilisateurSerializer
-from ecolux.settings import PAYDUNYA_ACCESS_TOKENS, PAYDUNYA_STORE_INFOS, ALLOWED_HOSTS
+from ecolux.settings import PAYDUNYA_ACCESS_TOKENS, PAYDUNYA_STORE_INFOS, ALLOWED_HOSTS, APP_VERSION_IN_STORE
 import paydunya
 import socket   
 
@@ -47,21 +47,9 @@ class CheckPaymentView(views.APIView):
                             user.passRenew = user.passSince
                         else:
                             user.passRenew = timezone.now()
-
-                    
-                    if (user.passTo):
-                      diffRenewAndTo = user.passRenew - user.passTo
-                      if (diffRenewAndTo.days > 7):
-                        # il ne s'agit d'opérations qui se succédent entre notification IPN et our own payment check above
-                        user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)     
-                      else:
-                        # c'est l'ipn paydunya et notre propre check vers paydunya qui se succedent    
-                        # diffRenewAndTo.days équivaut probablement à zero
-                        pass
-                    else:
-                      user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
-
+                    user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
                     user.save()
+                    
                     PaydunyaPaymentModel.objects.create(
                         response_code = response['response_code'],
                         response_text = response['response_text'],
@@ -99,7 +87,7 @@ class PassView(views.APIView):
                         , 'amount_fcfa': Pass.AMOUNT_FCFA, 'amount_dollar': Pass.AMOUNT_DOLLAR
                         , 'STRATEGY_PASS_SUPPORTER': Pass.Strategy.PASS_SUPPORTER
                         , 'STRATEGY_PAY_AND_PASS': Pass.Strategy.PAY_AND_PASS
-                        , 'user': user}
+                        , 'user': user, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}
                 return Response(data, status=HTTP_200_OK)
             except Exception:
                 return Response('error', status=HTTP_400_BAD_REQUEST)

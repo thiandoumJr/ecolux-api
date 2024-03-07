@@ -208,6 +208,7 @@ class ProfilEleve(models.Model):
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   reputation = models.IntegerField(blank=True, default=0)
+  nb_premiers_votes = models.IntegerField(blank=True, default=0)
   utilisateur = models.OneToOneField(Utilisateur, related_name='eleve', on_delete=models.CASCADE, blank=False, null=False)
   authorizations = models.ManyToManyField(Matiere, blank=True)  
   retributions = models.TextField(blank=True, default=";;;;;;;;;")
@@ -332,7 +333,6 @@ class Solution(models.Model):
   exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
   indicatif = models.CharField(max_length=5, blank=False, null=False)
   score = models.IntegerField(blank=True, default=0)
-  nb_votants = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
   vues = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
   nb_vues = models.IntegerField(blank=True, default=0)
@@ -347,8 +347,6 @@ class Solution(models.Model):
   champion = models.BooleanField(blank=True, default=False)
   carton = models.IntegerField(blank=False, choices=Carton.choices, default=Carton.BLANCHE)
 
-  class Meta:
-    ordering = ['nb_votants']
 
   def __str__(self):
       if self.utilisateur.username:
