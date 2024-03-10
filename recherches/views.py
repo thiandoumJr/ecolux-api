@@ -96,6 +96,10 @@ class ProfilView(views.APIView):
                         token = Token.objects.create(user = user)
                         userSerializer = UtilisateurSerializer(token.user, context={"request": request})
                         return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
+                elif (request.data.get('expoToken')):
+                    user.expoNotifToken = request.data.get('expoToken')
+                    user.save()
+                    return Response('Expo Notif Token Saved!', status= status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('email') == user.email)):
                     user = authenticate(email=request.data.get('email'), password=request.data.get('lastPwd'))
                     if not user:

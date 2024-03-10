@@ -191,6 +191,7 @@ class Utilisateur(AbstractUser):
   passRenew = models.DateTimeField(blank=True, null=True)
   passTo = models.DateTimeField(blank=True, null=True)
   passSince = models.DateTimeField(blank=True, null=True)
+  expoNotifToken = models.CharField(max_length=250, blank=True, null=True)
   
   class Meta:
       verbose_name = _("Utilisateur")
