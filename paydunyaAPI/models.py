@@ -1,6 +1,6 @@
 from django.db import models
 from django.utils import timezone
-from recherches.models import Utilisateur, Niveau
+from recherches.models import Utilisateur, Niveau, Pays
 
 # Create your models here.
 
@@ -20,6 +20,7 @@ class Pass(models.Model):
     strategy = models.IntegerField(blank=False, default=Strategy.PASS_SUPPORTER, choices=Strategy.choices)
     pay_and_pass_delay = models.IntegerField(blank=False, null=False, default=PAY_AND_PASS_DELAY)
     niveau_pay_and_pass = models.ManyToManyField(Niveau, blank=True)
+    pays_pay_and_pass = models.ManyToManyField(Pays, blank=True)
     reputation_par_mois_pass = models.IntegerField(blank=False, null=False, default=MIN_REPUTATION_PAR_MOIS_PASS)
     min_vote_par_semaine_pass = models.IntegerField(blank=False, null=False, default=MIN_VOTE_PAR_SEMAINE_PASS)
     min_post_par_semaine_pass = models.IntegerField(blank=False, null=False, default=MIN_POST_PAR_SEMAINE_PASS)

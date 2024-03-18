@@ -79,7 +79,7 @@ class PassView(views.APIView):
         user = request.user
         if(user and user.id):
             try:
-                passInfo = Pass.objects.all()
+                passInfo = Pass.objects.all().prefetch_related('pays_pay_and_pass')
                 passInfo = passInfo[0]
                 passInfo = PassSerializer(passInfo, many=False).data
                 user = UtilisateurSerializer(user, many=False, context={"request": request}).data

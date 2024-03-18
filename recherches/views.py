@@ -55,6 +55,61 @@ from .filters import (LivreFilter)
 from datetime import timedelta
 from paydunyaAPI.models import (Pass)
 
+
+class RaccourciSolutionView(views.APIView):
+    def get(self, request, format=None):
+            user = request.user
+            idSolution = request.query_params.get('idSolution')
+            idChapitre = request.query_params.get('idChapitre')
+            idExo = request.query_params.get('idExo')
+            idLivre = request.query_params.get('idLivre')
+            if (idSolution and idChapitre and idExo and idLivre and user and user.id):
+              try:
+                  idLivre = int(idLivre)
+                  idChapitre = int(idChapitre)
+                  idExo = int(idExo)
+                  idSolution = int(idSolution)
+                  
+                  livres = Livre.objects.filter(id = idLivre).prefetch_related('branches', 'matieres', 'classes', 'niveaux', 'chapitres')
+                  if (len(livres) != 1):
+                     return Response('Not found ressources', status=status.HTTP_404_NOT_FOUND)
+                  
+                  chapitres = Chapitre.objects.filter(id = idChapitre)
+                  if (not(chapitres) or (len(chapitres) != 1) or (chapitres[0].livre != livres[0].id)):
+                     return Response('Not found ressources', status=status.HTTP_404_NOT_FOUND)
+                  
+                  exos = Exo.objects.filter(id = idExo)
+                  if (not(exos) or (len(exos) != 1) or (exos[0].chapitre != chapitres[0].id)):
+                     return Response('Not found ressources', status=status.HTTP_404_NOT_FOUND)
+                  
+                  solutions = Solution.objects.filter(id = idSolution)
+                  if (not(solutions) or (len(solutions) != 1) or (solutions[0].exo != exos[0].id)):
+                     return Response('Not found ressources', status=status.HTTP_404_NOT_FOUND)
+                  
+                  photos = PhotoSolution.objects.filter(solution = solutions[0])
+                  
+                  psSerializer = PhotoSolutionSerializer(photos, many = True, context={"request": request})
+                  livreSerializer = LivreSerializer(livres[0], many=False, context={"request": request})
+                  chapitreSerializer = ChapitreSerializer(chapitres[0], many=False)
+                  exoSerializer = ExoSerializer(exos[0], many=False)
+                  solutionSerializer = SolutionSerializer(solutions[0], many=False)
+
+                  hasPostedSolution = False
+                  currentUserSolution = Solution.objects.filter(exo = exos[0], utilisateur = user, indicatif__exact = user.indicatif)
+                  if (currentUserSolution and (len(currentUserSolution) > 0)):
+                     hasPostedSolution = True
+                  
+                  vote = Vote.objects.filter(utilisateur = user, solution = solutions[0]).last()
+                  voteSerializer = VoteSerializer2(vote, many=False)
+
+                  return Response({'livre': livreSerializer.data, 'chapitre': chapitreSerializer.data, 'exo': exoSerializer.data,
+                                   'solution': solutionSerializer.data, 'photos': psSerializer.data, 
+                                   'hasPostedSolution': hasPostedSolution, 'vote': voteSerializer.data}, status=status.HTTP_200_OK)
+              except Exception:
+                  return Response('error', status=status.HTTP_400_BAD_REQUEST)
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)         
+                
+
 @permission_classes((AllowAny, ))
 class StoresLinkView(views.APIView):
     def get(self, request, format=None):
@@ -534,7 +589,7 @@ class PhotoSolutionView(views.APIView):
           psSerializer = PhotoSolutionSerializer(photos, many=True, context={"request": request})
           return Response(psSerializer.data, status=status.HTTP_200_OK)
         except Exception: 
-          pass
+          pass 
       return Response("Not photos found", status=status.HTTP_404_NOT_FOUND) 
     
 
@@ -944,7 +999,7 @@ class GetAllBooksWithRelatives(views.APIView):
           livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
     
     paginator = PageNumberPagination()
-    paginator.page_size = 40
+    paginator.page_size = 20
     result_page = paginator.paginate_queryset(livres, request)
     livres = result_page
     branches=[] 

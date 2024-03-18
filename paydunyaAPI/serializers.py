@@ -1,7 +1,9 @@
 from rest_framework import serializers
 from paydunyaAPI.models import PaydunyaPaymentModel, Pass, PaydunyaIPNModel
+from recherches.serializers import PaysSerializer
 
 class PassSerializer(serializers.ModelSerializer):
+    pays_pay_and_pass = PaysSerializer(label='pays_pay_and_pass', many=True, read_only=True, required=False)
     class Meta:
         model = Pass
         fields = "__all__"
