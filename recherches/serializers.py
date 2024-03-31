@@ -5,7 +5,7 @@ from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Branche, Solution, Classe, Exo, Matiere, 
-                     Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays)
+                     Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution)
 
 
 class PaysSerializer(serializers.ModelSerializer):
@@ -206,6 +206,7 @@ class SolutionSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Solution
 
+
         
 class DossierSerializer(serializers.ModelSerializer):  
   class Meta:
@@ -214,11 +215,10 @@ class DossierSerializer(serializers.ModelSerializer):
 
 
 class ChapitreSerializer(serializers.ModelSerializer):
-  exos = ExoSerializer(read_only=True, many=True, required=False)
 
   class Meta:
+    fields = ['id', 'numero', 'nbre_exos']
     model = Chapitre
-    fields = '__all__'
 
 
 
@@ -274,6 +274,29 @@ class LivreSerializer2(serializers.ModelSerializer):
       model = Livre
       fields = '__all__'
 
+
+class ChapitreSerializer2(serializers.ModelSerializer):
+  livre = LivreSerializer(label='livre', read_only=True, many=False)
+  class Meta:
+    model = Chapitre
+    fields = ['id', 'numero', 'livre']
+
+
+class ExoSerializer2(serializers.ModelSerializer):
+  chapitre = ChapitreSerializer2(label='chapitre', read_only=True, many=False)
+  class Meta:
+    model = Exo
+    fields = ['id', 'numero', 'chapitre']
+
+
+class SolutionSerializer3(serializers.ModelSerializer):
+  photos = PhotoSolutionSerializer(read_only=True, many=True)
+  utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
+  exo = ExoSerializer2(label='exo', read_only=False, many=False)
+  
+  class Meta:
+    fields = ['id', 'photos', 'utilisateur', 'exo', 'created_at']
+    model = Solution
 
 class LoginSerializer(serializers.Serializer):
     """
@@ -371,6 +394,12 @@ class PhotoSolutionSerializer(serializers.ModelSerializer):
     model = PhotoSolution
     fields = '__all__'
 
+
+class VARSolutionSerializer(serializers.ModelSerializer):
+  
+  class Meta:
+    model = VARSolution
+    fields = '__all__'
 
 class StoresLinkSerializer(serializers.ModelSerializer):
   class Meta:

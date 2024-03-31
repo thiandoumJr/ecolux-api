@@ -35,7 +35,7 @@ from django.conf import settings
 from ecolux.settings import APP_VERSION_IN_STORE
 from django.core.mail import send_mail
 from .custom_methods import (getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200)
-from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo, Livre, 
+from .models import (Chapitre, PhotoSolution, PhotoDocument, Branche, Classe, Categorie, Utilisateur, Exo, Livre, VARSolution,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink)
 from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer2, ExoSerializer,
                           LivreSerializer, LivreSerializer2,
@@ -43,17 +43,49 @@ from .serializers import (ChapitreSerializer, ClasseSerializer, ClasseSerializer
                           BrancheSerializer, BrancheSerializer2,
                           UtilisateurSerializer,
                           SolutionSerializer,
-                          SolutionSerializer2,
+                          SolutionSerializer2, SolutionSerializer3,
                           DossierSerializer,
                           CategorieSerializer,
                           VoteSerializer, VoteSerializer2,
                           PhotoSolutionSerializer,
                           UserSerializer,
-                          StatutSerializer,
+                          StatutSerializer, VARSolutionSerializer,
                           NiveauSerializer, StoresLinkSerializer)
 from .filters import (LivreFilter)
 from datetime import timedelta
 from paydunyaAPI.models import (Pass)
+
+
+
+class GetAllVARSolutionsView(views.APIView):
+    def get(self, request, format=None):
+            user = request.user
+            if (user and user.id):
+              try:
+                  paginator = None
+                  varSolutions = VARSolution.objects.all().order_by('created_at')
+                  if varSolutions:
+                     paginator = PageNumberPagination()
+                     paginator.page_size = 7
+                     result_page = paginator.paginate_queryset(varSolutions, request)
+                     varSolutions = result_page
+                     
+                     idVars = []
+                     for var in varSolutions:
+                        idVars.append(var.solution.id)
+                     solutions = Solution.objects.filter(id__in = idVars).prefetch_related('exo', 'exo__chapitre', 'exo__chapitre__livre'
+                        , 'exo__chapitre__livre__branches', 'exo__chapitre__livre__matieres', 'exo__chapitre__livre__classes',
+                        'exo__chapitre__livre__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__branche'
+                        , 'utilisateur__eleve__classe', 'utilisateur__eleve__niveau')
+                     print(solutions)
+                     solutionsSerializer = SolutionSerializer3(solutions, many=True, context={"request": request})
+
+                     return paginator.get_paginated_response({'solutions': solutionsSerializer.data})
+                  else:
+                     return Response('Not VAR solution found', status=status.HTTP_200_OK)
+              except Exception:
+                  return Response('error', status=status.HTTP_400_BAD_REQUEST)
+            return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
 
 class RaccourciSolutionView(views.APIView):
@@ -92,7 +124,7 @@ class RaccourciSolutionView(views.APIView):
                   livreSerializer = LivreSerializer(livres[0], many=False, context={"request": request})
                   chapitreSerializer = ChapitreSerializer(chapitres[0], many=False)
                   exoSerializer = ExoSerializer(exos[0], many=False)
-                  solutionSerializer = SolutionSerializer(solutions[0], many=False)
+                  solutionSerializer = SolutionSerializer2(solutions[0], many=False)
 
                   hasPostedSolution = False
                   currentUserSolution = Solution.objects.filter(exo = exos[0], utilisateur = user, indicatif__exact = user.indicatif)

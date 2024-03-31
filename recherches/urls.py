@@ -5,11 +5,12 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingEmail, GetAllBooksWithRelatives, 
                               GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
-                              DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView)
+                              DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
+                              GetAllVARSolutionsView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
-
+    path("solutions/VAR/", GetAllVARSolutionsView.as_view(), name="var_solution"),
     path("raccourciSolution/", RaccourciSolutionView.as_view(), name="raccourci_solution"),
     path("livres/", GetAllBooksWithRelatives.as_view(), name="livre_list"),
     path("livres/add/", BookView.as_view(), name="livre_add"),

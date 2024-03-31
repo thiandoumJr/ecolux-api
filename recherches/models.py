@@ -348,6 +348,9 @@ class Solution(models.Model):
   champion = models.BooleanField(blank=True, default=False)
   carton = models.IntegerField(blank=False, choices=Carton.choices, default=Carton.BLANCHE)
 
+  class Meta:
+      verbose_name = _("Solution")
+      verbose_name_plural = _("Solutions")
 
   def __str__(self):
       if self.utilisateur.username:
@@ -364,6 +367,14 @@ class PhotoSolution(models.Model):
       return 'Sol' + str(self.solution.id) + '_Photo' + str(self.numero) + '_Id' + str(self.id)
   
 
+
+class VARSolution(models.Model):
+  solution = models.OneToOneField(Solution, related_name='VAR', on_delete=models.CASCADE, blank=False, null=False)
+  created_at = models.DateTimeField(auto_now_add=True)
+
+  def __str__(self):
+      return 'Sol' + str(self.solution.id) + '_Livre' + str(self.solution.exo.chapitre.livre.nom) + '_Utilisateur' + str(self.solution.utilisateur.first_name) + '_Pays' + str(self.solution.utilisateur.indicatif) + '_Niveau' + str(self.solution.utilisateur.eleve.niveau.nom) 
+  
 
 
 class Vote (models.Model):
