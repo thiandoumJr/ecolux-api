@@ -77,7 +77,7 @@ class GetAllVARSolutionsView(views.APIView):
                         , 'exo__chapitre__livre__branches', 'exo__chapitre__livre__matieres', 'exo__chapitre__livre__classes',
                         'exo__chapitre__livre__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__branche'
                         , 'utilisateur__eleve__classe', 'utilisateur__eleve__niveau')
-                     print(solutions)
+                     #print(solutions)
                      solutionsSerializer = SolutionSerializer3(solutions, many=True, context={"request": request})
 
                      return paginator.get_paginated_response({'solutions': solutionsSerializer.data})
@@ -186,7 +186,8 @@ class ProfilView(views.APIView):
                 elif (request.data.get('expoToken')):
                     user.expoNotifToken = request.data.get('expoToken')
                     user.save()
-                    return Response('Expo Notif Token Saved!', status= status.HTTP_200_OK)
+                    userSerializer = UtilisateurSerializer(user, context={"request": request})
+                    return Response({'user': userSerializer.data}, status= status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('lastPwd') and request.data.get('newPwd') and (request.data.get('email') == user.email)):
                     user = authenticate(email=request.data.get('email'), password=request.data.get('lastPwd'))
                     if not user:

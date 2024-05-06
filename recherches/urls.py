@@ -10,6 +10,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
+    path("products/", GetAllVARSolutionsView.as_view(), name="var_solution"),
     path("solutions/VAR/", GetAllVARSolutionsView.as_view(), name="var_solution"),
     path("raccourciSolution/", RaccourciSolutionView.as_view(), name="raccourci_solution"),
     path("livres/", GetAllBooksWithRelatives.as_view(), name="livre_list"),

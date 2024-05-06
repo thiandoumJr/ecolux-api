@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     "debug_toolbar",
     'django_cleanup.apps.CleanupConfig',
+    'django_extensions',
 ]
 
 MIDDLEWARE = [
@@ -143,9 +144,10 @@ USE_TZ = True
 
 # WARNING DO NOT TOUCH! CRITICAL DATA!
 APP_VERSION_IN_STORE = {
-    'APPLE_STORE': '24-03-2024', 
-    'GOOGLE_PLAY_STORE': '24-03-2024',
-    'FORCE_UPDATE': True
+    'APPLE_STORE': '18-04-2024', 
+    'GOOGLE_PLAY_STORE': '18-04-2024',
+    'FORCE_UPDATE': True,
+    'UPDATE_NEWS': ''
 }   
 
 
