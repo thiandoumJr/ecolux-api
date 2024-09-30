@@ -1,9 +1,9 @@
 from django.urls import path
 from recherches.views import (ImagePDFView, BrancheDetail, BrancheList, 
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList,
-                              ChapitreDetail, ChapitreList, ClasseDetail, ClasseList, ExoDetail, ExoList, LivreDetail, LivreList,
+                              ChapitreDetail, ChapitreList, ExoDetail, ExoList, LivreDetail, LivreList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingEmail, GetAllBooksWithRelatives, 
-                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllClassesAndMatieres,NiveauDetail, NiveauList, 
+                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllNiveauxAndMatieres, NiveauView, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
                               GetAllVARSolutionsView)
@@ -44,9 +44,7 @@ urlpatterns = [
     path("matieres/<int:pk>/", MatiereDetail.as_view(), name="matiere_detail"),
     path("matieres/", MatiereList.as_view(), name="matiere_list"),
 
-    path("classes/<int:pk>/", ClasseDetail.as_view(), name="classe_detail"),
-    path("classes/", ClasseList.as_view(), name="classe_list"),
-    path("classes-matieres/", GetAllClassesAndMatieres.as_view(), name="classe_matiere_list"),
+    path("niveaux-matieres/", GetAllNiveauxAndMatieres.as_view(), name="classe_matiere_list"),
 
     path("chapitres/<int:pk>/", ChapitreDetail.as_view(), name="chapitre_detail"),
     path("chapitres/", ChapitreList.as_view(), name="chapitre_list"),
@@ -62,8 +60,7 @@ urlpatterns = [
     path("branches/<int:pk>/", BrancheDetail.as_view(), name="branche_detail"),
     path("branches/", BrancheList.as_view(), name="branche_list"),
 
-    path("niveaux/<int:pk>/", NiveauDetail.as_view(), name="niveau_detail"),
-    path("niveaux/", NiveauList.as_view(), name="niveau_list"),
+    path("niveaux/", NiveauView.as_view(), name="niveau_list"),
 
     # path('pdf/', generate_pdf, name='generate_pdf'),
     path('solutions/<int:pk>/pdf/',

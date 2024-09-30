@@ -19,21 +19,31 @@ class Pays(models.Model):
 
   def __str__(self):
     return self.nom
+  
+class GroupeEquivalent(models.Model):
+   nom = models.CharField(max_length=50, unique=True)
+
+   def __str__(self):
+    return self.nom
+   
 
 class Niveau(models.Model):
   rang = models.IntegerField(blank=False)
   nom = models.CharField(blank=False, max_length=250)
+  niveau_parent = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_niveaux')
+  groupe_equivalent = models.ForeignKey(GroupeEquivalent, on_delete=models.SET_NULL, blank=True, null=True, related_name='niveaux')
   description = models.TextField(blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   class Meta:
     ordering = ['rang']
-    #verbose_name = _("Niveau")
-    #verbose_name_plural = _("Niveaux")
+    verbose_name = _("Niveau")
+    verbose_name_plural = _("Niveaux")
 
   def __str__(self):
-    return self.nom
+    return self.nom + '_rang' + str(self.rang)
+
 
 
 class Statut(models.Model):
@@ -52,45 +62,6 @@ class Statut(models.Model):
   def __str__(self):
     return self.nom
   
-
-
-class Classe(models.Model):
-  rang = models.IntegerField(blank=False)
-  nom = models.CharField(max_length=100, blank=False)
-  aliases = models.CharField(max_length=250, blank=True)#comma-separated values
-  description = models.TextField(blank=True)
-  niveau = models.ForeignKey(Niveau, related_name='classes', on_delete=models.CASCADE, blank=False, null=True)
-  pays = models.ManyToManyField(Pays, blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['rang']
-
-  def __str__(self):
-    return self.nom
-
-
-class Branche(models.Model):
-  rang = models.IntegerField(blank=False)
-  nom = models.CharField(max_length=50, blank=False)
-  aliases = models.CharField(max_length=250, blank=True)
-  description = models.TextField(blank=True)
-  classe = models.ForeignKey(
-        Classe, related_name='branches', on_delete=models.CASCADE, blank=False)
-  pays = models.ManyToManyField(Pays, blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['rang']     
-    #verbose_name = _("Branche")
-    #verbose_name_plural = _("Branches")
-    
-  def __str__(self):
-    return self.nom + ' ' + self.classe.nom
-  
-
 class Categorie(models.Model):
   rang = models.IntegerField(blank=False, null=True)
   nom = models.CharField(max_length=100, blank=False)
@@ -103,6 +74,7 @@ class Categorie(models.Model):
 
   def __str__(self):
     return self.nom
+
 
 class Matiere(models.Model):
   rang = models.IntegerField(blank=False, null=True)
@@ -190,7 +162,7 @@ class Ecole(models.Model):
 class Utilisateur(AbstractUser): 
   email = models.EmailField(max_length=50, blank=False, null=False, unique=True)
   USERNAME_FIELD = 'email'
-  REQUIRED_FIELDS = ['indicatif', 'first_name', 'last_name', 'tel'] #required for admin superuser creation
+  REQUIRED_FIELDS = ['first_name', 'last_name'] #required for admin superuser creation
 
   objects = CustomUserManager()
 
@@ -198,12 +170,13 @@ class Utilisateur(AbstractUser):
   photo = models.ImageField(upload_to='images/utilisateurs', blank=True)
   first_name = models.CharField(max_length=200, blank=False)
   last_name = models.CharField(max_length=200, blank=False)
+  pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, related_name='utilisateur', null=True, blank=False)
   logins_count = models.IntegerField(blank=True, default=0)
   username = models.CharField(max_length=50, blank=True, null=True, unique=True) 
   tel = models.CharField(max_length=20, blank=False, null=False)
+  indicatif = models.CharField(max_length=5, blank=False, null=False)
   password = models.CharField(max_length=250, blank=False)
   coordonnees_gps = models.JSONField(max_length=100, blank=True, null=True)
-  indicatif = models.CharField(max_length=5, blank=False, null=False)
   infos_basic_updated_at = models.DateTimeField(auto_now_add=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -222,8 +195,6 @@ class Utilisateur(AbstractUser):
   
 
 class ProfilEleve(models.Model):  
-  branche = models.ForeignKey(Branche, on_delete=models.SET_NULL, blank=False, null=True)
-  classe = models.ForeignKey(Classe, on_delete=models.SET_NULL, blank=False, null=True)
   niveau = models.ForeignKey(Niveau, on_delete=models.SET_NULL, blank=False, null=True)
   mode_discret = models.BooleanField(blank=False, default=False)
   updated_at = models.DateTimeField(auto_now=True)
@@ -251,14 +222,15 @@ class Reputation(models.Model):
 
 
 
-class Livre(models.Model):
+class PropositionLivre(models.Model):
   class Etat(models.IntegerChoices):
         EN_COURS_DE_TRAITEMENT = 0
         ACCEPTE = 1
         REJETE = -1
   couverture = models.ImageField(upload_to='images/livres', blank=True)
-  nom = models.CharField(max_length=50, blank=False)
+  nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
+  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
   date_publication = models.DateTimeField(blank=True, null=True)
   edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
@@ -268,16 +240,48 @@ class Livre(models.Model):
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
-  classes = models.ManyToManyField(Classe, blank=True)
-  branches = models.ManyToManyField(Branche, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
-  motif_rejet = models.CharField(max_length=250, blank=True)
-  date_evaluation = models.DateField(null=True, blank=True)
-  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
-  nbre_chapitres = models.IntegerField(blank=False)
   nbre_pages = models.IntegerField(blank=False)
+  parties = models.JSONField(blank=True, null=True)
+  are_direct_children_chapitres = models.BooleanField(default=True)
+  number_of_direct_children = models.IntegerField(default= -1)
+  nbre_chapitres = models.IntegerField(default= -1) 
+  
+
+  class Meta:
+      ordering = ("nom",)
+      verbose_name = _("PropositionLivre")
+      verbose_name_plural = _("PropositionsLivres")
+
+  def __str__(self):
+      return str(self.nom) + '_Etat' + str(self.etat) + '_Id' + str(self.id) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige) + '_Pays' + str(self.pays)
+   
+
+
+class Livre(models.Model):
+  couverture = models.ImageField(upload_to='images/livres', blank=True)
+  nom = models.CharField(max_length=250, blank=False)
+  aliases = models.CharField(max_length=250, blank=True)
+  actif = models.BooleanField(default=False)
+  proposition_origine = models.OneToOneField(PropositionLivre, on_delete=models.SET_NULL, related_name='livre', blank=True, null=True)
+  date_publication = models.DateTimeField(blank=True, null=True)
+  edition = models.CharField(max_length=50, blank=True)
+  description = models.TextField(blank=True)
+  est_corrige = models.BooleanField(default=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+  matieres = models.ManyToManyField(Matiere, blank=True)
+  niveaux = models.ManyToManyField(Niveau, blank=True)
+  pays = models.ManyToManyField(Pays, blank=True)
+  auteurs = models.CharField(max_length=250, blank=True)
+  maison_edition = models.CharField(max_length=250, blank=True)
+  nbre_pages = models.IntegerField(blank=False)
+  are_direct_children_chapitres = models.BooleanField(default=True)
+  number_of_direct_children = models.IntegerField(default= -1)
+  nbre_chapitres = models.IntegerField(default= -1)
 
   class Meta:
       ordering = ("nom",)
@@ -285,37 +289,34 @@ class Livre(models.Model):
       verbose_name_plural = _("Livres")
 
   def __str__(self):
-      return str(self.nom) + '_Etat' + str(self.etat) + '_NbChap' + str(self.nbre_chapitres) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
-  
+      return str(self.nom) + '_Actif' + str(self.actif) + '_Id' + str(self.id) + '_AreDirectChildrenChapitre' + str(self.are_direct_children_chapitres) +  '_NbDirectChildren' + str(self.number_of_direct_children) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige) + '_Pays' + str(self.pays)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
+   
 
-class Chapitre(models.Model):
-    livre = models.ForeignKey(Livre, related_name='chapitres', on_delete=models.CASCADE, blank=True)
-    numero = models.IntegerField(blank=False)
-    titre = models.CharField(max_length=150, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True, editable=False)
-    updated_at = models.DateTimeField(auto_now=True)
-    nbre_exos = models.IntegerField(blank=True)
+class PartieLivre(models.Model):
+   nom = models.CharField(max_length=20)
+   rang = models.IntegerField(blank=False, null=False)
+   titre = models.CharField(max_length=255)
+   partie_parente = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_parties')
+   livre = models.ForeignKey(Livre, on_delete=models.CASCADE, blank=True, null=True, related_name='parties')
+   updated_at = models.DateTimeField(auto_now=True)
+   created_at = models.DateTimeField(auto_now_add=True)
+   are_children_chapitres = models.BooleanField(default=False)
+   are_children_exos = models.BooleanField(default=False)
+   number_of_children = models.IntegerField(default= -1) 
+   ouverture_solution = models.BooleanField(default=False)
 
-    class Meta:
-      ordering = ("numero",)
-    
-    def __str__(self):
-      return 'Livre ' + str(self.livre.nom) + 'Chapitre ' + str(self.numero)
-    
-class Exo(models.Model):
-  chapitre = models.ForeignKey(Chapitre, related_name='exos', on_delete=models.CASCADE, blank=True)
-  numero = models.IntegerField(blank=False)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  ouverture_solution = models.BooleanField(default=True)
-
-  class Meta:
-      ordering = ("numero",) 
-      verbose_name = _("Exo")
-      verbose_name_plural = _("Exos")
-
-  def __str__(self):
-      return 'Livre ' + str(self.chapitre.livre.nom) + '-Chap ' + str(self.chapitre.numero) + '-Exo ' + str(self.numero) 
+   def __str__(self):
+      partie = None
+      if (self.partie_parente):
+         partie = self.partie_parente
+      else:
+         partie = self
+      while (partie and partie.partie_parente):
+         partie = partie.partie_parente
+      
+      return 'Livre ' + partie.livre.nom + '_IdLivre' + str(partie.livre.id) + '_Id' + str(self.id) + '_nom' + self.nom + '_rang' + str(self.rang)  
+   
+   
 
 class Solution(models.Model):
 
@@ -352,7 +353,7 @@ class Solution(models.Model):
   SEUIL_VOTE = 1000
   TAUX_LIMITE_SIGNALEMENT = 0.3
     
-  exo = models.ForeignKey(Exo, related_name='solutions', on_delete=models.CASCADE, blank=False)
+  partie = models.ForeignKey(PartieLivre, related_name='solutions', on_delete=models.CASCADE, blank=False, null=True)
   indicatif = models.CharField(max_length=5, blank=False, null=False)
   score = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
@@ -462,8 +463,6 @@ class Epreuve(models.Model):
         REJETE = -1
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
-  classes = models.ManyToManyField(Classe, blank=True)
-  branches = models.ManyToManyField(Branche, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
   ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=False, null=True)
   sous_type = models.ForeignKey(SousTypeEpreuve, on_delete=models.SET_NULL, blank=False, null=True)

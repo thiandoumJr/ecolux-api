@@ -11,7 +11,6 @@ https://docs.djangoproject.com/en/4.1/ref/settings/
 """
 
 from pathlib import Path
-from decouple import config
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -21,10 +20,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = 'django-insecure-w)_+#wv4v7^0p+xe3vcud!7=*c-wtw+$a4kp-k7@-n4u^^4(n3'
 
-SECRET_KEY = config('SECRET_KEY')
-
-DEBUG = config('DEBUG', default=False, cast=bool)
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = True
 
 
 # Application definition
@@ -50,7 +50,6 @@ INSTALLED_APPS = [
     'rest_framework.authtoken',
     "debug_toolbar",
     'django_cleanup.apps.CleanupConfig',
-    'django_extensions',
 ]
 
 MIDDLEWARE = [
@@ -97,18 +96,6 @@ DATABASES = {
 }
 
 
-#DATABASES = {
-#    'default': {
-#        'ENGINE': config('DB_ENGINE'),
-#        'NAME': config('DB_NAME'),
-#        'USER': config('DB_USER'),
-#        'PASSWORD': config('DB_PASSWORD'),
-#        'HOST': config('DB_HOST'),
-#        'PORT': config('DB_PORT'),
-#    }
-#}
-
-
 # Password validation
 # https://docs.djangoproject.com/en/4.1/ref/settings/#auth-password-validators
 
@@ -142,20 +129,12 @@ USE_I18N = True
 
 USE_TZ = True
 
-# WARNING DO NOT TOUCH! CRITICAL DATA!
-APP_VERSION_IN_STORE = {
-    'APPLE_STORE': '18-04-2024', 
-    'GOOGLE_PLAY_STORE': '18-04-2024',
-    'FORCE_UPDATE': True,
-    'UPDATE_NEWS': ''
-}   
-
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.1/howto/static-files/
 
 STATIC_URL = 'static/'
-
+STATIC_ROOT = 'static/'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.1/ref/settings/#default-auto-field
@@ -189,7 +168,7 @@ REST_FRAMEWORK = {
 
 MEDIA_URL = '/media/'
 
-ADDRESS_SERVER = config('ADDRESS_SERVER')
+ADDRESS_SERVER = "192.168.1.17"
 
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
@@ -213,9 +192,9 @@ INTERNAL_IPS = [
 
 
 PAYDUNYA_ACCESS_TOKENS = {
-  'PAYDUNYA-MASTER-KEY': config('PAYDUNYA_MASTER_KEY'),
-  'PAYDUNYA-PRIVATE-KEY': config('PAYDUNYA_PRIVATE_KEY'),
-  'PAYDUNYA-TOKEN': config('PAYDUNYA_TOKEN')
+  'PAYDUNYA-MASTER-KEY': "PzBPS8iT-8Lst-EKru-ERUT-Qn4ouCxJqisQ",
+  'PAYDUNYA-PRIVATE-KEY': "test_private_ofIMIq6aJq4zQThCIzYYI87cOqv",
+  'PAYDUNYA-TOKEN': "lH3SWnaBXYpckDptmQOr"
 }
 
 # Configuration des informations de votre service/entreprise
@@ -231,8 +210,22 @@ PAYDUNYA_STORE_INFOS = {
 
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_HOST_USER = 'ecoluxapp@gmail.com'
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')
+EMAIL_HOST_PASSWORD ='wsit nmra wuwv ktic'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_TIMEOUT = 300 # in seconds
 DEFAULT_FROM_EMAIL = 'Ecolux ecoluxapp@gmail.com'
+
+# WARNING DO NOT TOUCH! CRITICAL DATA!
+APP_VERSION_IN_STORE = {
+    'APPLE_STORE': '18-04-2024', 
+    'GOOGLE_PLAY_STORE': '18-04-2024',
+    'FORCE_UPDATE': True,
+    'UPDATE_NEWS': ''
+}   
+
+
+INVOICE_TYPE = {
+  'pass': 'pass',
+  'order': 'order',
+}

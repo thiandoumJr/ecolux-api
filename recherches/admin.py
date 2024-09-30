@@ -1,18 +1,14 @@
 from django.contrib import admin
-from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Branche, Utilisateur, Solution, Dossier, Chapitre, Classe, Exo, 
+from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, Dossier, 
                                Livre, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink)
 
 admin.site.register(Niveau)
 admin.site.register(Statut)
 admin.site.register(Livre)
-admin.site.register(Chapitre)
-admin.site.register(Exo)
-admin.site.register(Classe)
 admin.site.register(Matiere)
 admin.site.register(Solution)
 admin.site.register(Dossier)
 admin.site.register(Utilisateur)
-admin.site.register(Branche)
 admin.site.register(Categorie)
 admin.site.register(PhotoSolution)
 admin.site.register(PhotoDocument)

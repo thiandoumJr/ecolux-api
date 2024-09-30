@@ -10,6 +10,18 @@ def getListWithoutDuplicatedObject(liste):
             newListe.append(obj)
     return newListe
 
+
+def getListWithoutDuplicates(liste):
+    newListe = []
+    for item in liste:
+        found = False
+        for item2 in newListe:
+            if(item == item2):
+                found = True
+        if(not(found)):
+            newListe.append(item)
+    return newListe
+
 def est_multiple_de_100(nombre):
     return (nombre % 100) == 0
 

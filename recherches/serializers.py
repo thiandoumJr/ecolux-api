@@ -4,7 +4,7 @@ from django.contrib.auth import authenticate
 from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from .models import (Chapitre, Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Branche, Solution, Classe, Exo, Matiere, 
+from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Solution, Matiere, 
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution)
 
 
@@ -23,6 +23,36 @@ class NiveauSerializer2(serializers.ModelSerializer):
     fields = ['id', 'nom', 'rang']
     model = Niveau
 
+class NiveauSerializerTreeDownUp(serializers.ModelSerializer) : 
+    niveau_parent = serializers.SerializerMethodField('get_niveau_parent_tree')
+    def get_niveau_parent_tree(self, obj) :
+        if(obj.niveau_parent) :
+            return NiveauSerializerTreeDownUp(obj.niveau_parent).data
+        else:
+          return None
+    
+    class Meta:
+      fields = '__all__'
+      model = Niveau
+    
+class NiveauSerializerTreeUpDown(serializers.ModelSerializer) : 
+    sous_niveaux = serializers.SerializerMethodField('get_sous_niveaux_tree')
+    def get_sous_niveaux_tree(self, obj):
+        indicatif = self.context.get('indicatif', None)
+      
+        if obj.sous_niveaux.exists():
+            # Filter based on the extra parameter
+            sous_niveaux_queryset = obj.sous_niveaux.all()
+            if indicatif:
+                sous_niveaux_queryset = sous_niveaux_queryset.filter(pays__indicatif__iexact=indicatif)
+                #print(sous_niveaux_queryset)
+            return NiveauSerializerTreeUpDown(sous_niveaux_queryset, many=True, context=self.context).data
+        return None
+    
+    class Meta:
+      fields = '__all__'
+      model = Niveau
+
 class StatutSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
@@ -33,27 +63,6 @@ class StatutSerializer2(serializers.ModelSerializer):
     exclude = ['created_at', 'updated_at']
     model = Statut
 
-
-class BrancheSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = Branche
-
-class BrancheSerializer2(serializers.ModelSerializer):
-  class Meta:
-    fields = ['id', 'nom', 'rang']
-    model = Branche
-
-
-class ClasseSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = Classe
-
-class ClasseSerializer2(serializers.ModelSerializer):
-  class Meta:
-    fields = ['id', 'nom', 'rang', 'branches']
-    model = Classe
 
 class PhotoSolutionSerializer(serializers.ModelSerializer):
   class Meta:
@@ -90,8 +99,6 @@ class MatiereSerializer2(serializers.ModelSerializer):
 
 
 class ProfilEleveSerializer(serializers.ModelSerializer):
-  classe = ClasseSerializer(label='classe', many=False, read_only=True)
-  branche = BrancheSerializer(label='branche', many=False, read_only=True)
   niveau = NiveauSerializer(label='niveau', many=False, read_only=True)
   authorizations = MatiereSerializer(label='authorizations', many=True, read_only=True)
 
@@ -106,8 +113,6 @@ class ReputationSerializer(serializers.ModelSerializer):
 
 
 class ProfilEleveSerializer2(serializers.ModelSerializer):
-  classe = ClasseSerializer2(label='classe', many=False, read_only=True)
-  branche = BrancheSerializer2(label='branche', many=False, read_only=True)
   niveau = NiveauSerializer2(label='niveau', many=False, read_only=True)
   authorizations = MatiereSerializer2(label='authorizations', many=True, read_only=True)
   # reputations = 
@@ -123,6 +128,7 @@ class ProfilEleveSerializer2(serializers.ModelSerializer):
 class UtilisateurSerializer(serializers.ModelSerializer):
   eleve = ProfilEleveSerializer2(read_only=True, many=False)
   statut = StatutSerializer2(read_only=True, many=False)
+  pays = PaysSerializer(read_only=True, many=False)
   
   class Meta:
     fields = '__all__'
@@ -164,6 +170,12 @@ class UtilisateurSerializer2(serializers.ModelSerializer):
     fields = ['id', 'photo', 'first_name', 'last_name', 'username', 'eleve']#, 'mode_discret', 'nb_solutions', 'score', 'tendance']
     model = Utilisateur
 
+
+class UtilisateurSerializer3(serializers.ModelSerializer):
+  class Meta:
+    fields = ['id', 'photo', 'first_name', 'last_name']
+    model = Utilisateur
+
 class VoteSerializer(serializers.ModelSerializer):
     utilisateur = UtilisateurSerializer(read_only=True, many=False)
 
@@ -189,18 +201,11 @@ class SolutionSerializer2(serializers.ModelSerializer):
  
 
 
-class ExoSerializer(serializers.ModelSerializer):
-
-  class Meta:
-    model = Exo
-    fields = '__all__'
-
-
 class SolutionSerializer(serializers.ModelSerializer):
   votes = VoteSerializer(read_only=True, many=True)
   photos = PhotoSolutionSerializer(read_only=True, many=True)
   utilisateur = UtilisateurSerializer(label='utilisateur', read_only=True, many=False)
-  exo = ExoSerializer(label='exo', read_only=False, many=False)
+  #exo = ExoSerializer(label='exo', read_only=False, many=False)
   
   class Meta:
     fields = '__all__'
@@ -214,18 +219,8 @@ class DossierSerializer(serializers.ModelSerializer):
     model = Dossier
 
 
-class ChapitreSerializer(serializers.ModelSerializer):
-
-  class Meta:
-    fields = ['id', 'numero', 'nbre_exos']
-    model = Chapitre
-
-
 
 class LivreSerializer(serializers.ModelSerializer):
-    chapitres = ChapitreSerializer(label='chapitres', many=True, read_only=True, required=False)
-    classes = ClasseSerializer(label='classes', many=True, read_only=True, required=False)
-    branches = BrancheSerializer(label='branches', many=True, read_only=True, required=False)
     niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True, required=False)
     matieres = MatiereSerializer(label='matieres', many=True, read_only=True, required=False)
     
@@ -233,13 +228,8 @@ class LivreSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
      return attrs
     
-    def update(self, instance, validated_data):      
-      for chapitre in validated_data['chapitres']:
-        new_chap = Chapitre.objects.create(**chapitre)
-        instance.chapitres.add(new_chap)
-        
-      instance.save()
-      return instance
+    #def update(self, instance, validated_data):      
+    # return instance
 
     def create(self, validated_data):
       #chapitres = validated_data.pop('chapitres')
@@ -275,24 +265,10 @@ class LivreSerializer2(serializers.ModelSerializer):
       fields = '__all__'
 
 
-class ChapitreSerializer2(serializers.ModelSerializer):
-  livre = LivreSerializer(label='livre', read_only=True, many=False)
-  class Meta:
-    model = Chapitre
-    fields = ['id', 'numero', 'livre']
-
-
-class ExoSerializer2(serializers.ModelSerializer):
-  chapitre = ChapitreSerializer2(label='chapitre', read_only=True, many=False)
-  class Meta:
-    model = Exo
-    fields = ['id', 'numero', 'chapitre']
-
-
 class SolutionSerializer3(serializers.ModelSerializer):
   photos = PhotoSolutionSerializer(read_only=True, many=True)
   utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
-  exo = ExoSerializer2(label='exo', read_only=False, many=False)
+  #exo = ExoSerializer2(label='exo', read_only=False, many=False)
   
   class Meta:
     fields = ['id', 'photos', 'utilisateur', 'exo', 'created_at']
