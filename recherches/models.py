@@ -224,20 +224,24 @@ class Reputation(models.Model):
 
 class PropositionLivre(models.Model):
   class Etat(models.IntegerChoices):
-        EN_COURS_DE_TRAITEMENT = 0
+        A_TRAITER = 0
         ACCEPTE = 1
+        SUCCES_EXECUTION = 2
         REJETE = -1
+        PROBLEME_EXECUTION = -2
   couverture = models.ImageField(upload_to='images/livres', blank=True)
   nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
-  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
+  etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
+  message = models.TextField(blank=True)
   date_publication = models.DateTimeField(blank=True, null=True)
   edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
-  est_corrige = models.BooleanField(default=False)
+  est_corrige = models.BooleanField(default=False, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+  phone_number_author = models.CharField(max_length=20, blank=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
@@ -245,15 +249,13 @@ class PropositionLivre(models.Model):
   maison_edition = models.CharField(max_length=250, blank=True)
   nbre_pages = models.IntegerField(blank=False)
   parties = models.JSONField(blank=True, null=True)
-  are_direct_children_chapitres = models.BooleanField(default=True)
-  number_of_direct_children = models.IntegerField(default= -1)
-  nbre_chapitres = models.IntegerField(default= -1) 
+  nbre_chapitres = models.IntegerField(default= -1, blank=True) 
   
 
   class Meta:
       ordering = ("nom",)
-      verbose_name = _("PropositionLivre")
-      verbose_name_plural = _("PropositionsLivres")
+      verbose_name = _("Proposition_Livre")
+      verbose_name_plural = _("Propositions_Livres")
 
   def __str__(self):
       return str(self.nom) + '_Etat' + str(self.etat) + '_Id' + str(self.id) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige) + '_Pays' + str(self.pays)
@@ -279,8 +281,6 @@ class Livre(models.Model):
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   nbre_pages = models.IntegerField(blank=False)
-  are_direct_children_chapitres = models.BooleanField(default=True)
-  number_of_direct_children = models.IntegerField(default= -1)
   nbre_chapitres = models.IntegerField(default= -1)
 
   class Meta:
@@ -293,19 +293,25 @@ class Livre(models.Model):
    
 
 class PartieLivre(models.Model):
-   nom = models.CharField(max_length=20)
-   rang = models.IntegerField(blank=False, null=False)
-   titre = models.CharField(max_length=255)
-   partie_parente = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_parties')
-   livre = models.ForeignKey(Livre, on_delete=models.CASCADE, blank=True, null=True, related_name='parties')
-   updated_at = models.DateTimeField(auto_now=True)
-   created_at = models.DateTimeField(auto_now_add=True)
-   are_children_chapitres = models.BooleanField(default=False)
-   are_children_exos = models.BooleanField(default=False)
-   number_of_children = models.IntegerField(default= -1) 
-   ouverture_solution = models.BooleanField(default=False)
+    class CATEGORY(models.IntegerChoices):
+      UNKNOWN = 0, 'Unknown'
+      SOUS_PARTIE = 1, 'Sous-parties'
+      CHAPITRE = 2, 'Chapitre'
+      EXO=3, 'Exo'
+    
+    nom = models.CharField(max_length=20)
+    rang = models.IntegerField(blank=False, null=False)
+    titre = models.CharField(max_length=255)
+    partie_parente = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_parties')
+    livre = models.ForeignKey(Livre, on_delete=models.CASCADE, blank=True, null=True, related_name='parties')
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    number_of_children = models.IntegerField(default=-1) 
+    ouverture_solution = models.BooleanField(default=True)
+    children_category = models.IntegerField(blank=False, choices=CATEGORY.choices, default=CATEGORY.UNKNOWN)
+    category = models.IntegerField(blank=False, choices=CATEGORY.choices, default=CATEGORY.UNKNOWN)
 
-   def __str__(self):
+    def __str__(self):
       partie = None
       if (self.partie_parente):
          partie = self.partie_parente
@@ -314,7 +320,7 @@ class PartieLivre(models.Model):
       while (partie and partie.partie_parente):
          partie = partie.partie_parente
       
-      return 'Livre ' + partie.livre.nom + '_IdLivre' + str(partie.livre.id) + '_Id' + str(self.id) + '_nom' + self.nom + '_rang' + str(self.rang)  
+      return partie.category + '_Livre' + partie.livre.nom + '_IdLivre' + str(partie.livre.id) + '_Id' + str(self.id) + '_nom' + self.nom + '_rang' + str(self.rang)  
    
    
 

@@ -6,13 +6,16 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllNiveauxAndMatieres, NiveauView, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
-                              GetAllVARSolutionsView)
+                              GetAllVARSolutionsView, GetAllBookPropositionsWithRelatives, BookPropositionView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
     path("products/", GetAllVARSolutionsView.as_view(), name="var_solution"),
     path("solutions/VAR/", GetAllVARSolutionsView.as_view(), name="var_solution"),
     path("raccourciSolution/", RaccourciSolutionView.as_view(), name="raccourci_solution"),
+    path("propositions-livres/", GetAllBookPropositionsWithRelatives.as_view(), name="propositions_livres_list"),
+    path("propositions-livres/add/", BookPropositionView.as_view(), name="propositions_livres_add"), 
+    path("propositions-livres/add/<int:pk>/", BookPropositionView.as_view(), name="propositions_livres_add_cover"),    
     path("livres/", GetAllBooksWithRelatives.as_view(), name="livre_list"),
     path("livres/add/", BookView.as_view(), name="livre_add"),
     path("livres/add/<int:pk>/", BookView.as_view(), name="livre_add_cover"),

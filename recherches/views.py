@@ -35,9 +35,10 @@ from django.conf import settings
 from ecolux.settings import APP_VERSION_IN_STORE
 from django.core.mail import send_mail
 from .custom_methods import (getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200)
-from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, Livre, VARSolution,
+from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink)
 from .serializers import (
+                          PropositionLivreSerializer,
                           LivreSerializer, LivreSerializer2,
                           MatiereSerializer, MatiereSerializer2,
                           UtilisateurSerializer,
@@ -821,6 +822,68 @@ class BookView(views.APIView):
               livre.save()
           return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
 
+
+
+class BookPropositionView(views.APIView):
+    def post(self, request, format=None):
+      serializer = PropositionLivreSerializer(data=request.data)
+      if serializer.is_valid():
+          proposition = None
+          try:
+              proposition = serializer.save()
+              niveaux_ids_selected = request.data.get('niveaux_ids_selected')
+              matieres_ids_selected = request.data.get('matieres_ids_selected')
+              composition = request.data.get('composition')
+              
+              niveaux = Niveau.objects.filter(id__in=niveaux_ids_selected)
+              matieres = Matiere.objects.filter(id__in=matieres_ids_selected)
+              
+              proposition.niveaux.add(*niveaux)
+              proposition.matieres.add(*matieres)
+              
+              proposition.parties = composition
+              
+              user = request.user
+              
+              if (user and user.id):
+                proposition.utilisateur = user
+                proposition.pays.add(user.pays)
+                proposition.save()
+              
+              return Response(serializer.data, status=status.HTTP_201_CREATED)
+          except Exception:
+              if(proposition):
+                  proposition.delete()
+      return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def get_object (self, pk):
+      try:
+        print(pk)
+        return PropositionLivre.objects.get(id=pk)
+      except PropositionLivre.DoesNotExist:
+        return None
+      
+
+    def put(self, request, pk, format=None):
+      print('Enter')
+      print(pk)
+      proposition = self.get_object(pk)
+      print(proposition)
+      print('Okay')
+      couverture = request.data["couverture"]
+      print('Okaysssssss')
+      if(couverture):
+        try:
+          print('Okayssssssssssffffffffff')
+          proposition.couverture = couverture
+          proposition.save()
+          return Response('Couverture updated!', status=status.HTTP_201_CREATED)
+        except Exception:
+          proposition.couverture = None
+          proposition.save()
+      return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
+
+
 @permission_classes ((AllowAny,))
 class GetAllNiveauxAndMatieres(views.APIView):
     def get(self, request, format=None):
@@ -929,11 +992,12 @@ class GetExoWithSolutionsFromChapter(views.APIView):
         return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
 
 
+
 @permission_classes((AllowAny, ))
 class GetBookWithRelatives(views.APIView):
     def get_object (self, pk):
        try:
-          return Livre.objects.prefetch_related('chapitres','matieres', 'branches', 'classes', 'niveaux').get(id = pk)
+          return Livre.objects.prefetch_related('matieres', 'niveaux').get(id = pk)
        except Livre.DoesNotExist:
           return None
        
@@ -950,12 +1014,12 @@ class GetBookWithRelatives(views.APIView):
 class GetAllBooksWithRelatives(views.APIView):
   def get (self, request, format = None):
     try:
-      matiere = request.query_params.get('matiere')
+      matieres = request.query_params.get('matieres')
       nbPage = request.query_params.get('nbPage')
       nbChapitre = request.query_params.get('nbChapitre')
 
       search = request.query_params.get('search')
-      niveau = request.query_params.get('niveau')
+      niveaux = request.query_params.get('niveaux')
       actif = request.query_params.get('actif')
       ids = request.query_params.get('ids')
       pays = request.query_params.get('pays')
@@ -973,11 +1037,11 @@ class GetAllBooksWithRelatives(views.APIView):
       if pays:
         pays = int(pays)
       
-      if niveau:
-        niveau = int(niveau)
+      if niveaux:
+        niveaux = json.loads(niveaux)
 
-      if matiere:
-        matiere = int(matiere)
+      if matieres:
+        matieres = json.loads(matieres)
 
       if nbPage:
         nbPage = int(nbPage)
@@ -999,36 +1063,32 @@ class GetAllBooksWithRelatives(views.APIView):
             & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
           else:
             livres = Livre.objects.filter(Q(actif=True) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
-        elif (not (niveau is None)):
-          livres = Livre.objects.filter(Q(actif=True) & Q(niveaux__id=niveau) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+        elif (not (niveaux is None)):
+          livres = Livre.objects.filter(Q(actif=True) & Q(niveaux__id__in=niveaux) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
         else:
           livres = Livre.objects.filter(Q(actif=True) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
 
-      """
-      else:
-          if(not(search is None)):
-            if(search.strip() != ''):
-              livres = Livre.objects.filter((Q(nom__icontains = search.strip()) | Q(aliases__icontains = search.strip())) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
-            else:
-              livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
-          elif (not(branche is None)):
-            livres = Livre.objects.filter(Q(branches__id = branche) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
-          elif (not(classe is None)):
-            if((not(matiere is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
+      elif (not (actif is None)) and (actif == False) and pays:
+        if (not (search is None)):
+          if (search.strip() != ''):
+            livres = Livre.objects.filter(Q(actif=False) & (Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
+            & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+          else:
+            livres = Livre.objects.filter(Q(actif=False) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+        elif (not (niveaux is None)):
+          if((not(matieres is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
               livres = Livre.objects.filter( 
                                             Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
                                             & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
-                                            & Q(matieres__id = matiere)
-                                            & Q(classes__id = classe)
-                                            & Q(pays__indicatif = indicatif)
-                          ).prefetch_related('branches','matieres','classes','niveaux')
-            else:
-              livres = Livre.objects.filter(Q(classes__id = classe) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
-          elif (not(niveau is None)):
-            livres = Livre.objects.filter(Q(niveaux__id = niveau) & Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')
+                                            & Q(matieres__id__in = matieres)
+                                            & Q(niveaux__id__in = niveaux)
+                                            & Q(pays__id=pays)
+                          ).prefetch_related('matieres','niveaux')
           else:
-            livres = Livre.objects.filter(Q(pays__indicatif = indicatif)).prefetch_related('branches','matieres','classes','niveaux')"""
-      
+              livres = Livre.objects.filter(Q(actif=False) & Q(niveaux__id__in = niveaux) & Q(pays__id=pays)).prefetch_related('matieres','niveaux')
+        else:
+          livres = Livre.objects.filter(Q(actif=False) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+
       paginator = PageNumberPagination()
       paginator.page_size = 20
       livres = paginator.paginate_queryset(livres, request)
@@ -1053,6 +1113,91 @@ class GetAllBooksWithRelatives(views.APIView):
       return paginator.get_paginated_response(data) 
     except Exception:
        return Response('error', status=status.HTTP_400_BAD_REQUEST)
+    
+
+    
+@permission_classes ((AllowAny,))
+class GetAllBookPropositionsWithRelatives(views.APIView):
+  def get (self, request, format = None):
+    try:
+      matieres = request.query_params.get('matieres')
+      nbPage = request.query_params.get('nbPage')
+      nbChapitre = request.query_params.get('nbChapitre')
+
+      search = request.query_params.get('search')
+      niveaux = request.query_params.get('niveaux')
+      ids = request.query_params.get('ids')
+      pays = request.query_params.get('pays')
+      
+
+      if pays:
+        pays = int(pays)
+      
+      if niveaux:
+        niveaux = json.loads(niveaux)
+
+      if matieres:
+        matieres = json.loads(matieres)
+
+      if nbPage:
+        nbPage = int(nbPage)
+
+      if nbChapitre:
+        nbChapitre = int(nbChapitre)
+
+      propositions = None
+      if pays:
+        if (not (ids is None)):
+            ids = json.loads(ids)
+            if len(ids) != 0:
+              propositions = PropositionLivre.objects.filter(Q(id__in=ids) & Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'nveaux')
+            else:
+              propositions = PropositionLivre.objects.filter(Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'nveaux')
+        elif (not (search is None)):
+            if (search.strip() != ''):
+              propositions = PropositionLivre.objects.filter((Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
+              & Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux')
+            else:
+              propositions = PropositionLivre.objects.filter(Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux')
+        elif (not (niveaux is None)):
+            if((not(matieres is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
+              propositions = PropositionLivre.objects.filter( 
+                                            Q(nbre_pages__range=(int(nbPage) -10, int(nbPage) +10)) 
+                                            & Q(nbre_chapitres__range=(int(nbChapitre) -1, int(nbChapitre) +1)) 
+                                            & Q(matieres__id__in = matieres)
+                                            & Q(niveaux__id__in = niveaux)
+                                            & Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)
+                          ).prefetch_related('matieres', 'niveaux')
+            else:
+              propositions = PropositionLivre.objects.filter(Q(niveaux__id__in=niveaux) & Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux')
+        else:
+            propositions = PropositionLivre.objects.filter(Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux')
+
+      paginator = PageNumberPagination()
+      paginator.page_size = 20
+      propositions = paginator.paginate_queryset(propositions, request)
+      niveaux=[]
+      matieres=[]
+      for proposition in propositions:
+        for matiere in proposition.matieres.all():
+          matieres.append(matiere)
+        for niveau in proposition.niveaux.all():
+          niveaux.append(niveau)
+
+      niveauxSerializer = NiveauSerializerTreeDownUp(niveaux, many =True)
+      matieresSerializer = MatiereSerializer(matieres, many=True)
+  
+      niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
+      matieres = getListWithoutDuplicatedObject(matieresSerializer.data)
+
+      propositionsSerializer = PropositionLivreSerializer(propositions, many=True, context={"request": request})
+      propositions = propositionsSerializer.data
+      
+      data = {'propositionsLivres': propositions, 'matieres': matieres, 'niveaux': niveaux}  
+      return paginator.get_paginated_response(data) 
+    except Exception:
+       return Response('error', status=status.HTTP_400_BAD_REQUEST)
+     
      
 @permission_classes((AllowAny, ))
 class SignUpView(views.APIView):

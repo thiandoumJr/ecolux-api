@@ -5,7 +5,8 @@ from rest_framework.validators import UniqueValidator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Solution, Matiere, 
-                     Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution)
+                     Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
+                     PropositionLivre, PartieLivre)
 
 
 class PaysSerializer(serializers.ModelSerializer):
@@ -263,6 +264,26 @@ class LivreSerializer2(serializers.ModelSerializer):
     class Meta:
       model = Livre
       fields = '__all__'
+
+
+class PartieLivreSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+      model = PartieLivre
+      fields = '__all__'
+
+class PropositionLivreSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+      model = PropositionLivre
+      fields = '__all__'
+
+
+class PropositionLivreSerializer2(serializers.ModelSerializer):
+    
+    class Meta:
+      model = PropositionLivre
+      fields = ['nom', 'nbre_pages', 'nbre_chapitres', 'est_corrige', 'phone_number_author']
 
 
 class SolutionSerializer3(serializers.ModelSerializer):
