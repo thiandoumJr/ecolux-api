@@ -837,11 +837,29 @@ class BookPropositionView(views.APIView):
               
               niveaux = Niveau.objects.filter(id__in=niveaux_ids_selected)
               matieres = Matiere.objects.filter(id__in=matieres_ids_selected)
+
+              # Enregistrement de toute la hiérarchie des niveaux sélectionnés
+              niveaux_avec_parents = []
+              niveaux_uniques = []
+              if (niveaux):
+                for niveau in niveaux:
+                  while (niveau):
+                    niveaux_avec_parents.append(niveau)
+                    niveau = niveau.niveau_parent
+
+                for niveau in niveaux_avec_parents:
+                  found = False
+                  for niv in niveaux_uniques:
+                    if niv.id == niveau.id:
+                      found = True
+                      break
+                  if not found:
+                    niveaux_uniques.append(niveau)
               
-              proposition.niveaux.add(*niveaux)
+              proposition.niveaux.add(*niveaux_uniques)
               proposition.matieres.add(*matieres)
               
-              proposition.parties = composition
+              proposition.composition = composition
               
               user = request.user
               
@@ -1029,6 +1047,8 @@ class GetAllBooksWithRelatives(views.APIView):
           actif = True
         elif actif.strip().lower() == "false":
           actif = False
+        elif actif.strip().lower() == "all":
+          pass
         else:
           actif = None
       else:
@@ -1050,31 +1070,19 @@ class GetAllBooksWithRelatives(views.APIView):
         nbChapitre = int(nbChapitre)
 
       livres = None
-      if (not (actif is None)) and actif and pays:
+      if (not (actif is None)) and pays:
         if (not (ids is None)):
           ids = json.loads(ids)
           if len(ids) != 0:
-            livres = Livre.objects.filter(Q(actif=True) & Q(id__in=ids) & Q(pays__id=pays)).prefetch_related('matieres', 'nveaux')
+            livres = Livre.objects.filter(Q(actif=actif) & Q(id__in=ids) & Q(pays__id=pays)).prefetch_related('matieres', 'nveaux')
           else:
-            livres = Livre.objects.filter(Q(actif=True) & Q(pays__id=pays)).prefetch_related('matieres', 'nveaux')
+            livres = Livre.objects.filter(Q(actif=actif) & Q(pays__id=pays)).prefetch_related('matieres', 'nveaux')
         elif (not (search is None)):
           if (search.strip() != ''):
-            livres = Livre.objects.filter(Q(actif=True) & (Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
+            livres = Livre.objects.filter(Q(actif=actif) & (Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
             & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
           else:
-            livres = Livre.objects.filter(Q(actif=True) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
-        elif (not (niveaux is None)):
-          livres = Livre.objects.filter(Q(actif=True) & Q(niveaux__id__in=niveaux) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
-        else:
-          livres = Livre.objects.filter(Q(actif=True) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
-
-      elif (not (actif is None)) and (actif == False) and pays:
-        if (not (search is None)):
-          if (search.strip() != ''):
-            livres = Livre.objects.filter(Q(actif=False) & (Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
-            & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
-          else:
-            livres = Livre.objects.filter(Q(actif=False) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+            livres = Livre.objects.filter(Q(actif=actif) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
         elif (not (niveaux is None)):
           if((not(matieres is None)) and (not(nbPage is None)) and (not(nbChapitre is None))):
               livres = Livre.objects.filter( 
@@ -1085,9 +1093,11 @@ class GetAllBooksWithRelatives(views.APIView):
                                             & Q(pays__id=pays)
                           ).prefetch_related('matieres','niveaux')
           else:
-              livres = Livre.objects.filter(Q(actif=False) & Q(niveaux__id__in = niveaux) & Q(pays__id=pays)).prefetch_related('matieres','niveaux')
+              livres = Livre.objects.filter(Q(actif=actif) & Q(niveaux__id__in = niveaux) & Q(pays__id=pays)).prefetch_related('matieres','niveaux')
         else:
-          livres = Livre.objects.filter(Q(actif=False) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+          livres = Livre.objects.filter(Q(actif=actif) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
+  
+        
 
       paginator = PageNumberPagination()
       paginator.page_size = 20

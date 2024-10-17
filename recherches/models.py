@@ -224,11 +224,11 @@ class Reputation(models.Model):
 
 class PropositionLivre(models.Model):
   class Etat(models.IntegerChoices):
-        A_TRAITER = 0
-        ACCEPTE = 1
-        SUCCES_EXECUTION = 2
-        REJETE = -1
-        PROBLEME_EXECUTION = -2
+        A_TRAITER = 0, "A_TRAITER"
+        ACCEPTE = 1, "ACCEPTEE"
+        REJETE = -1, "REJETEE"
+        SUCCES_EXECUTION = 2, "SCRIPT SUCCESS EXECUTION"
+        PROBLEME_EXECUTION = -2, "SCRIPT ECHEC EXECUTION"
   couverture = models.ImageField(upload_to='images/livres', blank=True)
   nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
@@ -248,8 +248,8 @@ class PropositionLivre(models.Model):
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
   nbre_pages = models.IntegerField(blank=False)
-  parties = models.JSONField(blank=True, null=True)
   nbre_chapitres = models.IntegerField(default= -1, blank=True) 
+  composition = models.JSONField(blank=True, null=True)
   
 
   class Meta:
@@ -282,6 +282,8 @@ class Livre(models.Model):
   maison_edition = models.CharField(max_length=250, blank=True)
   nbre_pages = models.IntegerField(blank=False)
   nbre_chapitres = models.IntegerField(default= -1)
+  composition = models.JSONField(blank=True, null=True)
+
 
   class Meta:
       ordering = ("nom",)
@@ -289,7 +291,7 @@ class Livre(models.Model):
       verbose_name_plural = _("Livres")
 
   def __str__(self):
-      return str(self.nom) + '_Actif' + str(self.actif) + '_Id' + str(self.id) + '_AreDirectChildrenChapitre' + str(self.are_direct_children_chapitres) +  '_NbDirectChildren' + str(self.number_of_direct_children) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige) + '_Pays' + str(self.pays)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
+      return str(self.nom) + '_Actif' + str(self.actif) + '_Id' + str(self.id) +  '_NbChapitres' + str(self.nbre_chapitres) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige) + '_Pays' + str(self.pays)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
    
 
 class PartieLivre(models.Model):
@@ -299,9 +301,9 @@ class PartieLivre(models.Model):
       CHAPITRE = 2, 'Chapitre'
       EXO=3, 'Exo'
     
-    nom = models.CharField(max_length=20)
+    nom = models.CharField(max_length=255, blank=True, null=True)
     rang = models.IntegerField(blank=False, null=False)
-    titre = models.CharField(max_length=255)
+    titre = models.CharField(max_length=255, blank=True, null=True)
     partie_parente = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_parties')
     livre = models.ForeignKey(Livre, on_delete=models.CASCADE, blank=True, null=True, related_name='parties')
     updated_at = models.DateTimeField(auto_now=True)
@@ -320,8 +322,7 @@ class PartieLivre(models.Model):
       while (partie and partie.partie_parente):
          partie = partie.partie_parente
       
-      return partie.category + '_Livre' + partie.livre.nom + '_IdLivre' + str(partie.livre.id) + '_Id' + str(self.id) + '_nom' + self.nom + '_rang' + str(self.rang)  
-   
+      return 'Category' + str(partie.category) + '_Livre' + partie.livre.nom + '_IdLivre' + str(partie.livre.id) + '_Id' + str(self.id) + '_nom' + str(self.nom) + '_titre' + str(self.titre) + '_rang' + str(self.rang)  
    
 
 class Solution(models.Model):

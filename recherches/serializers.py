@@ -222,7 +222,7 @@ class DossierSerializer(serializers.ModelSerializer):
 
 
 class LivreSerializer(serializers.ModelSerializer):
-    niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True, required=False)
+    niveaux = NiveauSerializerTreeDownUp(label='niveaux', many=True, read_only=True, required=False)
     matieres = MatiereSerializer(label='matieres', many=True, read_only=True, required=False)
     
     

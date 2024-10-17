@@ -1,0 +1,460 @@
+ 1  sudo apt-upgrade
+    2  sudo apt-get upgrade
+    3  sudo apt-get update
+    4  ls
+    5  ls
+    6  sudo apt-get install python3
+    7  sudo apt-get install python3-pip
+    8  sudo apt-get install virtualenv
+    9  ls
+   10  sudo apt-get install ufw
+   11  sudo ufw status
+   12  sudo ufw allow 22
+   13  sudo ufw allow 21
+   14  sudo ufw allow 80
+   15  sudo ufw allow 443
+   16  vi /etc/services
+   17  ps -aux | grep super
+   18  sudo kill -SIGTERM 21799
+   19  sudo kill -SIGTERM 21832
+   20  ps -aux | grep super
+   21  pkill guni
+   22  pkill gunicorn
+   23  sudo service nginx stop
+   24  sudo vi /etc/nginx/nginx.conf
+   25  cd ecolux-api/
+   26  ls
+   27  sudo cat /etc/nginx/nginx.conf
+   28  ls
+   29  vi nginx-conf.conf
+   30  sudo service nginx restart
+   31  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+   32  sudo -u postgres psql
+   33  ps -aux | grep guni
+   34  cd ecolux-api/
+   35  ls
+   36  ps -aux | grep super
+   37  sudo kill -SIGTERM 69454
+   38  sudo kill -SIGTERM 69563
+   39  pkill gunicorn
+   40  sudo service nginx stop
+   41  ù
+   42  vi ecolux/settings.py
+   43  sudo service nginx restart
+   44  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+   45  ps -aux | grep super
+   46  ps -aux | grep guni
+   47  cd ecolux-api/
+   48  ls
+   49  source VirtualEnvironment/bin/activate
+   50  pip install exponent_server_sdk
+   51  pip install django-extensions
+   52  vi ecolux/settings.py
+   53  vi scripts/send_notifications.py
+   54  py manage.py runscript scripts/send_notifications.py
+   55  python manage.py runscript scripts/send_notifications.py
+   56  ps -aux | grep super
+   57  sudo kill -SIGTERM 208182
+   58  sudo kill -SIGTERM 208252
+   59  ps -aux | grep super
+   60  pkill gunicorn
+   61  sudo service nginx restart
+   62  supervisord -c /etc/supervisor/supervisord.2.conf
+   63  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+   64  ps -aux | grep super
+   65  ps -aux | grep guni
+   66  sudo service nginx stop
+   67  ps -aux | grep super
+   68  sudo kill -SIGTERM 391033
+   69  sudo kill -SIGTERM 391072
+   70  pkill gunicorn
+   71  ps -aux | grep super
+   72  ps -aux | grep guni
+   73  sudo service nginx start
+   74  sudo service nginx status
+   75  ps -aux | grep ngin
+   76  sudo kill -SIGTERM 391498
+   77  sudo kill -SIGTERM 391499
+   78  sudo kill -SIGTERM 391500
+   79  ps -aux | grep ngin
+   80  sudo service nginx start
+   81  ps -aux | grep ngin
+   82  sudo service nginx status
+   83  ps -aux | grep super
+   84  sudo kill -SIGTERM 391494
+   85  ps -aux | grep super
+   86  ps -aux | grep guni
+   87  sudo service nginx status
+   88  ps -aux | grep guni
+   89  ps -aux | grep sup
+   90  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+   91  ps -aux | grep guni
+   92  ps -aux | grep sup
+   93  ps -aux | grep guni
+   94  vi /etc/supervisor/supervisord.2.conf
+   95  ps -aux | grep guni
+   96  history | grep super
+   97  ps -aux | grep sup
+   98  sudo kill -SIGTERM 391591
+   99  sudo kill -SIGTERM 391609
+  100  ps -aux | grep sup
+  101  ps -aux | grep guni
+  102  pkill gunicorn
+  103  sudo service nginx stop
+  104  sudo service nginx status
+  105  sudo service postgresql status
+  106  sudo service nginx restart
+  107  deactivate
+  108  history | grep super
+  109  q
+  110  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  111  ps -aux | grep guni
+  112  ifconfig
+  113  ping www.ecolux.app
+  114  source VirtualEnvironment/bin/activate
+  115  history | grep super
+  116  ps -aux | grep super
+  117  sudo kill -SIGTERM 391984
+  118  sudo kill -SIGTERM 392025
+  119  ps -aux | grep super
+  120  pkill gunicorn
+  121  py manage.py runserserver 127.0.0.1:5000
+  122  python manage.py runserserver 127.0.0.1:5000
+  123  pip install django-extensions
+  124  python manage.py runserserver 127.0.0.1:5000
+  125  vi ecolux/settings.py
+  126  python manage.py runserserver 127.0.0.1:5000
+  127  python manage.py runserver 127.0.0.1:5000
+  128  sudo service nginx restart
+  129  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  130  python manage.py runscript scripts/send_notifications.py
+  131  python manage.py runscript scripts/send_notifications.py -v2
+  132  python manage.py runscript scripts/send_notifications -v2
+  133  python manage.py runscript scripts/send_notifications.py -v2
+  134  ls
+  135  ls scripts/
+  136  vi scripts/__init__.py
+  137  rm -R scripts/__pycache__/
+  138  ls scripts/
+  139  python manage.py runscript scripts/send_notifications.py -v2
+  140  vi scripts/send_notifications.py
+  141  vi recherches/admin.py
+  142  vi recherches/models.py
+  143  vi scripts/send_notifications.py
+  144  pip install exponent_server_sdk
+  145  python manage.py runscript scripts/send_notifications.py -v2
+  146  vi scripts/send_notifications.py
+  147  ls scripts/send_notifications.py
+  148  ls scripts/
+  149  rm scripts/__init__.py
+  150  ls scripts/
+  151  touch scripts/__init__.py
+  152  ls scripts/
+  153  python manage.py runscript scripts/send_notifications.py -v2
+  154  python manage.py runscript scripts/send_notifications.py -v3
+  155  python manage.py runscript scripts/send_notifications -v3
+  156  python manage.py runscript send_notifications -v3
+  157  vi scripts/send_notifications.py
+  158  python manage.py runscript send_notifications -v3
+  159  vi scripts/send_notifications.py
+  160  cd ecolux-api/
+  161  vi scripts/send_notifications.py
+  162  cp scripts/send_notifications.py scripts/send_notifications_save.py
+  163  vi scripts/send_notifications.py
+  164  python manage.py runscript send_notifications -v3
+  165  source VirtualEnvironment/bin/activate
+  166  python manage.py runscript send_notifications -v3
+  167  vi scripts/send_notifications.py
+  168  python manage.py runscript send_notifications -v3
+  169  vi scripts/send_notifications.py
+  170  python manage.py runscript send_notifications -v3
+  171  vi scripts/send_notifications.py
+  172  python manage.py runscript send_notifications -v3
+  173  vi scripts/send_notifications.py
+  174  python manage.py runscript send_notifications -v3
+  175  vi scripts/send_notifications.py
+  176  python manage.py runscript send_notifications -v3
+  177  vi scripts/send_notifications.py
+  178  python manage.py runscript send_notifications -v3
+  179  vi scripts/send_notifications.py
+  180  python manage.py runscript send_notifications -v3
+  181  vi scripts/send_notifications.py
+  182  python manage.py runscript send_notifications -v3
+  183  vi scripts/send_notifications.py
+  184  python manage.py runscript send_notifications -v3
+  185  vi scripts/send_notifications_save.py
+  186  python manage.py runscript send_notifications_save -v3
+  187  vi scripts/send_notifications_save.py
+  188  python manage.py runscript send_notifications_save -v3
+  189  vi scripts/send_notifications_save.py
+  190  python manage.py runscript send_notifications_save -v3
+  191  vi scripts/send_notifications_save.py
+  192  vi scripts/send_notifications.py
+  193  vi scripts/send_notifications_save.py
+  194  cat scripts/send_notifications.py
+  195  for user in users:;         if user.expoNotifToken:
+  196  vi scripts/send_notifications_save.py
+  197  python manage.py runscript send_notifications_save -v3
+  198  vi scripts/send_notifications_save.py
+  199  python manage.py runscript send_notifications_save -v3
+  200  vi scripts/send_notifications_save.py
+  201  vi scripts/send_notifications.py
+  202  vi scripts/send_notifications_save.py
+  203  python manage.py runscript send_notifications_save -v3.
+  204  python manage.py runscript send_notifications_save -v3
+  205  vi scripts/send_notifications_save.py
+  206  python manage.py runscript send_notifications_save -v3
+  207  vi scripts/send_notifications_save.py
+  208  python manage.py runscript send_notifications_save -v3
+  209  vi scripts/send_notifications.py
+  210  python manage.py runscript send_notifications_save -v3
+  211  vi scripts/send_notifications_save.py
+  212  python manage.py runscript send_notifications_save -v3
+  213  vi scripts/send_notifications_save.py
+  214  python manage.py runscript send_notifications_save -v3
+  215  vi scripts/send_notifications_save.py
+  216  python manage.py runscript send_notifications_save -v3
+  217  vi scripts/send_notifications.py
+  218  vi ecolux/settings.py
+  219  python manage.py runscript send_notifications_save -v3
+  220  vi scripts/send_notifications_save.py
+  221  vi .env
+  222  python manage.py runscript send_notifications_save -v3
+  223  vi scripts/send_notifications_save.py
+  224  vi scripts/send_notifications.py
+  225  vi scripts/send_notifications_save.py
+  226  vi ecolux/settings.py
+  227  vi scripts/send_notifications_save.py
+  228  python manage.py runscript send_notifications_save -v3
+  229  vi scripts/send_notifications_save.py
+  230  python manage.py runscript send_notifications_save -v3
+  231  vi scripts/send_notifications_save.py
+  232  python manage.py runscript send_notifications_save -v3
+  233  vi scripts/send_notifications_save.py
+  234  vi .env
+  235  python manage.py runscript send_notifications_save -v3
+  236  vi .env
+  237  python manage.py runscript send_notifications_save -v3
+  238  vi scripts/send_notifications_save.py
+  239  python manage.py runscript send_notifications_save -v3
+  240  vi scripts/send_notifications_save.py
+  241  python manage.py runscript send_notifications_save -v3
+  242  vi scripts/send_notifications_save.py
+  243  python manage.py runscript send_notifications_save -v3
+  244  vi scripts/send_notifications_save.py
+  245  vi .env
+  246  vi scripts/send_notifications_save.py
+  247  python manage.py runscript send_notifications_save -v3
+  248  vi scripts/send_notifications.py
+  249  python manage.py runscript send_notifications -v3
+  250  python manage.py runscript send_notifications_save -v3
+  251  vi .env
+  252  python manage.py runscript send_notifications_save -v3
+  253  python manage.py runscript send_notifications -v3
+  254  python manage.py runscript send_notifications_save -v3
+  255  vi scripts/send_notifications.py
+  256  python manage.py runscript send_notifications_save -v3
+  257  python manage.py runscript send_notifications -v3
+  258  vi scripts/send_notifications.py
+  259  python manage.py runscript send_notifications -v3
+  260  vi scripts/send_notifications.py
+  261  python manage.py runscript send_notifications -v3
+  262  cd ecolux-api/
+  263  source VirtualEnvironment/bin/activate
+  264  python manage.py runscript send_notifications -v3
+  265  mv scripts/send_notifications_save.py scripts/send_notifications_method2.py
+  266  ls scripts/
+  267  vi scripts/send_notifications.py
+  268  python manage.py runscript send_notifications -v3
+  269  vi scripts/send_notifications.py
+  270  python manage.py runscript send_notifications -v3
+  271  cd ecolux-api/
+  272  ls
+  273  cd scripts/
+  274  ls
+  275  mv send_notifications.py users_with_expo_token.py
+  276  cp users_with_expo_token.py send_notifications.py
+  277  ls
+  278  vi users_with_expo_token.py
+  279  python manage.py runscript users_with_expo_token
+  280  cd ..
+  281  source VirtualEnvironment/bin/activate
+  282  python manage.py runscript scripts/users_with_expo_token
+  283  python manage.py runscript scripts/users_with_expo_token -v2
+  284  python manage.py runscript users_with_expo_token -v2
+  285  vi users_with_expo_token.py
+  286  vi scripts/users_with_expo_token.py
+  287  python manage.py runscript users_with_expo_token -v2
+  288  cd ecolux-api/
+  289  source VirtualEnvironment/bin/activate
+  290  vi scripts/users_with_expo_token.py
+  291  python manage.py runscript users_with_expo_token -v2
+  292  vi scripts/users_with_expo_token.py
+  293  python manage.py runscript users_with_expo_token -v2
+  294  vi scripts/users_with_expo_token.py
+  295  python manage.py runscript users_with_expo_token -v2
+  296  cd ecolux-api/
+  297  python manage.py runscript users_with_expo_token -v2
+  298  source VirtualEnvironment/bin/activate
+  299  python manage.py runscript users_with_expo_token -v2
+  300  vi scripts/send_notifications.py
+  301  python manage.py runscript send_notifications -v2
+  302  vi scripts/send_notifications.py
+  303  python manage.py runscript send_notifications -v2
+  304  vi scripts/send_notifications.py
+  305  python manage.py runscript send_notifications -v2
+  306  vi scripts/send_notifications.py
+  307  python manage.py runscript send_notifications -v2
+  308  vi scripts/send_notifications.py
+  309  python manage.py runscript send_notifications -v2
+  310  cd ecolux-api/
+  311  ls
+  312  cd ..
+  313  ps -aux | grep super
+  314  sudo kill -SIGTERM 392334
+  315  sudo kill -SIGTERM 392426
+  316  pkill gunicorn
+  317  ps -aux | grep super
+  318  sudo service nginx stop
+  319  ls
+  320  rm ecolux-api/recherches/views.py
+  321  mv views.py ecolux-api/recherches/
+  322  ls
+  323  sudo service nginx start
+  324  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  325  cd ecolux-api/
+  326  vi scripts/send_notifications.py
+  327  python manage.py runscript send_notifications -v2
+  328  source VirtualEnvironment/bin/activate
+  329  python manage.py runscript send_notifications -v2
+  330  vi scripts/send_notifications.py
+  331  python manage.py runscript send_notifications -v2
+  332  cd ecolux-api/
+  333  vi scripts/send_notifications.py
+  334  python manage.py runscript send_notifications -v2
+  335  source VirtualEnvironment/bin/activate
+  336  python manage.py runscript send_notifications -v2
+  337  ls
+  338  vi ecolux-api/ecolux/settings.py
+  339  ps -aux | super
+  340  cd ecolux-api/
+  341  source VirtualEnvironment/bin/activate
+  342  vi scripts/send_notifications.py
+  343  python manage.py runscript send_notifications -v2
+  344  vi scripts/send_notifications.py
+  345  cd ecolux-api/
+  346  vi scripts/send_notifications.py
+  347  python manage.py runscript send_notifications -v2
+  348  source VirtualEnvironment/bin/activate
+  349  python manage.py runscript send_notifications -v2
+  350  vi scripts/send_notifications.py
+  351  python manage.py runscript send_notifications -v2
+  352  vi scripts/send_notifications.py
+  353  python manage.py runscript send_notifications -v2
+  354  vi scripts/send_notifications.py
+  355  python manage.py runscript send_notifications -v2
+  356  vi scripts/send_notifications.py
+  357  python manage.py runscript send_notifications -v2
+  358  vi scripts/send_notifications.py
+  359  python manage.py runscript send_notifications -v2
+  360  vi scripts/send_notifications.py
+  361  python manage.py runscript send_notifications -v2
+  362  cd ecolux-api/
+  363  source VirtualEnvironment/bin/activate
+  364  vi scripts/send_notifications.py
+  365  python manage.py runscript send_notifications -v2
+  366  vi scripts/send_notifications.py
+  367  python manage.py runscript send_notifications -v2
+  368  vi scripts/send_notifications.py
+  369  python manage.py runscript send_notifications -v2
+  370  vi scripts/send_notifications.py
+  371  python manage.py runscript send_notifications -v2
+  372  vi scripts/send_notifications.py
+  373  python manage.py runscript send_notifications -v2
+  374  vi scripts/send_notifications.py
+  375  python manage.py runscript send_notifications -v2
+  376  cd ecolux-api/
+  377  source VirtualEnvironment/bin/activate
+  378  vi ecolux/settings.py
+  379  ps -aux | grep super
+  380  sudo kill -SIGTERM 533240
+  381  sudo kill -SIGTERM 533257
+  382  pkill gunicorn
+  383  sudo service nginx restart
+  384  4
+  385  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  386  ps -aux | grep super
+  387  vi ecolux/settings.py
+  388  cd ecolux-api/
+  389  source VirtualEnvironment/bin/activate
+  390  vi ecolux/settings.py
+  391  ps -aux | grep super
+  392  cd ecolux-api/
+  393  vi ecolux/settings.py
+  394  cd ecolux-api/
+  395  vi ecolux/settings.py
+  396  ps -aux | grep super
+  397  sudo kill -SIGTERM 534112
+  398  sudo kill -SIGTERM 534171
+  399  pkill gunicorn
+  400  sudo service nginx restart
+  401  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  402  ps -aux | grep gunivorn
+  403  ps -aux | grep gunicorn
+  404  cd ecolux-api/
+  405  vi ecolux/settings.py
+  406  ps -aux | grep super
+  407  sudo kill -SIGTERM 588277
+  408  sudo kill -SIGTERM 588302
+  409  pkill gunicorn
+  410  sudo service nginx restart
+  411  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  412  ps -aux | grep gunico
+  413  vi ecolux/settings.py
+  414  ps -aux | grep super
+  415  sudo kill -SIGTERM 589102
+  416  sudo kill -SIGTERM 589012
+  417  sudo kill -SIGTERM 589039
+  418  ps -aux | grep super
+  419  pkill gunicorn
+  420  sudo service nginx stop
+  421  cd ecolux-api/
+  422  ls
+  423  source VirtualEnvironment/bin/activate
+  424  sudo service nginx restart
+  425  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  426  exit
+  427  ps -aux | grep super
+  428  pkill -SIGTERM 36844
+  429  pkill -SIGTERM 370228
+  430  pkill -SIGTERM 37028
+  431  pkill -SIGTERM 36844
+  432  ps -aux | grep super
+  433  kill -SIGTERM 36844
+  434  ps -aux | grep super
+  435  sudo kill -SIGTERM 36844
+  436  sudo kill -SIGTERM 37028
+  437  ps -aux | grep super
+  438  sudo kill -SIGTERM 31568
+  439  ps -aux | grep super
+  440  ps -aux
+  441  ps -aux | grep super
+  442  sudo kill -SIGTERM 424
+  443  sudo kill -SIGTERM 1064
+  444  pkill gunicorn
+  445  sudo service nginx restart
+  446  sudo supervisord -c /etc/supervisor/supervisord.2.conf
+  447  ps -aux | grep super
+  448  pkill gunicorn
+  449  ps -aux | grep guni
+  450  ps -aux | grep super
+  451  sudo kill -SIGTERM 36844
+  452  sudo kill -SIGTERM 441
+  453  sudo kill -SIGTERM 1050
+  454  ps -aux | grep super
+  455  pkill gunicorn
+  456  ps -aux | grep guni
+  457  ps -aux | grep super
+  458  sudo kill -SIGTERM 15575
+  459  ps -aux | grep super
+  460  vi /etc/nginx/sites-available/ecolux-api
