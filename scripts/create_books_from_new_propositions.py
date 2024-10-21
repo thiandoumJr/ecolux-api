@@ -1,4 +1,4 @@
-from recherches.models import Utilisateur, PropositionLivre, Livre, PartieLivre
+from recherches.models import Utilisateur, PropositionLivre, Livre, Partie
 from requests.exceptions import ConnectionError, HTTPError
 
 
@@ -33,18 +33,18 @@ def create_parties_list(partie, livre, partie_parente, rang):
             number_of_children = 0
 
         print(number_of_children)
-        children_category = PartieLivre.CATEGORY.UNKNOWN
+        children_category = Partie.CATEGORY.UNKNOWN
         if 'children_category' in partie:
             children_category = partie['children_category']
 
         print(children_category)
-        category = PartieLivre.CATEGORY.UNKNOWN
+        category = Partie.CATEGORY.UNKNOWN
         if 'category' in partie:
             category = partie['category']
 
         print(category)
         print('#################')
-        new_partie = PartieLivre.objects.create(
+        new_partie = Partie.objects.create(
             nom=partie['nom'],
             rang=rang,
             titre=partie['titre'],
@@ -63,11 +63,15 @@ def create_parties_list(partie, livre, partie_parente, rang):
         print(new_partie.partie_parente)
 
         new_composition = {}
+        new_composition['id'] = new_partie.id
         new_composition['nom'] = new_partie.nom
         new_composition['rang'] = new_partie.rang
         new_composition['titre'] = new_partie.titre
-        new_composition['partie_parente'] = new_partie.partie_parente
-        new_composition['livre'] = new_partie.livre
+        if new_partie and new_partie.partie_parente:
+            new_composition['partie_parente'] = new_partie.partie_parente.id
+        else:
+            new_composition['partie_parente'] = None
+        new_composition['livre'] = new_partie.livre.id
         new_composition['number_of_children'] = new_partie.number_of_children
         new_composition['children_category'] = new_partie.children_category
         new_composition['category'] = new_partie.category
@@ -115,18 +119,21 @@ def create_books_from_new_propositions():
             print('good livre')
             # Definir les parties recursivement
             indexed_composition = create_parties_list(livre.composition, livre=livre, partie_parente=None, rang=1)
+
             print(indexed_composition)
             print("\n\n\n\n")
             print(livre.composition)
 
-           
+            livre.composition = indexed_composition
+            print("#############################")
             livre.matieres.set(proposition.matieres.all())
             livre.niveaux.set(proposition.niveaux.all())
             livre.pays.set(proposition.pays.all())
             
             livre.actif = True
+            print("@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@")
             livre.save()
-            
+            print("&&&&&&&&&&&&&&&&&&&&&&&&&&")
             proposition.etat = PropositionLivre.Etat.SUCCES_EXECUTION
             proposition.save()
         except Exception as e:

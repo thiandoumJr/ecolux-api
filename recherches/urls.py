@@ -3,7 +3,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList,
                               ChapitreDetail, ChapitreList, ExoDetail, ExoList, LivreDetail, LivreList,
                               MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingEmail, GetAllBooksWithRelatives, 
-                              GetBookWithRelatives, GetExoWithSolutionsFromChapter, GetAllNiveauxAndMatieres, NiveauView, 
+                              GetBookWithRelatives, GetSolutions, GetAllNiveauxAndMatieres, NiveauView, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
                               GetAllVARSolutionsView, GetAllBookPropositionsWithRelatives, BookPropositionView)
@@ -26,6 +26,7 @@ urlpatterns = [
          ChapitreDetail.as_view(), name="chapitre_detail"),
     path("livres/<int:pk>/<int:pk1>/<int:pk2>/",
          ExoDetail.as_view(), name="exo_detail"),
+    path("solutions/", GetSolutions.as_view(), name="solutions_list"),
     path("solutions/add/", SolutionUploadView.as_view(), name="solution_add"),
     path("solutions/add/<int:pk>/", SolutionUploadView.as_view(), name="solution_add_photos"),
     path("photosolution/", PhotoSolutionView.as_view(), name="photo_solution"),
@@ -49,10 +50,6 @@ urlpatterns = [
 
     path("niveaux-matieres/", GetAllNiveauxAndMatieres.as_view(), name="classe_matiere_list"),
 
-    path("chapitres/<int:pk>/", ChapitreDetail.as_view(), name="chapitre_detail"),
-    path("chapitres/", ChapitreList.as_view(), name="chapitre_list"),
-    path("exos/", GetExoWithSolutionsFromChapter.as_view(), name="exo_detail"),
-
     path("categories/<int:pk>/", CategorieDetail.as_view(), name="categorie_detail"),
     path("categories/", CategorieList.as_view(), name="categorie_list"),
 
@@ -60,8 +57,6 @@ urlpatterns = [
     path("utilisateurs/", UtilisateurList.as_view(), name="Utilisateur_list"),
     path('utilisateurs/exists/<str:email>/', IsExistingEmail.as_view(), name='is_existing_email'),
 
-    path("branches/<int:pk>/", BrancheDetail.as_view(), name="branche_detail"),
-    path("branches/", BrancheList.as_view(), name="branche_list"),
 
     path("niveaux/", NiveauView.as_view(), name="niveau_list"),
 

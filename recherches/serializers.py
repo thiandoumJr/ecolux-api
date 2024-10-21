@@ -6,7 +6,7 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Solution, Matiere, 
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
-                     PropositionLivre, PartieLivre)
+                     PropositionLivre, Partie, Celebrity)
 
 
 class PaysSerializer(serializers.ModelSerializer):
@@ -266,10 +266,10 @@ class LivreSerializer2(serializers.ModelSerializer):
       fields = '__all__'
 
 
-class PartieLivreSerializer(serializers.ModelSerializer):
+class PartieSerializer(serializers.ModelSerializer):
     
     class Meta:
-      model = PartieLivre
+      model = Partie
       fields = '__all__'
 
 class PropositionLivreSerializer(serializers.ModelSerializer):
@@ -402,3 +402,8 @@ class StoresLinkSerializer(serializers.ModelSerializer):
   class Meta:
     model = StoresLink
     fields = '__all__'
+
+class CelebritySerializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = Celebrity

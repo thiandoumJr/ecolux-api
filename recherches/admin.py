@@ -1,7 +1,7 @@
 from django.contrib import admin
 from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, Dossier, 
                                Livre, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
-                               PropositionLivre)
+                               PropositionLivre, Celebrity)
 
 admin.site.register(Niveau)
 admin.site.register(Statut)
@@ -19,3 +19,4 @@ admin.site.register(ProfilEleve)
 admin.site.register(Reputation)
 admin.site.register(Pays)
 admin.site.register(StoresLink)
+admin.site.register(Celebrity)

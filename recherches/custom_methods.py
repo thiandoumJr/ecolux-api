@@ -1,3 +1,12 @@
+from .models import (Celebrity)
+import random
+
+def select_random_celebrity(usage):
+    celebrities = Celebrity.objects.filter(usage=usage, active=True)
+    if (celebrities and (len(celebrities) > 0)):
+        picked_number = random.randint(0, len(celebrities) - 1)
+        return celebrities[picked_number]
+    return None
 
 def getListWithoutDuplicatedObject(liste):
     newListe = []

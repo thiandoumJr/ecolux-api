@@ -34,9 +34,10 @@ from PIL import Image as PILImage
 from django.conf import settings
 from ecolux.settings import APP_VERSION_IN_STORE
 from django.core.mail import send_mail
-from .custom_methods import (getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200)
+from .custom_methods import (getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200, select_random_celebrity)
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
-                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink)
+                     Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
+                     Partie, Celebrity)
 from .serializers import (
                           PropositionLivreSerializer,
                           LivreSerializer, LivreSerializer2,
@@ -48,9 +49,10 @@ from .serializers import (
                           CategorieSerializer,
                           VoteSerializer, VoteSerializer2,
                           PhotoSolutionSerializer,
-                          UserSerializer,
+                          UserSerializer, PartieSerializer,
                           StatutSerializer, VARSolutionSerializer,
-                          NiveauSerializer, NiveauSerializerTreeDownUp, NiveauSerializerTreeUpDown, StoresLinkSerializer)
+                          NiveauSerializer, NiveauSerializerTreeDownUp, NiveauSerializerTreeUpDown, 
+                          StoresLinkSerializer, CelebritySerializer)
 from .filters import (LivreFilter)
 from datetime import timedelta
 from paydunyaAPI.models import (Pass)
@@ -395,19 +397,35 @@ class AlertView(views.APIView):
         return Response("Error", status = status.HTTP_400_BAD_REQUEST)
 
 
+
 @permission_classes((IsAuthenticatedOrReadOnly,))
 class VoteView(views.APIView):
 
     def get(self, request, format=None):
       userId = request.query_params.get('userId')
       solutionIds = json.loads(request.query_params.get('solutionIds'))
-      if userId and solutionIds and (len(solutionIds)>0):
+      fromLivre = request.query_params.get('fromLivre')
+      fromEpreuve = request.query_params.get('fromEpreuve')
+      
+      if userId and solutionIds and (len(solutionIds)>0) and (fromLivre or fromEpreuve):
           userId = int(userId)
-          votes = Vote.objects.filter(utilisateur__id = userId, solution__id__in = solutionIds).order_by('-updated_at')
-          if (votes):
-            votesSerializer = VoteSerializer2(votes, many=True)
-            votes = votesSerializer.data
-          return Response(votes, status=status.HTTP_200_OK)
+
+          if fromLivre == "True" or fromLivre == "true":
+              fromLivre = True
+          else:
+              fromLivre = False
+
+          if fromEpreuve == "True" or fromEpreuve == "true":
+              fromEpreuve = True
+          else:
+              fromEpreuve = False
+
+          if (fromLivre or fromEpreuve):
+              votes = Vote.objects.filter(utilisateur__id = userId, solution__id__in = solutionIds).order_by('-updated_at')
+              if (votes):
+                votesSerializer = VoteSerializer2(votes, many=True)
+                votes = votesSerializer.data
+              return Response(votes, status=status.HTTP_200_OK)
       return Response("Not vote found", status=status.HTTP_404_NOT_FOUND) 
     
     def get_object (self, pk):
@@ -946,69 +964,89 @@ class GetAllNiveauxAndMatieres(views.APIView):
           return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
 
-class GetExoWithSolutionsFromChapter(views.APIView):
-    def get_object (self, idChapitre, numExo):
-       try:
-          return None#Exo.objects.get(chapitre__id=idChapitre, numero=numExo)
-       except Exception:#Exo.DoesNotExist:
-          return None
-       
-    def  get(self, request, format=None):
-        idChapitre = request.query_params.get('chapitre')
-        numExo = request.query_params.get('exo')
-        orderingStrategy = request.query_params.get('orderingStrategy')
-        user = request.user
+
+
+class GetSolutions(views.APIView):
+    def get(self, request, format=None):
         
-        if (not(idChapitre is None) and not(numExo is None) and not(orderingStrategy is None) and user and user.id):
-          idChapitre = int(idChapitre)
-          numExo = int(numExo)
-          orderingStrategy = int(orderingStrategy)
-          exo = self.get_object(idChapitre=idChapitre, numExo=numExo)
-          if (exo):
-            userSerializer = UtilisateurSerializer(user, context={"request": request})
+        try:
+            idPartie = request.query_params.get('partie')
+            idPays = request.query_params.get('pays')
+            fromLivre = request.query_params.get('fromLivre')
+            fromEpreuve = request.query_params.get('fromEpreuve')
+            orderingStrategy = request.query_params.get('orderingStrategy')
+            user = request.user
 
-            currentUserSolution = None
-            if (user.id):
-              currentUserSolution = Solution.objects.filter(exo=exo, utilisateur=user, indicatif__exact=user.indicatif).select_related("utilisateur")
-              if(currentUserSolution):
-                currentUserSolution = currentUserSolution[0]
-                CUSSerializer = SolutionSerializer2(currentUserSolution, many=False, context={"request": request})
-                currentUserSolution = CUSSerializer.data
+            if ((not (idPartie is None)) and (not (idPays is None)) and (not (orderingStrategy is None)) and (fromLivre or fromEpreuve) and (user and user.id)):
+                idPartie = int(idPartie)
+                idPays = int(idPays)
+                orderingStrategy = int(orderingStrategy)
 
-              
-            exoSerializer=None#exoSerializer = ExoSerializer(exo, many=False, context={"request": request})
-            
-            solutions = None
-            if orderingStrategy == Solution.OrderingStrategy.RECENCE:
-                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("-created_at").select_related("utilisateur")
-            elif orderingStrategy == Solution.OrderingStrategy.NB_VOTE:
-                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("-score").select_related("utilisateur")
-            elif orderingStrategy == Solution.OrderingStrategy.REPUTATION:
-                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
-            elif orderingStrategy == Solution.OrderingStrategy.HASARD:
-                solutions = Solution.objects.filter(exo=exo, active=True, indicatif__exact=user.indicatif).order_by("?").select_related("utilisateur")
+                if fromLivre == "True" or fromLivre == "true":
+                    fromLivre = True
+                else:
+                    fromLivre = False
+
+                if fromEpreuve == "True" or fromEpreuve == "true":
+                    fromEpreuve = True
+                else:
+                    fromEpreuve = False
+
+                
+                solutions = None
+                currentUserSolution = None
+                if fromLivre or fromEpreuve:
+                  partie = Partie.objects.get(id = idPartie)
+                  if (partie):
+
+                    userSerializer = UtilisateurSerializer(user, context={"request": request})
+                    
+                    partieSerializer = PartieSerializer(partie, many=False, context={"request": request})
+
+                    currentUserSolution = Solution.objects.filter(partie=partie, utilisateur=user).select_related("utilisateur")
+                    if currentUserSolution:
+                      currentUserSolution = currentUserSolution[0]
+                      CUSSerializer = SolutionSerializer2(currentUserSolution, many=False, context={"request": request})
+                      currentUserSolution = CUSSerializer.data
+          
+                    solutions = None
+                    if orderingStrategy == Solution.OrderingStrategy.RECENCE:
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("-created_at").select_related("utilisateur")
+                    elif orderingStrategy == Solution.OrderingStrategy.NB_VOTE:
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("-score").select_related("utilisateur")
+                    elif orderingStrategy == Solution.OrderingStrategy.REPUTATION:
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
+                    elif orderingStrategy == Solution.OrderingStrategy.HASARD:
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("?").select_related("utilisateur")
 
 
-            nbSolutions = 0
-            paginator = None
-            if (solutions):
-              nbSolutions = solutions.count()
-              paginator = PageNumberPagination()
-              paginator.page_size = 7
-              result_page = paginator.paginate_queryset(solutions, request)
-              solutions = result_page
-              solutionSerializer = SolutionSerializer2(solutions, many=True, context={"request": request}) 
-              solutions = solutionSerializer.data
-              
-              data = {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}
+                    nbSolutions = 0
+                    paginator = None
+                    if (solutions and (len(solutions)>0)):
+                      nbSolutions = solutions.count()
+                      paginator = PageNumberPagination()
+                      paginator.page_size = 7
+                      result_page = paginator.paginate_queryset(solutions, request)
+                      solutions = result_page
+                      solutionSerializer = SolutionSerializer2(solutions, many=True, context={"request": request}) 
+                      solutions = solutionSerializer.data
+                      
+                      data = {'partie': partieSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}
 
-              return paginator.get_paginated_response(data)
-            else:
-              data = {'results': {'exo': exoSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}}
-              return Response(data, status = HTTP_200_OK)       
-            
-        return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
-
+                      return paginator.get_paginated_response(data)
+                    else:                   
+                      
+                      celebrity = select_random_celebrity(Celebrity.Usage.POST_SOLUTION)
+                      celebritySerializer = CelebritySerializer(celebrity, many=False, context={'request': request})
+                      
+                      data = {'results': {'celebrity': celebritySerializer.data, 'partie': partieSerializer.data, 'solutions': solutions, 'nbSolutions': nbSolutions, 'maxSolutions': Solution.MAX_SOLUTION, 'currentUserSolution': currentUserSolution, 'user': userSerializer.data, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}}
+                      
+                      return Response(data, status = HTTP_200_OK)       
+                  
+            return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
+        except Exception:
+            return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
+   
 
 
 @permission_classes((AllowAny, ))
