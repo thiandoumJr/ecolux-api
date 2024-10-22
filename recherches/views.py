@@ -648,13 +648,13 @@ class PhotoSolutionView(views.APIView):
 class SolutionUploadView(views.APIView):
     def post(self, request, format=None):
       camera = int(request.data.get('camera'))
-      exoId = int(request.data.get('exoId'))
+      partieId = int(request.data.get('partieId'))
       user = request.user
-      if camera and exoId and user and user.id:
+      if camera and partieId and user and user.id:
         solution = None
         try:
-          exo=None#exo = Exo.objects.get(id = exoId)
-          solution = Solution.objects.create(camera=camera, exo=exo, utilisateur=user, indicatif=user.indicatif)
+          partie = Partie.objects.get(id = partieId)
+          solution = Solution.objects.create(camera=camera, partie=partie, utilisateur=user, pays=user.pays)
           solution.save()
           return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
         except Exception: 

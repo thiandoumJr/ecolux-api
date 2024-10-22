@@ -446,6 +446,7 @@ class Solution(models.Model):
   TAUX_LIMITE_SIGNALEMENT = 0.3
     
   partie = models.ForeignKey(Partie, related_name='solutions', on_delete=models.CASCADE, blank=False, null=True)
+  pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=True, null=True)
   score = models.IntegerField(blank=True, default=0)
   nb_telechargements = models.IntegerField(blank=True, default=0)
   vues = models.TextField(blank=True, default=";;;;;;;;;;;;;;;;;;;")
@@ -466,15 +467,16 @@ class Solution(models.Model):
       verbose_name_plural = _("Solutions")
 
   def __str__(self):
-      titre = ""
+      return str(self.id)
+      """titre = ""
       if self.utilisateur.username:
-        titre = titre + str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_Votes' + str(self.score) + '_@' + str(self.utilisateur.username) + '_Livre' + str(self.exo.chapitre.livre.nom) + '_Chap' + str(self.exo.chapitre.numero) + '_Exo' + str(self.exo.numero) + '_Utilisateur' + str(self.utilisateur.first_name) + '_Pays' + str(self.indicatif) + '_Niveau' + str(self.utilisateur.eleve.niveau.nom) + '_Classe' + str(self.utilisateur.eleve.classe.nom)
+        titre = titre + str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_Votes' + str(self.score) + '_@' + str(self.utilisateur.username) + '_Livre'  + '_Partie' + '_Utilisateur' + str(self.utilisateur.first_name) + '_Pays' + str(self.indicatif) + '_Niveau' + str(self.utilisateur.eleve.niveau.nom) + '_Classe' + str(self.utilisateur.eleve.classe.nom)
       else:
         titre = titre + str(self.id) + '_Cart' + str(self.carton) + '_Act' + str(self.active) + '_Sig' + str(self.nb_signalements) + '_Vues' + str(self.nb_vues) + '_Votes' + str(self.score) + '_@student' + str(self.utilisateur.id) + '_Livre' + str(self.exo.chapitre.livre.nom) + '_Chap' + str(self.exo.chapitre.numero) + '_Exo' + str(self.exo.numero) + '_Utilisateur' + str(self.utilisateur.first_name) + '_Pays' + str(self.indicatif) + '_Niveau' + str(self.utilisateur.eleve.niveau.nom) + '_Classe' + str(self.utilisateur.eleve.classe.nom)
 
       if self.utilisateur.eleve.branche:
          titre = titre + self.utilisateur.eleve.branche.nom
-      return titre
+      return titre"""
   
 class PhotoSolution(models.Model):
   solution = models.ForeignKey(Solution, related_name='photos', on_delete=models.CASCADE, blank=False)
@@ -598,7 +600,7 @@ class Celebrity(models.Model):
       verbose_name_plural = _("Celebrities")
 
     def __str__(self):
-      return self.name
+      return self.name + '  (active' + str(self.active) + ' & trueSpeech' + str(self.true_speech) + ')'
 
 
 
