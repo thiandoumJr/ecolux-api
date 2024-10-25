@@ -6,7 +6,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               GetBookWithRelatives, GetSolutions, GetAllNiveauxAndMatieres, NiveauView, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
-                              GetAllVARSolutionsView, GetAllBookPropositionsWithRelatives, BookPropositionView)
+                              GetAllVARSolutionsView, GetAllBookPropositionsWithRelatives, BookPropositionView, VisitedExosView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -30,6 +30,7 @@ urlpatterns = [
     path("solutions/add/", SolutionUploadView.as_view(), name="solution_add"),
     path("solutions/add/<int:pk>/", SolutionUploadView.as_view(), name="solution_add_photos"),
     path("photosolution/", PhotoSolutionView.as_view(), name="photo_solution"),
+    path("exos-visited/", VisitedExosView.as_view(), name="exos_visited"),
     path("votes/", VoteView.as_view(), name="votes"),
     path("alertes/", AlertView.as_view(), name="alertes"),
     path("vues/", VuesView.as_view(), name="vues"),

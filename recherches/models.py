@@ -201,10 +201,12 @@ class ProfilEleve(models.Model):
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   reputation = models.IntegerField(blank=True, default=0)
+  moyenne_ecole_sur_20 = models.FloatField(blank=True, default=0)
   nb_premiers_votes = models.IntegerField(blank=True, default=0)
   utilisateur = models.OneToOneField(Utilisateur, related_name='eleve', on_delete=models.CASCADE, blank=False, null=False)
   authorizations = models.ManyToManyField(Matiere, blank=True)  
   retributions = models.TextField(blank=True, default=";;;;;;;;;")
+  green_card = models.BooleanField(default=False)
 
 
   def __str__(self):
@@ -390,6 +392,7 @@ class Partie(models.Model):
     ouverture_solution = models.BooleanField(default=True)
     children_category = models.IntegerField(blank=False, choices=CATEGORY.choices, default=CATEGORY.UNKNOWN)
     category = models.IntegerField(blank=False, choices=CATEGORY.choices, default=CATEGORY.UNKNOWN)
+    extra_data = models.JSONField(blank=True, null=True)
 
     def __str__(self):
       partie = None
@@ -407,7 +410,7 @@ class Partie(models.Model):
         documentation_name = '_stEpreuve' + partie.epreuve.sous_type.nom + '_IdEpreuve' + str(partie.epreuve.id)
 
       
-      return 'Category' + str(partie.category) + documentation_name + '_nom' + str(self.nom) + '_titre' + str(self.titre) + '_rang' + str(self.rang)  
+      return 'Category' + str(partie.category) + documentation_name + '_nom' + str(self.nom) + '_titre' + str(self.titre) + '_rang' + str(self.rang) + '_id' + str(self.id)
    
 
 class Solution(models.Model):

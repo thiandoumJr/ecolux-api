@@ -302,6 +302,77 @@ class UserView(views.APIView):
           
 
 
+class VisitedExosView(views.APIView):
+    def post(self, request, format=None):
+        try:
+            user = request.user
+            ids = request.query_params.get('ids')
+            
+            if ((not(ids is None)) and user and user.id and user.pays):
+              ids = json.loads(ids)
+              parties = Partie.objects.filter(Q(id__in=ids))
+              
+              for partie in parties:
+                if (partie.extra_data):
+                  print("extra_data is here")
+                  if (partie.extra_data["visiteurs"]):
+                    print("visiteurs too")
+                    visiteurs = partie.extra_data["visiteurs"]
+                    index = -1
+                    found = False
+                    
+                    for i in range(0, len(visiteurs)):
+                      visite = visiteurs[i]
+                      if (visite and (visite["idPays"] == user.pays.id)):
+                        found = True
+                        index = i
+          
+                    if ((index > -1) and found):
+                      print("found")
+                      visite = visiteurs[index]
+                      if (visite["idVisiteurs"]):
+                        if (not (user.id in visite["idVisiteurs"])):
+                          visite["idVisiteurs"].pop(0)
+                          visite["idVisiteurs"].append(user.id)
+                          visite["nbVisiteurs"] = visite["nbVisiteurs"] + 1
+                        else:
+                          visite = {
+                            "idPays": user.pays.id,
+                            "idVisiteurs": ([0]*19) + [user.id],
+                            "nbVisiteurs": 1
+                          }
+                    else:
+                      print("not found")
+                      visiteurs.append({
+                        "idPays": user.pays.id,
+                        "idVisiteurs": ([0]*19) + [user.id],
+                        "nbVisiteurs": 1
+                      })
+                  else:
+                    print("not visiteurs")
+                    partie.extra_data["visiteurs"] = [{
+                      "idPays": user.pays.id,
+                      "idVisiteurs": ([0]*19) + [user.id],
+                      "nbVisiteurs": 1
+                    }]
+                
+                else:
+                  print("not extra_data")
+                  partie.extra_data = {
+                     "visiteurs": [{
+                        "idPays": user.pays.id,
+                        "idVisiteurs": ([0]*19) + [user.id],
+                        "nbVisiteurs": 1
+                      }]
+                    }
+                
+                partie.save()
+                                         
+            return Response('Visit saved', status=status.HTTP_201_CREATED)
+        
+        except Exception:
+            return Response('Error', status=status.HTTP_400_BAD_REQUEST)
+
 class VuesView(views.APIView):
     def post(self, request, format=None):
         idSolution = request.query_params.get('idSolution')
@@ -1008,16 +1079,18 @@ class GetSolutions(views.APIView):
                       currentUserSolution = currentUserSolution[0]
                       CUSSerializer = SolutionSerializer2(currentUserSolution, many=False, context={"request": request})
                       currentUserSolution = CUSSerializer.data
+
+                    pays = Pays.objects.get(id=idPays)
           
                     solutions = None
                     if orderingStrategy == Solution.OrderingStrategy.RECENCE:
-                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("-created_at").select_related("utilisateur")
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & Q(pays=pays)).order_by("-created_at").select_related("utilisateur")
                     elif orderingStrategy == Solution.OrderingStrategy.NB_VOTE:
-                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("-score").select_related("utilisateur")
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & Q(pays=pays)).order_by("-score", "-utilisateur__eleve__moyenne_ecole_sur_20").select_related("utilisateur")
                     elif orderingStrategy == Solution.OrderingStrategy.REPUTATION:
-                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("-utilisateur__eleve__reputation").select_related("utilisateur")
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & Q(pays=pays)).order_by("-utilisateur__eleve__reputation", "-utilisateur__eleve__moyenne_ecole_sur_20").select_related("utilisateur")
                     elif orderingStrategy == Solution.OrderingStrategy.HASARD:
-                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & ~Q(utilisateur__pays=None) & Q(utilisateur__pays__id=idPays)).order_by("?").select_related("utilisateur")
+                        solutions = Solution.objects.filter(Q(partie=partie) & Q(active=True) & Q(pays=pays)).order_by("?").select_related("utilisateur")
 
 
                     nbSolutions = 0
@@ -1046,6 +1119,7 @@ class GetSolutions(views.APIView):
             return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
         except Exception:
             return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
+        
    
 
 
