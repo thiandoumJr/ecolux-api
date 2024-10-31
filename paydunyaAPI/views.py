@@ -16,12 +16,14 @@ import json, hashlib
 from django.utils import timezone
 from datetime import timedelta
 from paydunyaAPI.models import (PaydunyaPaymentModel, Pass, PaydunyaIPNModel)
-from recherches.models import Utilisateur
+from recherches.models import (Utilisateur, Celebrity)
 from paydunyaAPI.serializers import PaydunyaPaymentSerializer, PassSerializer
-from recherches.serializers import UtilisateurSerializer
+from recherches.serializers import (UtilisateurSerializer, CelebritySerializer) 
 from ecolux.settings import PAYDUNYA_ACCESS_TOKENS, PAYDUNYA_STORE_INFOS, ALLOWED_HOSTS, APP_VERSION_IN_STORE
 import paydunya
 import socket   
+from recherches.custom_methods import (select_random_celebrity)
+
 
 @permission_classes((AllowAny, ))
 class CheckPaymentView(views.APIView):
@@ -84,14 +86,20 @@ class PassView(views.APIView):
                 user.save()
                 
                 passInfo = Pass.objects.all().prefetch_related('pays_pay_and_pass')
-                passInfo = passInfo[0]
+                if passInfo and (len(passInfo) > 0):
+                  passInfo = passInfo[0]
                 passInfo = PassSerializer(passInfo, many=False).data
                 user = UtilisateurSerializer(user, many=False, context={"request": request}).data
+
+                celebrity = select_random_celebrity(Celebrity.Usage.PAY_PASS)
+                celebritySerializer = CelebritySerializer(celebrity, many=False, context={'request': request})
+                
                 data = {'passInfo': passInfo, 'bail': Pass.PASS_BAIL
                         , 'amount_fcfa': Pass.AMOUNT_FCFA, 'amount_dollar': Pass.AMOUNT_DOLLAR
                         , 'STRATEGY_PASS_SUPPORTER': Pass.Strategy.PASS_SUPPORTER
                         , 'STRATEGY_PAY_AND_PASS': Pass.Strategy.PAY_AND_PASS
-                        , 'user': user, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE}
+                        , 'user': user, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE
+                        , 'celebrity': celebritySerializer.data}
                 return Response(data, status=HTTP_200_OK)
             except Exception:
                 return Response('error', status=HTTP_400_BAD_REQUEST)

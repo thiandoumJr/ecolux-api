@@ -6,7 +6,8 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Solution, Matiere, 
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
-                     PropositionLivre, Partie, Celebrity)
+                     PropositionLivre, Partie, Celebrity, EcoluxCompany, Epreuve, TypeEpreuve, Ecole, Localite, Document)
+
 
 
 class PaysSerializer(serializers.ModelSerializer):
@@ -14,15 +15,18 @@ class PaysSerializer(serializers.ModelSerializer):
     fields = '__all__'
     model = Pays
 
+
 class NiveauSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
     model = Niveau
 
+
 class NiveauSerializer2(serializers.ModelSerializer):
   class Meta:
     fields = ['id', 'nom', 'rang']
     model = Niveau
+
 
 class NiveauSerializerTreeDownUp(serializers.ModelSerializer) : 
     niveau_parent = serializers.SerializerMethodField('get_niveau_parent_tree')
@@ -35,6 +39,7 @@ class NiveauSerializerTreeDownUp(serializers.ModelSerializer) :
     class Meta:
       fields = '__all__'
       model = Niveau
+
     
 class NiveauSerializerTreeUpDown(serializers.ModelSerializer) : 
     sous_niveaux = serializers.SerializerMethodField('get_sous_niveaux_tree')
@@ -54,26 +59,115 @@ class NiveauSerializerTreeUpDown(serializers.ModelSerializer) :
       fields = '__all__'
       model = Niveau
 
-class StatutSerializer(serializers.ModelSerializer):
+
+
+class TypeEpreuveSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
-    model = Statut
+    model = TypeEpreuve
 
-class StatutSerializer2(serializers.ModelSerializer):
-  class Meta:
-    exclude = ['created_at', 'updated_at']
-    model = Statut
+class TypeEpreuveSerializerTreeUpDown(serializers.ModelSerializer) : 
+    sous_types_epreuves = serializers.SerializerMethodField('get_sous_types_epreuves_tree')
+    def get_sous_types_epreuves_tree(self, obj):
+        #indicatif = self.context.get('indicatif', None)
+      
+        if obj.sous_types_epreuves.exists():
+            # Filter based on the extra parameter
+            sous_types_epreuves_queryset = obj.sous_types_epreuves.all()
+            return TypeEpreuveSerializerTreeUpDown(sous_types_epreuves_queryset, many=True, context=self.context).data
+        return None
+    
+    class Meta:
+      fields = '__all__'
+      model = TypeEpreuve
 
 
-class PhotoSolutionSerializer(serializers.ModelSerializer):
+class TypeEpreuveSerializerTreeDownUp(serializers.ModelSerializer):
+    type_epreuve_parent = serializers.SerializerMethodField('get_type_epreuve_parent_tree')
+    def get_type_epreuve_parent_tree(self, obj) :
+        if(obj.type_epreuve_parent) :
+            return TypeEpreuveSerializerTreeDownUp(obj.type_epreuve_parent).data
+        else:
+          return None
+    
+    class Meta:
+      fields = '__all__'
+      model = TypeEpreuve
+
+
+class LocaliteSerializer(serializers.ModelSerializer) :
+    class Meta:
+        fields = '__all__'
+        model = Localite
+
+
+class LocaliteSerializerTreeUpDown(serializers.ModelSerializer) : 
+    sous_localites = serializers.SerializerMethodField('get_sous_localites_tree')
+    def get_sous_localites_tree(self, obj):
+        #indicatif = self.context.get('indicatif', None)
+      
+        if obj.sous_localites.exists():
+            # Filter based on the extra parameter
+            sous_localites_queryset = obj.sous_localites.all()
+            return LocaliteSerializerTreeUpDown(sous_localites_queryset, many=True, context=self.context).data
+        return None
+    
+    class Meta:
+      fields = '__all__'
+      model = Localite
+
+
+class LocaliteSerializerTreeDownUp(serializers.ModelSerializer):
+    localite_parente = serializers.SerializerMethodField('get_localite_parente_tree')
+    def get_localite_parente_tree(self, obj) :
+        if(obj.localite_parente) :
+            return LocaliteSerializerTreeDownUp(obj.localite_parente).data
+        else:
+          return None
+    
+    class Meta:
+      fields = '__all__'
+      model = Localite
+
+
+class PartieSerializer(serializers.ModelSerializer):
+    class Meta:
+      model = Partie
+      fields = '__all__'
+
+class PartieSerializerTreeUpDown(serializers.ModelSerializer) : 
+    sous_parties = serializers.SerializerMethodField('get_sous_parties_tree')
+    def get_sous_parties_tree(self, obj):
+        #indicatif = self.context.get('indicatif', None)
+      
+        if obj.sous_parties.exists():
+            # Filter based on the extra parameter
+            sous_parties_queryset = obj.sous_parties.all()
+            return PartieSerializerTreeUpDown(sous_parties_queryset, many=True, context=self.context).data
+        return None
+    
+    class Meta:
+      fields = '__all__'
+      model = Partie
+
+
+class PartieSerializerTreeDownUp(serializers.ModelSerializer):
+    partie_parente = serializers.SerializerMethodField('get_partie_parente_tree')
+    def get_partie_parente_tree(self, obj) :
+        if(obj.partie_parente) :
+            return PartieSerializerTreeDownUp(obj.partie_parente).data
+        else:
+          return None
+    
+    class Meta:
+      fields = '__all__'
+      model = Partie
+
+
+class DocumentSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
-    model = PhotoSolution
-
-class PhotoDocumentSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = PhotoDocument  
+    model = Document
 
 
 
@@ -97,6 +191,43 @@ class MatiereSerializer2(serializers.ModelSerializer):
   class Meta:
     exclude = ['description', 'created_at', 'updated_at']
     model = Matiere
+
+
+class EcoleSerializer(serializers.ModelSerializer) :
+    class Meta:
+        model = Ecole
+        fields = '__all__'
+        
+
+class EcoleSerializer2(serializers.ModelSerializer) :
+    localite = LocaliteSerializer(label='localite', many=False, read_only=True)
+    class Meta:
+        model = Ecole
+        fields = '__all__'
+
+
+
+class StatutSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Statut
+
+class StatutSerializer2(serializers.ModelSerializer):
+  class Meta:
+    exclude = ['created_at', 'updated_at']
+    model = Statut
+
+
+class PhotoSolutionSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = PhotoSolution
+
+class PhotoDocumentSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = PhotoDocument  
+
 
 
 class ProfilEleveSerializer(serializers.ModelSerializer):
@@ -266,11 +397,19 @@ class LivreSerializer2(serializers.ModelSerializer):
       fields = '__all__'
 
 
-class PartieSerializer(serializers.ModelSerializer):
-    
-    class Meta:
-      model = Partie
-      fields = '__all__'
+
+class EpreuveSerializer(serializers.ModelSerializer) :
+    niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True)
+    ecole = EcoleSerializer(label='ecole', many=False, read_only=True)
+    matieres = MatiereSerializer(label='matieres', many=True, read_only=True)
+    type_epreuve = TypeEpreuveSerializer(label='type_epreuve', many=False, read_only=True)
+    documents = DocumentSerializer(label='documents', many=True, read_only=True)
+        
+    class Meta :
+        model = Epreuve
+        fields = '__all__'
+
+
 
 class PropositionLivreSerializer(serializers.ModelSerializer):
     
@@ -407,3 +546,9 @@ class CelebritySerializer(serializers.ModelSerializer):
     class Meta:
         fields = '__all__'
         model = Celebrity
+
+
+class EcoluxCompanySerializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = EcoluxCompany

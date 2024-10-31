@@ -6,11 +6,36 @@ from django.contrib.auth.models import AbstractUser
 from .custom_classes import CustomUserManager
 
 
+
+class ShoppingZone(models.Model) :
+  nom = models.CharField(max_length=250, null=False, blank=False, unique=True)
+  active = models.BooleanField(default=False)
+
+  def __str__ (self) :
+    return self.nom + '_' + str(self.active) 
+    
+
+class Localite(models.Model) :
+  nom = models.CharField(max_length=250, null=False, blank=False)    
+  localite_parente = models.ForeignKey('self', on_delete = models.SET_NULL, blank=True, null=True, related_name='sous_localites')
+  shopping_zone = models.ForeignKey(ShoppingZone, on_delete = models.SET_NULL, blank=True, null=True, related_name = 'localites')
+    
+  def __str__(self) : 
+    val = str(self.id)
+    localite = self
+    while(localite):
+      val = val + localite.nom + "_"
+      localite = localite.localite_parente
+    return val
+
+
 class Pays(models.Model):
   indicatif = models.CharField(blank=False, unique=True, max_length=5)
   nom = models.CharField(blank=False, unique=True, max_length=250)
   code = models.CharField(blank=False, unique=True, max_length=7)
   tel = models.IntegerField(blank=False)
+  drapeau = models.ImageField(upload_to='images/flags', blank=True)
+  localite = models.OneToOneField(Localite, on_delete = models.SET_NULL, blank=True, null=True, related_name='pays')  
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   class Meta:
@@ -32,9 +57,9 @@ class Niveau(models.Model):
   rang = models.IntegerField(blank=False)
   nom = models.CharField(blank=False, max_length=250)
   niveau_parent = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_niveaux')
-  groupe_equivalent = models.ForeignKey(GroupeEquivalent, on_delete=models.SET_NULL, blank=True, null=True, related_name='niveaux')
+  groupe_equivalent = models.ForeignKey(GroupeEquivalent, on_delete=models.SET_NULL, blank=True, null=True, related_name='niveaux_group')
   description = models.TextField(blank=True)
-  pays = models.ManyToManyField(Pays, blank=True)
+  pays = models.ManyToManyField(Pays, blank=True, related_name='niveaux_pays')
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   class Meta:
@@ -94,69 +119,23 @@ class Matiere(models.Model):
 
   def __str__(self):
     return self.nom + '_' + self.niveaux.all()[0].nom
-  
+   
 
 
 class Ecole(models.Model):
   photo = models.ImageField(upload_to='images/ecoles', blank=True)
   nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
+  localite = models.ForeignKey(Localite, on_delete = models.SET_NULL, blank=True, null=True, related_name='ecoles')  
   description = models.TextField(blank=True)
-  pays = models.ForeignKey(
-      Pays, on_delete=models.SET_NULL, blank=False, null=True)
+  pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=False, null=True, related_name='ecoles')
   adresse = models.CharField(max_length=250, blank=True)
-  gps = models.CharField(max_length=50, blank=True)
-  niveaux = models.ManyToManyField(Niveau, blank=True)
+  localisation = models.URLField(max_length=50, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
   def __str__(self):
-    return self.nom + '_' + self.niveaux.all()[0].nom
-
-
-''' class SousQuestion(models.Model):
-  numero = models.IntegerField()
-  titre = models.CharField(max_length=150, blank=False)
-  description = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  #corrections = models.ManyToManyField(Propos_Correction, blank=True)
-
-  class Meta:
-      ordering = ("numero",)
-      verbose_name = _("Sous Question")
-      verbose_name_plural = _("Sous Questions")
-
-  def __str__(self):
-      return self.titre '''
-
-''' class Question(models.Model):
-  numero = models.IntegerField()
-  titre = models.CharField(max_length=150, blank=False)
-  description = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-  sous_questions = models.ManyToManyField(SousQuestion, blank=True)
-  #corrections = models.ManyToManyField(Propos_Correction, blank=True, null=True)
-
-  class Meta:
-      ordering = ("numero",)
-      verbose_name = _("Question")
-      verbose_name_plural = _("Questions")
-
-  def __str__(self):
-      return self.titre '''
-    
-# class Photos(models.Model):  
-#   question = models.ForeignKey(
-#         Question, on_delete=models.CASCADE, blank=True, null=True)
-#   sous_question = models.ForeignKey(
-#         SousQuestion, on_delete=models.CASCADE, blank=True, null=True)
-#   updated_at = models.DateTimeField(auto_now=True)
-#   created_at = models.DateTimeField(auto_now_add=True)
-
-#   class Meta:
-#     ordering = ['updated_at']
+    return self.nom
 
 
     
@@ -237,7 +216,7 @@ class PropositionLivre(models.Model):
   aliases = models.CharField(max_length=250, blank=True)
   etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
   message = models.TextField(blank=True)
-  date_publication = models.DateTimeField(blank=True, null=True)
+  date_publication = models.DateField(blank=True, null=True)
   edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
   est_corrige = models.BooleanField(default=False, blank=True)
@@ -271,7 +250,7 @@ class Livre(models.Model):
   aliases = models.CharField(max_length=250, blank=True)
   actif = models.BooleanField(default=False)
   proposition_origine = models.OneToOneField(PropositionLivre, on_delete=models.SET_NULL, related_name='livre', blank=True, null=True)
-  date_publication = models.DateTimeField(blank=True, null=True)
+  date_publication = models.DateField(blank=True, null=True)
   edition = models.CharField(max_length=50, blank=True)
   description = models.TextField(blank=True)
   est_corrige = models.BooleanField(default=False)
@@ -300,77 +279,99 @@ class Livre(models.Model):
 
 class TypeEpreuve(models.Model):
   rang = models.IntegerField(blank=False, null=True)
-  nom = models.CharField(max_length=100, blank=False)
-  description = models.TextField(blank=True)
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  class Meta:
-    ordering = ['rang']
-
-  def __str__(self):
-    return self.nom
-
-
-class SousTypeEpreuve(models.Model):
-  rang = models.IntegerField(blank=False, null=True)
   nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
+  est_pour_eleves_dune_seule_ecole  = models.BooleanField(default = False)
   description = models.TextField(blank=True)
-  type = models.ForeignKey(
-      TypeEpreuve, on_delete=models.CASCADE, blank=False, null=True)
-  pays = models.ManyToManyField(Pays, blank=True)
   multiple = models.BooleanField(blank=False, default=False)
-  niveaux = models.ManyToManyField(Niveau, blank=True)
+  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'tests_niveaux')
+  pays = models.ManyToManyField(Pays, blank=True, related_name = 'tests_pays')
+  type_epreuve_parent = models.ForeignKey('self', on_delete = models.CASCADE, blank = True, null = True, related_name = 'sous_types_epreuves')
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
+  def __str__(self) :
+    val = self.nom
+    if(self.pays) :
+      pays = self.pays.all()
+      if(len(pays) > 0) :
+        val = val + '_' + pays[0].nom + '_rang' + str(self.rang)
+    return val
+  
   class Meta:
     ordering = ['rang']
 
-  def __str__(self):
-    return self.nom + '_' + self.niveaux.all()[0].nom
-
-
-class Epreuve(models.Model):
+class PropositionEpreuve(models.Model):
   class Etat(models.IntegerChoices):
-        EN_COURS_DE_TRAITEMENT = 0
-        ACCEPTE = 1
-        REJETE = -1
+      A_TRAITER = 0, "A_TRAITER"
+      ACCEPTE = 1, "ACCEPTEE"
+      REJETE = -1, "REJETEE"
+      SUCCES_EXECUTION = 2, "SCRIPT SUCCESS EXECUTION"
+      PROBLEME_EXECUTION = -2, "SCRIPT ECHEC EXECUTION"
+  
+  titre = models.CharField(max_length=250, blank=True, null=True)
+  numero = models.IntegerField(blank=False)
+  annee_scolaire = models.CharField(max_length=9, blank=False)
+  date_publication = models.DateField(null=True, blank=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
   ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=False, null=True)
-  sous_type = models.ForeignKey(SousTypeEpreuve, on_delete=models.SET_NULL, blank=False, null=True)
-  motif_rejet = models.CharField(max_length=250, blank=True)
-  date_evaluation = models.DateField(null=True, blank=True)
-  etat = models.IntegerField(blank=True, default=Etat.EN_COURS_DE_TRAITEMENT, choices=Etat.choices)
-  numero = models.IntegerField(blank=False)
-  annee_scolaire = models.CharField(max_length=9, blank=False)
-  pdf = models.FileField(upload_to='fichiers/epreuves', blank=True)
+  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=False, null=True)
+  etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
+  message = models.TextField(blank=True)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+  phone_number_author = models.CharField(max_length=20, blank=True)
   nbre_parties = models.IntegerField(blank=False)
   description = models.TextField(blank=True)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
-  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
+  composition = models.JSONField(blank=True, null=True)
+
+  class Meta:
+      verbose_name = _("Proposition_Epreuve")
+      verbose_name_plural = _("Propositions_Epreuves")
+
+  def __str__(self):
+      return str(self.id) + '_' + str(self.type_epreuve.nom) + '_Etat' + str(self.etat) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
+  
+
+class Epreuve(models.Model):
+  titre = models.CharField(max_length=250, blank=True, null=True)
+  numero = models.IntegerField(blank=False)
+  annee_scolaire = models.CharField(max_length=9, blank=False)
+  actif = models.BooleanField(default=False)
+  date_publication = models.DateField(null=True, blank=True)
+  matieres = models.ManyToManyField(Matiere, blank=True)
+  niveaux = models.ManyToManyField(Niveau, blank=True)
+  pays = models.ManyToManyField(Pays, blank=True)
+  ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=False, null=True)
+  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=False, null=True)
+  nbre_parties = models.IntegerField(blank=False)
+  description = models.TextField(blank=True)
+  est_corrige = models.BooleanField(default=False)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+  composition = models.JSONField(blank=True, null=True)
 
   class Meta:
       verbose_name = _("Epreuve")
       verbose_name_plural = _("Epreuves")
 
   def __str__(self):
-      return str(self.id) + '_' + str(self.sous_type.nom) + '_Etat' + str(self.etat) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
+      return str(self.id) + '_' + str(self.type_epreuve.nom) + '_Actif' + str(self.actif) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
   
 
-class PhotoEpreuve(models.Model):
-  epreuve = models.ForeignKey(Epreuve, related_name='photos', on_delete=models.CASCADE, blank=False)
-  numero = models.IntegerField(blank=False) 
-  url = models.ImageField(upload_to='images/epreuves', blank=False)
 
-  def __str__(self):
-      return 'Epreuve' + str(self.epreuve.id) + '_Photo' + str(self.numero) + '_Id' + str(self.id)
-  
+class Document(models.Model) :
+    image = models.ImageField(upload_to = 'images/epreuves')
+    pdf = models.FileField(upload_to = 'fichiers/epreuves')
+    numero = models.IntegerField(blank = False, null = False)
+    epreuve = models.ForeignKey(Epreuve, on_delete = models.CASCADE, blank = False, null = False, related_name = 'documents')
+
+    def __str__(self):
+      return 'Epreuve' + str(self.epreuve.id) + '_N°' + str(self.numero) + '_Id' + str(self.id)
 
 
 class Partie(models.Model):
@@ -384,8 +385,8 @@ class Partie(models.Model):
     rang = models.IntegerField(blank=False, null=False)
     titre = models.CharField(max_length=255, blank=True, null=True)
     partie_parente = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True, related_name='sous_parties')
-    livre = models.ForeignKey(Livre, on_delete=models.CASCADE, blank=True, null=True, related_name='parties_livre')
-    epreuve = models.ForeignKey(Epreuve, on_delete=models.CASCADE, blank=True, null=True, related_name='parties_epreuve')
+    livre = models.ForeignKey(Livre, on_delete=models.CASCADE, blank=True, null=True, related_name='parties')
+    epreuve = models.ForeignKey(Epreuve, on_delete=models.CASCADE, blank=True, null=True, related_name='parties')
     updated_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
     number_of_children = models.IntegerField(default=-1) 
@@ -560,34 +561,13 @@ class StoresLink(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-class GadgetsEcolux(models.Model):
-   nom = models.CharField(null=False, blank=False, max_length=250)
-   prix = models.FloatField(null=False, blank=False)
-   visible = models.BooleanField(null=False, blank=False)
-   disponible = models.BooleanField(null=False, blank=False)
-   stock_bientot_epuise = models.BooleanField(null=False, blank=False)
-   disponibilite_futur = models.DateTimeField(null=True, blank=True)
-
-
-class PhotosGadget(models.Model):
-   url = models.ImageField(upload_to='images/gadgets', blank=False)
-   numero = models.IntegerField(blank=False)
-   gadget = models.ForeignKey(GadgetsEcolux, on_delete=models.CASCADE, blank=False)
-
-class CommandeGadget(models.Model):
-   date = models.DateTimeField(auto_now_add=True)
-   date_livraison_prevue = models.DateTimeField(null=True, blank=True)
-   tel_client = models.CharField(null=False, blank=False, max_length=12)
-   #adresse
-
-
 
 
 class Celebrity(models.Model):
     class Usage(models.IntegerChoices):
         POST_SOLUTION = 1, 'Solution'
         PAY_PASS = 2, 'Pass'
-        GIVE_DONATION = 3, 'Donation'
+        BUY_SOMETHING = 3, 'Buy'
         POST_BULLETIN = 4, 'Bulletin'
 
     active = models.BooleanField(default=True)
@@ -604,6 +584,15 @@ class Celebrity(models.Model):
 
     def __str__(self):
       return self.name + '  (active' + str(self.active) + ' & trueSpeech' + str(self.true_speech) + ')'
+    
+
+class EcoluxCompany (models.Model):
+    telephone_shop = models.CharField (max_length = 20, blank = True, null = True)
+
+    class Meta:
+      verbose_name = _("EcoluxCompany")
+      verbose_name_plural = _("EcoluxCompanies")
+
 
 
 
