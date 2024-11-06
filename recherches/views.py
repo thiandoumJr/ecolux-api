@@ -84,8 +84,10 @@ class NouveauChallengeView(views.APIView):
         print('&&&&&&&&&&&&&&&&&&&&&&&&&') 
         idPays = request.query_params.get('idPays')
         idTypeEpreuve = request.query_params.get('idTypeEpreuve')
+        nomTypeEpreuve = request.query_params.get('nomTypeEpreuve')
         textTypeEpreuve = request.query_params.get('textTypeEpreuve')
         idEcole = request.query_params.get('idEcole')
+        nomEcole = request.query_params.get('nomEcole')
         textEcole = request.query_params.get('textEcole')
         idNiveau = request.query_params.get('idNiveau')
         annee = request.query_params.get('annee')
@@ -119,7 +121,7 @@ class NouveauChallengeView(views.APIView):
                 else :
                     epreuves = epreuves.prefetch_related('matieres', 'niveaux', 'type_epreuve')
                 epreuvesSerializer = EpreuveSerializer(epreuves, many = True)
-                return Response({'epreuves' : epreuvesSerializer.data}, status = status.HTTP_200_OK)
+                return Response({'epreuves' : epreuvesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere, 'annee': annee}, status = status.HTTP_200_OK)
             
             elif idMatiere and idNiveau and idTypeEpreuve and idPays : 
                # retouner les annees
@@ -130,7 +132,7 @@ class NouveauChallengeView(views.APIView):
                 for epreuve in epreuves :
                     annees = annees.append(epreuve.annee_scolaire)
                     annees = getListWithoutDuplicates(annees)
-                return Response({'annees' : annees.data}, status = status.HTTP_200_OK)
+                return Response({'annees' : annees, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere}, status = status.HTTP_200_OK)
                 
             elif idNiveau and idTypeEpreuve and idPays: 
                 epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau))
@@ -142,7 +144,7 @@ class NouveauChallengeView(views.APIView):
                 matieres = getListWithoutDuplicates(matieres)
                 matieres = Matiere.objects.filter(id__in = matieres).order_by('nom')
                 matieresSerializer = MatiereSerializer(matieres, many = True)
-                return Response({'matieres' : matieresSerializer.data}, status = status.HTTP_200_OK)
+                return Response({'matieres' : matieresSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
             
             elif idTypeEpreuve and idPays :
                 if (idEcole) :
@@ -154,34 +156,37 @@ class NouveauChallengeView(views.APIView):
                   if (user.niveau and (user.niveau in niveaux)) :
                       niveaux = Niveau.objects.filter(id__in = niveaux) 
                       niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                      return Response({'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)
+                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve}, status = status.HTTP_200_OK)
                   
                   else :
                       niveaux = Niveau.objects.filter(id__in = niveaux) 
                       niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                      return Response({'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)
+                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve}, status = status.HTTP_200_OK)
                 else : 
                   typeEpreuve = TypeEpreuve.objects.get(id = idTypeEpreuve)
                   if(typeEpreuve.est_pour_eleves_dune_seule_ecole) :
-                      ecoles = Ecole.objects.filter(Q(pays__id = idPays)).prefetch_related('localite')
+                      ecoles = Ecole.objects.filter(Q(pays__id = idPays))
+                      if (textEcole) and (textEcole.strip()) : 
+                          ecoles = ecoles.filter(Q(nom__icontains = textEcole.strip()) | Q(aliases__icontains = textEcole.strip()))
+                      ecoles = ecoles.prefetch_related('localite')
                       paginator = PageNumberPagination()
                       paginator.page_size = 50
                       ecoles = paginator.paginate_queryset(ecoles, request)
                       ecolesSerializer = EcoleSerializer2(ecoles, many = True)
-                      return paginator.get_paginated_response({'ecoles' : ecolesSerializer.data})
+                      return paginator.get_paginated_response({'ecoles' : ecolesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'textEcole': textEcole})
                   else:
 
                       typesEpreuvesFils = typeEpreuve.sous_types_epreuves.filter(Q(pays__id = idPays))
                       
                       if (len(typesEpreuvesFils) > 0):
                           if (textTypeEpreuve) and (textTypeEpreuve.strip()) : 
-                              typesEpreuvesFils = typesEpreuvesFils.filters(nom__icontains = textTypeEpreuve.strip())
+                              typesEpreuvesFils = typesEpreuvesFils.filter(Q(nom__icontains = textTypeEpreuve.strip()) | Q(aliases__icontains = textTypeEpreuve.strip()))
                         
                           paginator = PageNumberPagination()
                           paginator.page_size = 50
                           result_page = paginator.paginate_queryset(typesEpreuvesFils, request)
                           typeEpreuveSerializer = TypeEpreuveSerializer(result_page, many = True)
-                          return paginator.get_paginated_response({'types_epreuves' : typeEpreuveSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'textTypeEpreuve': textTypeEpreuve})
+                          return paginator.get_paginated_response({'types_epreuves' : typeEpreuveSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'textTypeEpreuve': textTypeEpreuve})
                       else:
                           epreuves = Epreuve.objects.filter(Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays))
                           niveaux = []
@@ -191,12 +196,12 @@ class NouveauChallengeView(views.APIView):
                           """if (user.eleve and user.eleve.niveau and (user.eleve.niveau in niveaux)) :
                             niveaux = Ecole.objects.filter(Q(id__in = niveaux))
                             niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                            return Response({'idTypeEpreuve' : idTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)                
+                            return Response({'idTypeEpreuve' : idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)                
                           else : """
                           niveaux = Niveau.objects.filter(id__in = niveaux)
                           print(niveaux)
                           niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                          return Response({'idTypeEpreuve' : idTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)    
+                          return Response({'idTypeEpreuve' : idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)    
             
             elif idPays :
                 print('@@@@@@@@@@@@@@@@@@@@@') 
@@ -207,6 +212,107 @@ class NouveauChallengeView(views.APIView):
                 return Response({'types_epreuves': typeEpreuveSerializer.data}, status = status.HTTP_200_OK)
             else: 
                 return Response('error' , status = status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            print(str(e))
+            return Response('error' , status = status.HTTP_400_BAD_REQUEST)
+        
+
+@permission_classes((AllowAny, ))
+class TypeEpreuveView(views.APIView):
+    def get(self, request, format = None):
+        print('&&&&&&&&&&&&&&&&&&&&&&&&&') 
+        idPays = request.query_params.get('idPays')
+        idTypeEpreuve = request.query_params.get('idTypeEpreuve')
+        nomTypeEpreuve = request.query_params.get('nomTypeEpreuve')
+        textTypeEpreuve = request.query_params.get('textTypeEpreuve')
+        initial = request.query_params.get('initial')
+
+        print('||||||||||||||||||||||||||||') 
+        try :
+            if idPays:
+              idPays = int(idPays)
+
+            if idTypeEpreuve:
+              idTypeEpreuve = int(idTypeEpreuve)
+
+            if (initial):
+                if (initial.lower() == "true"):
+                    initial = True
+                else:
+                    initial = False
+            else:
+                initial = False
+
+            if (initial):
+                if (idPays and idTypeEpreuve):
+                    pays = Pays.objects.get(id=idPays)
+                    typeEpreuve = TypeEpreuve.objects.get(id=idTypeEpreuve, pays=pays)
+                    typeEpreuveParent = typeEpreuve.type_epreuve_parent
+                    typeEpreuveSerializer = TypeEpreuveSerializer(typeEpreuve, many=False)
+                    typeEpreuveParentSerializer = TypeEpreuveSerializer(typeEpreuveParent, many=False)
+                    return Response({"typesEpreuves": [typeEpreuveSerializer.data], "idTypeEpreuve": idTypeEpreuve
+                                     , "typeEpreuveParent": typeEpreuveParentSerializer.data}, status=status.HTTP_200_OK)
+                elif idPays:
+                    pays = Pays.objects.get(id=idPays)
+                    typesEpreuves = TypeEpreuve.objects.filter(type_epreuve_parent=None, pays=pays)
+                    typesEpreuvesSerializer = TypeEpreuveSerializer(typesEpreuves, many=True)
+                    return Response({"typesEpreuves": typesEpreuvesSerializer.data, "typeEpreuveParent": None}, status=status.HTTP_200_OK)
+                else:
+                  return Response('error', status = status.HTTP_400_BAD_REQUEST)
+            else:
+                if (idPays and idTypeEpreuve):
+                    pays = Pays.objects.get(id=idPays)
+                    typeEpreuve = TypeEpreuve.objects.get(id=idTypeEpreuve, pays=pays)
+                    sousTypesEpreuves = TypeEpreuve.objects.filter(type_epreuve_parent=typeEpreuve, pays=pays)
+
+                    if textTypeEpreuve:
+                        sousTypesEpreuves = sousTypesEpreuves.filter(nom__icontains=textTypeEpreuve)
+                    sousTypesEpreuvesSerializer = TypeEpreuveSerializer(sousTypesEpreuves, many=True)
+                    typeEpreuveSerializer = TypeEpreuveSerializer(typeEpreuve, many=False)
+                    return Response({"typesEpreuves": sousTypesEpreuvesSerializer.data, "idTypeEpreuve": idTypeEpreuve,
+                            "textTypeEpreuve": textTypeEpreuve, "typeEpreuveParent": typeEpreuveSerializer.data}
+                            , status=status.HTTP_200_OK)
+                elif idPays:
+                    pays = Pays.objects.get(id=idPays)
+                    sousTypesEpreuves = TypeEpreuve.objects.filter(type_epreuve_parent=None, pays=pays)
+
+                    if textTypeEpreuve:
+                        sousTypesEpreuves = sousTypesEpreuves.filter(nom__icontains=textTypeEpreuve)
+                    sousTypesEpreuvesSerializer = TypeEpreuveSerializer(sousTypesEpreuves, many=True)
+                    return Response({"typesEpreuves": sousTypesEpreuvesSerializer.data,
+                            "textTypeEpreuve": textTypeEpreuve, "typeEpreuveParent": None}
+                            , status=status.HTTP_200_OK)
+                else:
+                  return Response('error', status = status.HTTP_400_BAD_REQUEST)
+        
+        except Exception as e:
+            print(str(e))
+            return Response('error' , status = status.HTTP_400_BAD_REQUEST)
+        
+
+@permission_classes((AllowAny, ))
+class EcoleView(views.APIView):
+    def get(self, request, format = None):
+        print('&&&&&&&&&&&&&&&&&&&&&&&&&') 
+        idPays = request.query_params.get('idPays')
+        textEcole = request.query_params.get('textEcole')
+        print('||||||||||||||||||||||||||||') 
+        try :
+            if idPays:
+                idPays = int(idPays)
+
+            if (idPays):
+                pays = Pays.objects.get(id=idPays)
+                ecoles = Ecole.objects.filter(pays=pays)
+
+                if textEcole:
+                    ecoles = ecoles.filter(nom__icontains=textEcole)
+                ecolesSerializer = EcoleSerializer(ecoles, many=True)
+                return Response({"ecoles": ecolesSerializer.data,
+                            "textEcole": textEcole}
+                            , status=status.HTTP_200_OK)
+            return Response('error', status = status.HTTP_400_BAD_REQUEST)
+        
         except Exception as e:
             print(str(e))
             return Response('error' , status = status.HTTP_400_BAD_REQUEST)

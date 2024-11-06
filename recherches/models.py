@@ -122,17 +122,51 @@ class Matiere(models.Model):
    
 
 
-class Ecole(models.Model):
+class PropositionEcole(models.Model):
+  class Etat(models.IntegerChoices):
+        A_TRAITER = 0, "A_TRAITER"
+        ACCEPTE = 1, "ACCEPTEE"
+        REJETE = -1, "REJETEE"
+        SUCCES_EXECUTION = 2, "SCRIPT SUCCESS EXECUTION"
+        PROBLEME_EXECUTION = -2, "SCRIPT ECHEC EXECUTION"
+
   photo = models.ImageField(upload_to='images/ecoles', blank=True)
   nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
-  localite = models.ForeignKey(Localite, on_delete = models.SET_NULL, blank=True, null=True, related_name='ecoles')  
+  etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
+  localite = models.ForeignKey(Localite, on_delete = models.SET_NULL, blank=True, null=True, related_name='propositions_ecoles_localite')  
   description = models.TextField(blank=True)
-  pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=False, null=True, related_name='ecoles')
+  pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=False, null=True, related_name='propositions_ecoles_pays')
   adresse = models.CharField(max_length=250, blank=True)
   localisation = models.URLField(max_length=50, blank=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
+
+
+  class Meta:
+      verbose_name = _("Proposition Ecole")
+      verbose_name_plural = _("Propositions Ecoles")
+
+  def __str__(self):
+    return self.nom
+  
+
+class Ecole(models.Model):
+  photo = models.ImageField(upload_to='images/ecoles', blank=True)
+  nom = models.CharField(max_length=250, blank=False)
+  aliases = models.CharField(max_length=250, blank=True)
+  localite = models.ForeignKey(Localite, on_delete = models.SET_NULL, blank=True, null=True, related_name='ecoles_localite')  
+  description = models.TextField(blank=True)
+  pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=False, null=True, related_name='ecoles_pays')
+  adresse = models.CharField(max_length=250, blank=True)
+  proposition_origine = models.OneToOneField(PropositionEcole, on_delete=models.SET_NULL, related_name='ecole', blank=True, null=True)
+  localisation = models.URLField(max_length=50, blank=True)
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+
+  class Meta:
+      verbose_name = _("Ecole")
+      verbose_name_plural = _("Ecoles")
 
   def __str__(self):
     return self.nom
@@ -262,7 +296,7 @@ class Livre(models.Model):
   pays = models.ManyToManyField(Pays, blank=True)
   auteurs = models.CharField(max_length=250, blank=True)
   maison_edition = models.CharField(max_length=250, blank=True)
-  nbre_pages = models.IntegerField(blank=False)
+  nbre_pages = models.IntegerField(blank=False, default=-1)
   nbre_chapitres = models.IntegerField(default= -1)
   composition = models.JSONField(blank=True, null=True)
 
@@ -277,15 +311,24 @@ class Livre(models.Model):
    
 
 
-class TypeEpreuve(models.Model):
+
+class PropositionTypeEpreuve(models.Model):
+  class Etat(models.IntegerChoices):
+        A_TRAITER = 0, "A_TRAITER"
+        ACCEPTE = 1, "ACCEPTEE"
+        REJETE = -1, "REJETEE"
+        SUCCES_EXECUTION = 2, "SCRIPT SUCCESS EXECUTION"
+        PROBLEME_EXECUTION = -2, "SCRIPT ECHEC EXECUTION"
+
   rang = models.IntegerField(blank=False, null=True)
   nom = models.CharField(max_length=250, blank=False)
   aliases = models.CharField(max_length=250, blank=True)
+  etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
   est_pour_eleves_dune_seule_ecole  = models.BooleanField(default = False)
   description = models.TextField(blank=True)
   multiple = models.BooleanField(blank=False, default=False)
-  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'tests_niveaux')
-  pays = models.ManyToManyField(Pays, blank=True, related_name = 'tests_pays')
+  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'propositions_types_epreuves_niveau')
+  pays = models.ManyToManyField(Pays, blank=True, related_name = 'propositions_types_epreuves_pays')
   type_epreuve_parent = models.ForeignKey('self', on_delete = models.CASCADE, blank = True, null = True, related_name = 'sous_types_epreuves')
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -296,6 +339,33 @@ class TypeEpreuve(models.Model):
       pays = self.pays.all()
       if(len(pays) > 0) :
         val = val + '_' + pays[0].nom + '_rang' + str(self.rang)
+    return val
+  
+  class Meta:
+    ordering = ['rang']
+
+
+
+class TypeEpreuve(models.Model):
+  rang = models.IntegerField(blank=False, null=True)
+  nom = models.CharField(max_length=250, blank=False)
+  aliases = models.CharField(max_length=250, blank=True)
+  est_pour_eleves_dune_seule_ecole = models.BooleanField(default = False)
+  proposition_origine = models.OneToOneField(PropositionTypeEpreuve, on_delete=models.SET_NULL, related_name='type_epreuve', blank=True, null=True)
+  description = models.TextField(blank=True)
+  multiple = models.BooleanField(blank=False, default=False)
+  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'types_epreuves_niveau')
+  pays = models.ManyToManyField(Pays, blank=True, related_name = 'types_epreuves_pays')
+  type_epreuve_parent = models.ForeignKey('self', on_delete = models.CASCADE, blank = True, null = True, related_name = 'sous_types_epreuves')
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+
+  def __str__(self) :
+    val = self.nom
+    if(self.pays) :
+      pays = self.pays.all()
+      if(len(pays) > 0) :
+        val = val + '_' + pays[0].nom + '_rang' + str(self.rang) + '_id' + str(self.id)
     return val
   
   class Meta:
@@ -316,14 +386,16 @@ class PropositionEpreuve(models.Model):
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
-  ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=False, null=True)
-  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=False, null=True)
+  new_ecole_proposition = models.OneToOneField(PropositionEcole, on_delete=models.SET_NULL, related_name='proposition_epreuve_ecole', blank=True, null=True)
+  new_type_epreuve_proposition = models.OneToOneField(PropositionTypeEpreuve, on_delete=models.SET_NULL, related_name='proposition_epreuve_type_epreuve', blank=True, null=True)
+  ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=True, null=True)
+  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=True, null=True)
   etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
   message = models.TextField(blank=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   phone_number_author = models.CharField(max_length=20, blank=True)
-  nbre_parties = models.IntegerField(blank=False)
-  description = models.TextField(blank=True)
+  nbre_parties = models.IntegerField(blank=False, default=-1)
+  nbre_pages = models.IntegerField(blank=False, default=-1)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -342,14 +414,15 @@ class Epreuve(models.Model):
   numero = models.IntegerField(blank=False)
   annee_scolaire = models.CharField(max_length=9, blank=False)
   actif = models.BooleanField(default=False)
+  proposition_origine = models.OneToOneField(PropositionEpreuve, on_delete=models.SET_NULL, related_name='epreuve', blank=True, null=True)
   date_publication = models.DateField(null=True, blank=True)
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
-  ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=False, null=True)
-  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=False, null=True)
-  nbre_parties = models.IntegerField(blank=False)
-  description = models.TextField(blank=True)
+  ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, blank=True, null=True)
+  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=True, null=True)
+  nbre_parties = models.IntegerField(blank=False, default=-1)
+  nbre_pages = models.IntegerField(blank=False, default=-1)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
