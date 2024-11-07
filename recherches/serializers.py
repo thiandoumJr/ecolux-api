@@ -100,6 +100,18 @@ class LocaliteSerializer(serializers.ModelSerializer) :
         fields = '__all__'
         model = Localite
 
+class LocaliteSerializer2(serializers.ModelSerializer):
+    # Field to get the IDs of child localities
+    sous_localites = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Localite
+        fields = '__all__'
+    
+    def get_sous_localites(self, obj):
+        # Get only the IDs of child localities
+        return list(Localite.objects.filter(localite_parente=obj).values_list('id', flat=True))
+
 
 class LocaliteSerializerTreeUpDown(serializers.ModelSerializer) : 
     sous_localites = serializers.SerializerMethodField('get_sous_localites_tree')
