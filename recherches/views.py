@@ -37,7 +37,8 @@ from django.core.mail import send_mail
 from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200, select_random_celebrity)
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
-                     Partie, Celebrity, EcoluxCompany, Epreuve, TypeEpreuve, Ecole, Localite)
+                     Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
+                     Ecole, PropositionEcole, Localite, ProfilProfesseur)
 from .serializers import (
                           PropositionLivreSerializer,
                           LivreSerializer, LivreSerializer2,
@@ -53,6 +54,7 @@ from .serializers import (
                           StatutSerializer, VARSolutionSerializer,
                           NiveauSerializer, NiveauSerializerTreeDownUp, NiveauSerializerTreeUpDown, 
                           StoresLinkSerializer, CelebritySerializer, EcoluxCompanySerializer,
+                          PropositionEpreuveSerializer, PropositionEpreuveSerializer2,
                           EpreuveSerializer, TypeEpreuveSerializer, EcoleSerializer, EcoleSerializer2,
                           LocaliteSerializer, LocaliteSerializer2)
 from .filters import (LivreFilter)
@@ -115,7 +117,7 @@ class NouveauChallengeView(views.APIView):
 
             if idMatiere and annee and idNiveau and idTypeEpreuve and idPays: 
                 # retourner les epreuves
-                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau)  & Q(annee_scolaire_contains = annee)  & Q(matieres__id = idMatiere))
+                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau) & Q(annee_scolaire_contains = annee)  & Q(matieres__id = idMatiere)  & Q(actif = True))
             
                 if (idEcole) :
                     epreuves = epreuves.filter(Q(ecole__id = idEcole)).prefetch_related('matieres', 'niveaux', 'type_epreuve', 'ecole')
@@ -126,7 +128,7 @@ class NouveauChallengeView(views.APIView):
             
             elif idMatiere and idNiveau and idTypeEpreuve and idPays : 
                # retouner les annees
-                epreuves = Epreuve.objects.filter(Q(niveaux__id = idNiveau) & Q(type_epreuve_id = idTypeEpreuve) & Q(pays__id = idPays) & Q(matieres__id = idMatiere))
+                epreuves = Epreuve.objects.filter(Q(niveaux__id = idNiveau) & Q(type_epreuve_id = idTypeEpreuve) & Q(pays__id = idPays) & Q(matieres__id = idMatiere) & Q(actif = True))
                 if (idEcole) :
                     epreuves = epreuves.filter(Q(ecole__id = idEcole))
                 annees = []
@@ -136,7 +138,7 @@ class NouveauChallengeView(views.APIView):
                 return Response({'annees' : annees, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere}, status = status.HTTP_200_OK)
                 
             elif idNiveau and idTypeEpreuve and idPays: 
-                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau))
+                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau) & Q(actif = True))
                 if (idEcole) :
                     epreuves = epreuves.filter(Q(ecole__id = idEcole))
                 matieres = [] 
@@ -149,7 +151,7 @@ class NouveauChallengeView(views.APIView):
             
             elif idTypeEpreuve and idPays :
                 if (idEcole) :
-                  epreuves = Epreuve.objects.filter(Q(ecole__id = idEcole) & Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays))
+                  epreuves = Epreuve.objects.filter(Q(ecole__id = idEcole) & Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays) & Q(actif = True))
                   niveaux = []
                   for epreuve in epreuves :
                       niveaux = niveaux + epreuve.niveaux
@@ -173,7 +175,7 @@ class NouveauChallengeView(views.APIView):
                       paginator = PageNumberPagination()
                       paginator.page_size = 50
                       ecoles = paginator.paginate_queryset(ecoles, request)
-                      ecolesSerializer = EcoleSerializer2(ecoles, many = True)
+                      ecolesSerializer = EcoleSerializer(ecoles, many = True)
                       return paginator.get_paginated_response({'ecoles' : ecolesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'textEcole': textEcole})
                   else:
 
@@ -189,7 +191,7 @@ class NouveauChallengeView(views.APIView):
                           typeEpreuveSerializer = TypeEpreuveSerializer(result_page, many = True)
                           return paginator.get_paginated_response({'types_epreuves' : typeEpreuveSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'textTypeEpreuve': textTypeEpreuve})
                       else:
-                          epreuves = Epreuve.objects.filter(Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays))
+                          epreuves = Epreuve.objects.filter(Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays) & Q(actif = True))
                           niveaux = []
                           for epreuve in epreuves:
                             niveaux = niveaux + epreuve.niveaux
@@ -317,9 +319,48 @@ class EcoleView(views.APIView):
                 paginator = PageNumberPagination()
                 paginator.page_size = 10
                 ecoles = paginator.paginate_queryset(ecoles, request)
-                ecolesSerializer = EcoleSerializer2(ecoles, many=True)
+                ecolesSerializer = EcoleSerializer(ecoles, many=True)
                 return paginator.get_paginated_response({"ecoles": ecolesSerializer.data, "textEcole": textEcole})
             return Response('error', status = status.HTTP_400_BAD_REQUEST)
+        
+        except Exception as e:
+            print(str(e))
+            return Response('error' , status = status.HTTP_400_BAD_REQUEST)
+        
+    def post(self, request, format=None):
+        try:
+          
+          user = request.user
+          if (user and user.id):
+              newEcoleProposition = request.data.get('newEcoleProposition')    
+              if (newEcoleProposition and newEcoleProposition.nom and newEcoleProposition.localite):
+                localite = Localite.objects.get(id=newEcoleProposition.localite.id)
+                localite_racine = None
+                if (localite.localite_parente is None):
+                    localite_racine = localite
+                else:
+                    localite_racine = localite.localite_parente
+                
+                while (localite_racine and localite_racine.localite_parente):
+                    localite_racine = localite_racine.localite_parente
+
+                pays = Pays.objects.get(localite=localite_racine)
+
+                ecoleProposition = PropositionEcole.objects.create(
+                    nom=newEcoleProposition.nom,
+                    aliases=newEcoleProposition.aliases,
+                    localite=localite,
+                    pays=pays,
+                    description=newEcoleProposition.description
+                )
+
+                user.eleve.new_ecole_proposition = ecoleProposition
+                user.eleve.ecole = None
+                user.eleve.save()
+                userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                return Response({'user': userSerializer.data}, status=status.HTTP_201_CREATED)
+          
+          return Response('error', status = status.HTTP_400_BAD_REQUEST)
         
         except Exception as e:
             print(str(e))
@@ -445,6 +486,14 @@ class ProfilView(views.APIView):
                     #print(user.eleve.mode_discret)
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
+                elif (not(request.data.get('est_disponible') is None)):
+                    if request.data.get('est_disponible') == True:
+                       user.professeur.est_disponible = True
+                    else:
+                       user.professeur.est_disponible = False
+                    user.professeur.save()
+                    userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                    return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('resetPwd') and (request.data.get('email') == user.email)):
                     if user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT)):
                         user.set_password(request.data.get('resetPwd'))
@@ -471,66 +520,143 @@ class ProfilView(views.APIView):
                     userSerializer = UtilisateurSerializer(token.user, context={"request": request})
                     return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
                 elif (request.data.get('principalesInfosUpdate')):
-                   statut = Statut.objects.get(id = request.data.get('statut'))
-                   if (statut.rang == Statut.Rank.ELEVE or statut.rang == Statut.Rank.ETUDIANT):
-                      if (request.data.get('first_name') and request.data.get('last_name') and request.data.get('email') and request.data.get('tel') and request.data.get('indicatif')):
-                         user.first_name = request.data.get('first_name')
-                         user.last_name = request.data.get('last_name')
-                         user.email = request.data.get('email')
-                         user.tel = request.data.get('tel')
-                         user.indicatif = request.data.get('indicatif')
+                  statut = Statut.objects.get(id = request.data.get('statut'))
+                  if (statut.rang == Statut.Rank.ELEVE or statut.rang == Statut.Rank.ETUDIANT):
+                        if (request.data.get('first_name') and request.data.get('last_name') and request.data.get('email') and request.data.get('tel') and request.data.get('indicatif')):
+                          user.first_name = request.data.get('first_name').strip()
+                          user.last_name = request.data.get('last_name').strip()
+                          user.email = request.data.get('email').strip()
+                          user.tel = request.data.get('tel').strip()
 
-                         
-                      if (request.data.get('statut')):
+                          indicatif = request.data.get('indicatif')
+                          if (indicatif and (indicatif.find('+') == -1)):
+                              indicatif = '+' + indicatif.strip()
+                          
+                          user.indicatif = indicatif    
+                          pays = Pays.objects.get(indicatif = indicatif)
+                          user.pays = pays
+                          
                           if (request.data.get('statut') != user.statut.id):
-                              statut = Statut.objects.get(id = request.data.get('statut'))
-                              user.statut = statut
+                            user.statut = statut
+
+                          profil = None
+                          if (user.eleve):
+                            profil = user.eleve
+                          else:
+                            profil = ProfilEleve.objects.create()
+                            user.eleve = profil
+                            user.save()
+                              
+                          if (request.data.get('niveau')):
+                            if (profil.niveau):
+                                if (request.data.get('niveau') != profil.niveau.id):
+                                  niveau = Niveau.objects.get(id = request.data.get('niveau'))
+                                  profil.niveau = niveau
+                            else:
+                                niveau = Niveau.objects.get(id = request.data.get('niveau')) 
+                                profil.niveau = niveau
+                            profil.save()
+                          
+                          user.infos_basic_updated_at = timezone.now()
+                          user.save()
+                          userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                          return Response({'user': userSerializer.data}, status=status.HTTP_200_OK)
+                    
+                  elif (statut.rang == Statut.Rank.PROFESSEUR):
+                    if (request.data.get('first_name') and request.data.get('last_name') and request.data.get('email') and request.data.get('tel') and request.data.get('indicatif')):  
+                      user.email = request.data.get('email').strip()
+                      user.tel = request.data.get('tel').strip()
                       
-                      if (request.data.get('niveau')):
-                         if (user.eleve.niveau):
-                            if (request.data.get('niveau') != user.eleve.niveau.id):
-                               niveau = Niveau.objects.get(id = request.data.get('niveau'))
-                               user.eleve.niveau = niveau
-                         else:
-                            niveau = Niveau.objects.get(id = request.data.get('niveau')) 
-                            user.eleve.niveau = niveau
+                      indicatif = request.data.get('indicatif')
+                      if (indicatif and (indicatif.find('+') == -1)):
+                        indicatif = '+' + indicatif.strip()
+                          
+                      user.indicatif = indicatif    
+                      pays = Pays.objects.get(indicatif = indicatif)
+                      user.pays = pays
+                      
+                      profil = None
+                      if (user.professeur):
+                        print('prof')
+                        profil = user.professeur
                       else:
-                         if (user.eleve.niveau):
-                            user.eleve.niveau = None
+                        # Create a new ProfilProfesseur instance and save it
+                        profil = ProfilProfesseur.objects.create()
 
-                      if (request.data.get('classe')):
-                         if (user.eleve.classe):
-                            if (request.data.get('classe') != user.eleve.classe.id):
-                               classe=None#classe = Classe.objects.get(id = request.data.get('classe'))
-                               user.eleve.classe = classe
-                         else:
-                            classe=None#classe = Classe.objects.get(id = request.data.get('classe')) 
-                            user.eleve.classe = classe
-                      else:
-                         if (user.eleve.classe):
-                            user.eleve.classe = None
+                        user.professeur = profil  # Associate the new profile with the user
+                        user.save()  # Persist the updated user instance
+                        print('not prof')
+                   
+                      print(profil)
+                      print(profil.id)
+                       
+                      if not(profil.est_identifie) or not(profil.prenom) or not(profil.nom):
+                          user.first_name = request.data.get('first_name').strip()
+                          user.last_name = request.data.get('last_name').strip()
+                          profil.prenom = user.first_name
+                          profil.nom = user.last_name
 
-                      if (request.data.get('branche')):
-                         if (user.eleve.branche):
-                            if (request.data.get('branche') != user.eleve.branche.id):
-                               branche=None#branche = Branche.objects.get(id = request.data.get('branche'))
-                               user.eleve.branche = branche
-                         else:
-                            branche=None#branche = Branche.objects.get(id = request.data.get('branche')) 
-                            user.eleve.branche = branche
-                      else:
-                         if (user.eleve.branche):
-                            user.eleve.branche = None
+                      if (profil.verification_profil_terminee):
+                        if (request.data.get('matieres_enseignees') and (len(request.data.get('matieres_enseignees')) > 0) 
+                            and profil.matieres_enseignees and (len(profil.matieres_enseignees) > 0)):
+                              diffMatieres = None
+                              if(profil.matieres_enseignees[0].id):
+                                diffMatieres = set(request.data.get('matieres_enseignees')) - set(profil.matieres_enseignees.values_list('id', flat=True))
+                              else:
+                                diffMatieres = set(request.data.get('matieres_enseignees')) - set(profil.matieres_enseignees)
+                              
+                              if diffMatieres and (len(diffMatieres) > 0):
+                                # nouvelle matière à enseigner nécessitant verification
+                                profil.verification_profil_terminee = False
+                        elif (request.data.get('matieres_enseignees') and (len(request.data.get('matieres_enseignees')) > 0)):
+                                # nouvelle matière à enseigner nécessitant verification
+                                profil.verification_profil_terminee = False
+                                     
+                      
+                      if (request.data.get('statut') != user.statut.id):
+                          user.statut = statut
+                              
+                          
+                      if (request.data.get('niveaux_enseignes')):
+                          niveaux = Niveau.objects.filter(id__in=request.data.get('niveaux_enseignes'))
+
+                          # Enregistrement de toute la hiérarchie des niveaux sélectionnés
+                          niveaux_avec_parents = []
+                          niveaux_uniques = []
+                          if (niveaux):
+                            for niveau in niveaux:
+                              while (niveau):
+                                niveaux_avec_parents.append(niveau)
+                                niveau = niveau.niveau_parent
+
+                            for niveau in niveaux_avec_parents:
+                              found = False
+                              for niv in niveaux_uniques:
+                                if niv.id == niveau.id:
+                                  found = True
+                                  break
+                              if not found:
+                                niveaux_uniques.append(niveau)
                             
+                          profil.niveaux_enseignes.set(niveaux_uniques)  
+                          
+                      if (request.data.get('matieres_enseignees')):
+                          matieres = Matiere.objects.filter(id__in=request.data.get('matieres_enseignees'))
+
+                          profil.matieres_enseignees.set(matieres)
+                            
+                      profil.save()
+
                       user.infos_basic_updated_at = timezone.now()
-                      user.eleve.save()
                       user.save()
                       userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                       return Response({'user': userSerializer.data}, status=status.HTTP_200_OK)
-
+                  else:
+                        return Response('error', status = status.HTTP_400_BAD_REQUEST)
                 else:
                     return Response('error', status = status.HTTP_400_BAD_REQUEST)
-            except Exception:
+            except Exception as e:
+                print(str(e))
                 return Response('error', status = status.HTTP_400_BAD_REQUEST)
         return Response('error', status = status.HTTP_400_BAD_REQUEST)
     
@@ -1268,8 +1394,10 @@ class GetAllNiveauxAndMatieres(views.APIView):
       try:
         if pays is not None:
           pays = int(pays)
+        
         if niveau is not None:
           niveau = int(niveau)
+
         if niveau and pays:
           niveau = Niveau.objects.get(id=niveau)
           pays = Pays.objects.get(id=pays)
@@ -1302,6 +1430,166 @@ class GetAllNiveauxAndMatieres(views.APIView):
       except Exception:
           return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
+
+
+
+class EpreuvePropositionView(views.APIView):
+    def post(self, request, format=None):
+        try:
+          titre = request.data.get('titre')
+          nbPage = request.data.get('nbPage')
+          typeEpreuve = request.data.get('typeEpreuve')
+          numero = request.data.get('numero')
+          anneeScolaire = request.data.get('anneeScolaire')
+          ecole = request.data.get('ecole')
+          matieresIdsSelected = request.data.get('matieresIdsSelected')
+          niveauxIdsSelected = request.data.get('niveauxIdsSelected')
+          camera = request.data.get('camera')
+          
+          user = request.user
+          proposition = PropositionEpreuve.objects.create(
+              titre=titre, numero=numero,
+              annee_scolaire=anneeScolaire,
+              utilisateur=user, nbre_pages=nbPage
+          )
+
+          niveaux = Niveau.objects.filter(id__in=niveauxIdsSelected)
+          matieres = Matiere.objects.filter(id__in=matieresIdsSelected)
+
+          # Enregistrement de toute la hiérarchie des niveaux sélectionnés
+          niveaux_avec_parents = []
+          niveaux_uniques = []
+          if (niveaux):
+            for niveau in niveaux:
+              while (niveau):
+                niveaux_avec_parents.append(niveau)
+                niveau = niveau.niveau_parent
+
+            for niveau in niveaux_avec_parents:
+              found = False
+              for niv in niveaux_uniques:
+                if niv.id == niveau.id:
+                  found = True
+                  break
+              if not found:
+                niveaux_uniques.append(niveau)
+              
+          proposition.niveaux.add(*niveaux_uniques)
+          proposition.matieres.add(*matieres)
+              
+          proposition.pays.add(user.pays)
+
+          # définition école et type épreuve
+
+          if (ecole and ecole.id):
+              ecole = Ecole.objects.get(id=ecole.id)
+              proposition.ecole = ecole
+          elif (ecole and ecole.nom and ecole.localite):
+              localite = Localite.objects.get(id=ecole.localite.id)
+              localite_racine = None
+              if (localite.localite_parente is None):
+                  localite_racine = localite
+              else:
+                  localite_racine = localite.localite_parente
+              
+              while (localite_racine and localite_racine.localite_parente):
+                  localite_racine = localite_racine.localite_parente
+
+              pays = Pays.objects.get(localite=localite_racine)
+
+              ecoleProposition = PropositionEcole.objects.create(
+                  nom=ecole.nom,
+                  aliases=ecole.aliases,
+                  localite=localite,
+                  pays=pays,
+                  description=ecole.description
+              )
+
+              proposition.new_ecole_proposition = ecoleProposition
+
+          
+          if (typeEpreuve and typeEpreuve.id):
+              typeEpreuve = TypeEpreuve.objects.get(id=typeEpreuve.id)
+              proposition.type_epreuve = typeEpreuve
+
+          elif (typeEpreuve and typeEpreuve.nom):
+              typeEpreuveParent= None
+              if (typeEpreuve.typeEpreuveParent and typeEpreuve.typeEpreuveParent.id):
+                  typeEpreuveParent = TypeEpreuve.objects.get(id=typeEpreuve.typeEpreuveParent.id)
+              
+              typeEpreuveProposition = PropositionTypeEpreuve.objects.create(
+                  nom=typeEpreuve.nom,
+                  aliases=typeEpreuve.aliases,
+                  description=typeEpreuve.description,
+                  type_epreuve_parent=typeEpreuveParent
+              )
+
+              typeEpreuveProposition.pays.add(user.pays)
+              typeEpreuveProposition.save()
+              proposition.new_type_epreuve_proposition = typeEpreuveProposition
+
+          proposition.save()
+
+          return Response({'id': proposition.id}, status=status.HTTP_201_CREATED)
+        
+        except Exception:
+          if (proposition):
+              proposition.delete()
+          return Response('error', status=status.HTTP_400_BAD_REQUEST)
+
+    
+    def get_object(self, pk):
+        try:
+          print(pk)
+          return PropositionEpreuve.objects.get(id=pk)
+        except PropositionEpreuve.DoesNotExist:
+          return None
+        
+        
+    def put(self, request, pk, format=None):
+        proposition_epreuve = self.get_object(pk)
+        image = request.data.get('image')
+        pdf = request.data.get('pdf')
+        numero = request.query_params.get('numero')
+        composition = request.data.get('composition')
+        phone_number_author = request.data.get('phone_number_author')
+
+        if (image):
+            try:
+              numero = int(numero)
+              PropositionEpreuve.documents.create(image=image, numero=numero)
+              return Response('image epreuve updated!', status=status.HTTP_201_CREATED)
+            except Exception:
+              proposition_epreuve.delete()
+              return Response('Erreur upload photos epreuve', status=status.HTTP_400_BAD_REQUEST)
+            
+        elif (pdf):
+            try:
+              PropositionEpreuve.documents.create(pdf=pdf, numero=numero)
+              return Response('pdf epreuve updated!', status=status.HTTP_201_CREATED)
+            except Exception:
+              proposition_epreuve.delete()
+              return Response('Erreur upload pdf epreuve', status=status.HTTP_400_BAD_REQUEST)
+            
+        elif (composition):
+            try:
+              proposition_epreuve.composition = composition
+              proposition_epreuve.phone_number_author = phone_number_author
+              proposition_epreuve.save()
+              return Response("définition de la hiérarchie de l'épreuve", status=status.HTTP_201_CREATED)
+            except Exception:
+                return Response("Erreur de définition de la hiérarchie de l'épreuve")
+            
+        return Response('Erreur update epreuve', status=status.HTTP_400_BAD_REQUEST)
+            
+    
+    def delete(self, request, pk, format=None):
+        proposition_epreuve = self.get_object(pk)
+        try:
+            proposition_epreuve.delete()
+            return Response('Epreuve deleted!', status = status.HTTP_200_OK)
+        except Exception:
+            return Response("Erreur de suppression de l'épreuve", status = status.HTTP_400_BAD_REQUEST)
 
 
 
@@ -1596,6 +1884,96 @@ class GetAllBookPropositionsWithRelatives(views.APIView):
     except Exception:
        return Response('error', status=status.HTTP_400_BAD_REQUEST)
      
+
+@permission_classes ((AllowAny,))
+class GetAllEpreuvePropositionsWithRelatives(views.APIView):
+  def get (self, request, format = None):
+    try:
+      matieres = request.query_params.get('matieres')
+      nbPage = request.query_params.get('nbPage')
+
+      niveaux = request.query_params.get('niveaux')
+      ids = request.query_params.get('ids')
+      pays = request.query_params.get('pays')
+
+      typeEpreuve = request.query_params.get('typeEpreuve')
+      numero = request.query_params.get('numero')
+      anneeScolaire = request.query_params.get('anneeScolaire')
+      ecole = request.query_params.get('ecole')
+
+      if pays:
+        pays = int(pays)
+      
+      if niveaux:
+        niveaux = json.loads(niveaux)
+
+      if matieres:
+        matieres = json.loads(matieres)
+
+      if nbPage:
+        nbPage = int(nbPage)
+
+      if typeEpreuve:
+        typeEpreuve = int(typeEpreuve)
+
+      if numero:
+        numero = int(numero)
+
+      if ecole:
+        ecole = int(ecole)
+
+      user = request.user
+
+      propositions = None
+      print('okay')
+      if pays:
+        if (not (ids is None)):
+            ids = json.loads(ids)
+            if len(ids) != 0:
+              propositions = PropositionEpreuve.objects.filter(Q(id__in=ids) & Q(pays__id=pays) & ~Q(etat=PropositionEpreuve.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux', 'type_epreuve', 'ecole', 'documents')
+              print('okayssssssss')
+        
+        elif (not (niveaux is None)):
+            print('okayzzzzzzzzzzzzzz0')
+            if((not(matieres is None)) and (not(nbPage is None)) and (not(typeEpreuve is None)) 
+               and (not(anneeScolaire is None)) and (not(numero is None)) and (not(ecole is None))):
+              print('okayzzzzzzzzzzzzzz1')
+              propositions = PropositionEpreuve.objects.filter( 
+                        Q(utilisateur=user) & Q(pays__id=pays) & Q(niveaux__id__in = niveaux)
+                        & Q(matieres__id__in = matieres) & (Q(type_epreuve__id = typeEpreuve) | Q(type_epreuve = None))
+                        & (Q(ecole__id = ecole) | Q(ecole = None)) 
+                        & Q(numero__range=(int(numero) -1, int(numero) +1)) 
+                        & Q(nbre_pages__range=(int(nbPage) -1, int(nbPage) +1))
+                        & Q(annee_scolaire__icontains=anneeScolaire.strip())   
+                        & ~Q(etat=PropositionEpreuve.Etat.PROBLEME_EXECUTION)
+                      ).prefetch_related('matieres', 'niveaux', 'type_epreuve', 'ecole', 'documents')
+              print('okayzzzzzzzzzzzzzz2')
+
+      print('okaytttttttttttttttt')
+      paginator = PageNumberPagination()
+      paginator.page_size = 20
+      propositions = paginator.paginate_queryset(propositions, request)
+      niveaux=[]
+      matieres=[]
+      for proposition in propositions:
+        for matiere in proposition.matieres.all():
+          matieres.append(matiere)
+        for niveau in proposition.niveaux.all():
+          niveaux.append(niveau)
+
+      niveauxSerializer = NiveauSerializerTreeDownUp(niveaux, many =True)
+      matieresSerializer = MatiereSerializer(matieres, many=True)
+  
+      niveaux = getListWithoutDuplicatedObject(niveauxSerializer.data)
+      matieres = getListWithoutDuplicatedObject(matieresSerializer.data)
+
+      propositionsSerializer = PropositionEpreuveSerializer2(propositions, many=True, context={"request": request})
+      propositions = propositionsSerializer.data
+      
+      data = {'propositionsEpreuve': propositions, 'matieres': matieres, 'niveaux': niveaux}  
+      return paginator.get_paginated_response(data) 
+    except Exception:
+      return Response('error', status=status.HTTP_400_BAD_REQUEST)
      
 @permission_classes((AllowAny, ))
 class SignUpView(views.APIView):
@@ -1618,9 +1996,12 @@ class SignUpView(views.APIView):
           
    
    def post(self, request, format=None):
-        if(request.data.get('email') and request.data.get('tel') and request.data.get('statut') and request.data.get('first_name') and request.data.get('last_name')
+        if(request.data.get('email') and request.data.get('statut') and request.data.get('first_name') and request.data.get('last_name')
            and request.data.get('password') and request.data.get('indicatif')):
-            try:    
+            
+            profil = None
+            try:
+              print(request.data)
               statut = Statut.objects.get(id = request.data.pop('statut'))
               if ((statut.rang == Statut.Rank.ELEVE) or (statut.rang == Statut.Rank.ETUDIANT)):
                 niveau = None
@@ -1636,9 +2017,11 @@ class SignUpView(views.APIView):
                   
                 pays = Pays.objects.get(indicatif = indicatif)
 
-                user = Utilisateur.objects.create_user(statut=statut, pays=pays, **request.data)
-    
-                profil = ProfilEleve.objects.create(niveau=niveau, utilisateur=user) 
+                profil = ProfilEleve.objects.create(niveau=niveau)
+                user = Utilisateur.objects.create_user(statut=statut, pays=pays, eleve=profil, first_name=request.data.get('first_name')
+                      , last_name=request.data.get('last_name') , email=request.data.get('email')
+                      , indicatif=indicatif, tel=request.data.get('tel'), password=request.data.get('password'))
+                user.infos_basic_updated_at = timezone.now()
                 
                 initial = SignUpView.get_initial(user.first_name, user.last_name)
                 if initial:
@@ -1647,13 +2030,71 @@ class SignUpView(views.APIView):
                   user.username = str(user.id)
                 user.save()
               
-            # elif statut.rang == Statut.Rank.PROFESSEUR:
-            #   pass
+              elif statut.rang == Statut.Rank.PROFESSEUR:
+                niveaux_ids_selected = request.data.get('niveaux_ids_selected')
+                matieres_ids_selected = request.data.get('matieres_ids_selected')
+                if (niveaux_ids_selected and matieres_ids_selected):
+                  niveaux = Niveau.objects.filter(id__in = niveaux_ids_selected)
+                  matieres = Matiere.objects.filter(id__in=matieres_ids_selected)
+
+                  # Enregistrement de toute la hiérarchie des niveaux sélectionnés
+                  niveaux_avec_parents = []
+                  niveaux_uniques = []
+                  if (niveaux):
+                    for niveau in niveaux:
+                      while (niveau):
+                        niveaux_avec_parents.append(niveau)
+                        niveau = niveau.niveau_parent
+
+                    for niveau in niveaux_avec_parents:
+                      found = False
+                      for niv in niveaux_uniques:
+                        if niv.id == niveau.id:
+                          found = True
+                          break
+                      if not found:
+                        niveaux_uniques.append(niveau)
+
+                  pays = None
+                  indicatif = request.data.get('indicatif')
+                  if (indicatif and (indicatif.find('+') == -1)):
+                    indicatif = '+' + indicatif.strip()
+                    
+                  pays = Pays.objects.get(indicatif = indicatif)
+      
+                  profil = ProfilProfesseur.objects.create()
+
+
+                  profil.prenom=request.data.get('first_name')
+                  profil.nom=request.data.get('last_name')
+                  
+                  profil.niveaux_enseignes.set(niveaux_uniques)
+                  profil.matieres_enseignees.set(matieres)
+
+                  profil.save()
+
+                  user = Utilisateur.objects.create_user(statut=statut, pays=pays, professeur=profil, first_name=request.data.get('first_name')
+                      , last_name=request.data.get('last_name') , email=request.data.get('email')
+                      , indicatif=indicatif, tel=request.data.get('tel'), password=request.data.get('password'))
+                  
+                  user.infos_basic_updated_at = timezone.now()
+
+                  initial = SignUpView.get_initial(user.first_name, user.last_name)
+                  if initial:
+                    user.username = initial + str(user.id)
+                  else:
+                    user.username = str(user.id)
+                  user.save()
+            
               else:
                 return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
 
               return Response('Registred', status=status.HTTP_201_CREATED)          
-            except Exception:
+            except Exception as e:
+              print(str(e))
+              if (profil and profil.id):
+                 profil.delete()
+
               return Response('Error', status=status.HTTP_400_BAD_REQUEST)      
         return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
    
@@ -1730,7 +2171,7 @@ class EverythingRelatedToStatus(views.APIView):
            indicatif = '+' + indicatif.strip()
 
         if indicatif and (indicatif.find('+') > -1):
-          statuts = Statut.objects.prefetch_related('niveaux').filter(Q(rang=Statut.Rank.ELEVE) | Q(rang=Statut.Rank.ETUDIANT)) 
+          statuts = Statut.objects.prefetch_related('niveaux') 
           niveaux = []
           for statut in statuts:
             for niveau in statut.niveaux.filter(pays__indicatif__iexact=indicatif):
@@ -1772,11 +2213,28 @@ class NiveauView(views.APIView):
 
     
 
-class MatiereList(generics.ListCreateAPIView):
-  # permission_classes = (IsAuthorOrReadOnly,) # new
-  queryset = Matiere.objects.all()
-  serializer_class = MatiereSerializer
-  filterset_fields = ['nom']
+@permission_classes((AllowAny,))
+class MatiereView(views.APIView):
+    def get(self, request, format=None):
+      try:
+        niveaux_ids_selected = request.query_params.get('niveaux_ids_selected')
+
+        if niveaux_ids_selected:
+            niveaux_ids_selected = json.loads(niveaux_ids_selected)
+
+        matieres = None
+        if niveaux_ids_selected and (len(niveaux_ids_selected) > 0):
+            matieres = Matiere.objects.filter(
+                niveaux__id__in=niveaux_ids_selected
+            ).distinct()
+        else:
+            matieres = Matiere.objects.filter(niveaux__isnull=True).distinct()
+
+        matieres_serialized = MatiereSerializer(matieres, many=True)
+        return Response({"matieres": matieres_serialized.data}, status=status.HTTP_200_OK)
+      
+      except Exception:
+          return Response('error', status=HTTP_400_BAD_REQUEST)
 
 
 class MatiereDetail(generics.RetrieveUpdateDestroyAPIView):

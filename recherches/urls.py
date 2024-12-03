@@ -2,12 +2,13 @@ from django.urls import path
 from recherches.views import (ImagePDFView, BrancheDetail, BrancheList, 
                               UtilisateurDetail, UtilisateurList, CategorieDetail, CategorieList,
                               ChapitreDetail, ChapitreList, ExoDetail, ExoList, LivreDetail, LivreList,
-                              MatiereDetail, MatiereList, EverythingRelatedToStatus, IsExistingEmail, GetAllBooksWithRelatives, 
+                              MatiereDetail, MatiereView, EverythingRelatedToStatus, IsExistingEmail, GetAllBooksWithRelatives, 
                               GetBookWithRelatives, GetSolutions, GetAllNiveauxAndMatieres, NiveauView, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
                               GetAllVARSolutionsView, GetAllBookPropositionsWithRelatives, BookPropositionView, VisitedExosView,
-                              EpreuveView, NouveauChallengeView, TypeEpreuveView, EcoleView, LocaliteView)
+                              EpreuveView, NouveauChallengeView, TypeEpreuveView, EcoleView, LocaliteView, EpreuvePropositionView,
+                              GetAllEpreuvePropositionsWithRelatives)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -30,7 +31,11 @@ urlpatterns = [
     path("epreuves/", EpreuveView.as_view(), name="epreuves_complete_single"),
     path("epreuves/nouveau/", NouveauChallengeView.as_view(), name="epreuves_nouveau"),
     path("epreuves/sous-types-epreuves/", TypeEpreuveView.as_view(), name="epreuves_sous_types_epreuves"),
+    path("epreuves/propositions-epreuves/", GetAllEpreuvePropositionsWithRelatives.as_view(), name="propositions_epreuves_list"),
+    path("epreuves/propositions-epreuves/add/", EpreuvePropositionView.as_view(), name="propositions_epreuves_add"), 
+    path("epreuves/propositions-epreuves/add/<int:pk>/", EpreuvePropositionView.as_view(), name="propositions_epreuves_add_media"),  
     path("ecoles/", EcoleView.as_view(), name="ecoles_list"),
+    path("ecoles/add/", EcoleView.as_view(), name="ecoles_add"),
     path("sous-localites/", LocaliteView.as_view(), name="sous_localites_list"),
     path("solutions/", GetSolutions.as_view(), name="solutions_list"),
     path("solutions/add/", SolutionUploadView.as_view(), name="solution_add"),
@@ -53,7 +58,7 @@ urlpatterns = [
     #          SousQuestionDetail.as_view(), name="sous_question_detail"),
 
     path("matieres/<int:pk>/", MatiereDetail.as_view(), name="matiere_detail"),
-    path("matieres/", MatiereList.as_view(), name="matiere_list"),
+    path("matieres/", MatiereView.as_view(), name="matiere_list"),
 
     path("niveaux-matieres/", GetAllNiveauxAndMatieres.as_view(), name="classe_matiere_list"),
 

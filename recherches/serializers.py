@@ -6,7 +6,9 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, Categorie, Solution, Matiere, 
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
-                     PropositionLivre, Partie, Celebrity, EcoluxCompany, Epreuve, TypeEpreuve, Ecole, Localite, Document)
+                     PropositionLivre, Partie, Celebrity, EcoluxCompany,
+                      PropositionEpreuve, Epreuve, TypeEpreuve, Ecole, PropositionEcole,
+                      Localite, Document, PropositionDocument, ProfilProfesseur)
 
 
 
@@ -16,6 +18,13 @@ class PaysSerializer(serializers.ModelSerializer):
     model = Pays
 
 
+class PaysSerializer2(serializers.ModelSerializer):
+  class Meta:
+    exclude = ['created_at', 'updated_at']
+    model = Pays
+
+
+
 class NiveauSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
@@ -23,9 +32,16 @@ class NiveauSerializer(serializers.ModelSerializer):
 
 
 class NiveauSerializer2(serializers.ModelSerializer):
+  # Field to get the IDs of child localities
+  sous_niveaux = serializers.SerializerMethodField()
+    
   class Meta:
-    fields = ['id', 'nom', 'rang']
+    fields = ['id', 'nom', 'rang', 'niveau_parent', 'sous_niveaux']
     model = Niveau
+    
+  def get_sous_niveaux(self, obj):
+    # Get only the IDs of child localities
+    return list(Niveau.objects.filter(niveau_parent=obj).values_list('id', flat=True))
 
 
 class NiveauSerializerTreeDownUp(serializers.ModelSerializer) : 
@@ -182,6 +198,12 @@ class DocumentSerializer(serializers.ModelSerializer):
     model = Document
 
 
+class PropositionDocumentSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = PropositionDocument
+
+
 
 class CategorieSerializer(serializers.ModelSerializer):
   class Meta:
@@ -205,17 +227,36 @@ class MatiereSerializer2(serializers.ModelSerializer):
     model = Matiere
 
 
+
+class PropositionEcoleSerializer(serializers.ModelSerializer) :
+    localite = LocaliteSerializer(label='localite', many=False, read_only=True)
+    class Meta:
+        model = PropositionEcole
+        fields = '__all__'
+
+
+class PropositionEcoleSerializer2(serializers.ModelSerializer) :
+    class Meta:
+        model = PropositionEcole
+        fields = '__all__'
+
+
+
+
+
 class EcoleSerializer(serializers.ModelSerializer) :
+    localite = LocaliteSerializer(label='localite', many=False, read_only=True)
+    class Meta:
+        model = Ecole
+        fields = '__all__'
+
+
+class EcoleSerializer2(serializers.ModelSerializer) :
     class Meta:
         model = Ecole
         fields = '__all__'
         
 
-class EcoleSerializer2(serializers.ModelSerializer) :
-    localite = LocaliteSerializer(label='localite', many=False, read_only=True)
-    class Meta:
-        model = Ecole
-        fields = '__all__'
 
 
 
@@ -245,20 +286,18 @@ class PhotoDocumentSerializer(serializers.ModelSerializer):
 class ProfilEleveSerializer(serializers.ModelSerializer):
   niveau = NiveauSerializer(label='niveau', many=False, read_only=True)
   authorizations = MatiereSerializer(label='authorizations', many=True, read_only=True)
+  ecole = EcoleSerializer(label='ecole', many=False, read_only=True)
+  
 
   class Meta:
     fields = '__all__'
     model = ProfilEleve
 
-class ReputationSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = Reputation
-
 
 class ProfilEleveSerializer2(serializers.ModelSerializer):
   niveau = NiveauSerializer2(label='niveau', many=False, read_only=True)
   authorizations = MatiereSerializer2(label='authorizations', many=True, read_only=True)
+  ecole = EcoleSerializer2(label='ecole', many=False, read_only=True)
   # reputations = 
 
   class Meta:
@@ -266,11 +305,39 @@ class ProfilEleveSerializer2(serializers.ModelSerializer):
     model = ProfilEleve
 
 
+class ReputationSerializer(serializers.ModelSerializer):
+  class Meta:
+    fields = '__all__'
+    model = Reputation
+
+
+class ProfilProfesseurSerializer(serializers.ModelSerializer):
+        pays = PaysSerializer(label='pays', many=False, read_only=True)
+        localite = LocaliteSerializer(label='localite', many=False, read_only=True)
+        niveaux_enseignes = NiveauSerializer(label='niveaux_enseignes', many=True, read_only=True)
+        matieres_enseignees = MatiereSerializer(label='matieres_enseignees', many=True, read_only=True)
+
+        class Meta:
+            fields = '__all__'
+            model = ProfilProfesseur
+
+
+class ProfilProfesseurSerializer2(serializers.ModelSerializer):
+        pays = PaysSerializer2(label='pays', many=False, read_only=True)
+        localite = LocaliteSerializer2(label='localite', many=False, read_only=True)
+        niveaux_enseignes = NiveauSerializer2(label='niveaux_enseignes', many=True, read_only=True)
+        matieres_enseignees = MatiereSerializer2(label='matieres_enseignees', many=True, read_only=True)
+
+        class Meta:
+            exclude = ['created_at', 'updated_at', 'date_naissance', 'lieu_naissance'
+                       , 'sexe', 'nin', 'photo_identifiee', 'annees_d_experience', 'references']
+            model = ProfilProfesseur
 
 
 
 class UtilisateurSerializer(serializers.ModelSerializer):
   eleve = ProfilEleveSerializer2(read_only=True, many=False)
+  professeur = ProfilProfesseurSerializer2(read_only=True, many=False)
   statut = StatutSerializer2(read_only=True, many=False)
   pays = PaysSerializer(read_only=True, many=False)
   
@@ -311,7 +378,7 @@ class UtilisateurSerializer(serializers.ModelSerializer):
 class UtilisateurSerializer2(serializers.ModelSerializer):
   eleve = ProfilEleveSerializer2(read_only=True, many=False)
   class Meta:
-    fields = ['id', 'photo', 'first_name', 'last_name', 'username', 'eleve']#, 'mode_discret', 'nb_solutions', 'score', 'tendance']
+    fields = ['id', 'photo', 'first_name', 'last_name', 'username', 'eleve', 'professeur']#, 'mode_discret', 'nb_solutions', 'score', 'tendance']
     model = Utilisateur
 
 
@@ -421,6 +488,24 @@ class EpreuveSerializer(serializers.ModelSerializer) :
         model = Epreuve
         fields = '__all__'
 
+
+class PropositionEpreuveSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+      model = PropositionEpreuve
+      fields = '__all__'
+
+
+class PropositionEpreuveSerializer2(serializers.ModelSerializer) :
+    niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True)
+    ecole = EcoleSerializer(label='ecole', many=False, read_only=True)
+    matieres = MatiereSerializer(label='matieres', many=True, read_only=True)
+    type_epreuve = TypeEpreuveSerializer(label='type_epreuve', many=False, read_only=True)
+    documents = PropositionDocumentSerializer(label='documents', many=True, read_only=True)
+        
+    class Meta :
+        model = Epreuve
+        fields = '__all__'
 
 
 class PropositionLivreSerializer(serializers.ModelSerializer):
