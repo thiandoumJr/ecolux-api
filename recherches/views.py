@@ -2000,6 +2000,7 @@ class SignUpView(views.APIView):
            and request.data.get('password') and request.data.get('indicatif')):
             
             profil = None
+            user = None
             try:
               print(request.data)
               statut = Statut.objects.get(id = request.data.pop('statut'))
@@ -2030,12 +2031,26 @@ class SignUpView(views.APIView):
                   user.username = str(user.id)
                 user.save()
               
-              elif statut.rang == Statut.Rank.PROFESSEUR:
-                niveaux_ids_selected = request.data.get('niveaux_ids_selected')
-                matieres_ids_selected = request.data.get('matieres_ids_selected')
-                if (niveaux_ids_selected and matieres_ids_selected):
+              elif (statut.rang == Statut.Rank.PROFESSEUR):
+                
+                pays = None
+                indicatif = request.data.get('indicatif')
+                if (indicatif and (indicatif.find('+') == -1)):
+                  indicatif = '+' + indicatif.strip()
+                    
+                pays = Pays.objects.get(indicatif = indicatif)
+      
+                profil = ProfilProfesseur.objects.create()
+
+
+                profil.prenom=request.data.get('first_name')
+                profil.nom=request.data.get('last_name')
+                
+                
+                niveaux_ids_selected = request.data.get('niveaux')
+                matieres_ids_selected = request.data.get('matieres')
+                if (niveaux_ids_selected):
                   niveaux = Niveau.objects.filter(id__in = niveaux_ids_selected)
-                  matieres = Matiere.objects.filter(id__in=matieres_ids_selected)
 
                   # Enregistrement de toute la hiérarchie des niveaux sélectionnés
                   niveaux_avec_parents = []
@@ -2055,37 +2070,29 @@ class SignUpView(views.APIView):
                       if not found:
                         niveaux_uniques.append(niveau)
 
-                  pays = None
-                  indicatif = request.data.get('indicatif')
-                  if (indicatif and (indicatif.find('+') == -1)):
-                    indicatif = '+' + indicatif.strip()
-                    
-                  pays = Pays.objects.get(indicatif = indicatif)
-      
-                  profil = ProfilProfesseur.objects.create()
-
-
-                  profil.prenom=request.data.get('first_name')
-                  profil.nom=request.data.get('last_name')
+                  
                   
                   profil.niveaux_enseignes.set(niveaux_uniques)
+                
+                if (matieres_ids_selected):
+                  matieres = Matiere.objects.filter(id__in=matieres_ids_selected)
                   profil.matieres_enseignees.set(matieres)
 
-                  profil.save()
+                profil.save()
 
-                  user = Utilisateur.objects.create_user(statut=statut, pays=pays, professeur=profil, first_name=request.data.get('first_name')
-                      , last_name=request.data.get('last_name') , email=request.data.get('email')
-                      , indicatif=indicatif, tel=request.data.get('tel'), password=request.data.get('password'))
+                user = Utilisateur.objects.create_user(statut=statut, pays=pays, professeur=profil, first_name=request.data.get('first_name')
+                    , last_name=request.data.get('last_name') , email=request.data.get('email')
+                    , indicatif=indicatif, tel=request.data.get('tel'), password=request.data.get('password'))
                   
-                  user.infos_basic_updated_at = timezone.now()
+                user.infos_basic_updated_at = timezone.now()
 
-                  initial = SignUpView.get_initial(user.first_name, user.last_name)
-                  if initial:
-                    user.username = initial + str(user.id)
-                  else:
-                    user.username = str(user.id)
-                  user.save()
-            
+                initial = SignUpView.get_initial(user.first_name, user.last_name)
+                if initial:
+                  user.username = initial + str(user.id)
+                else:
+                  user.username = str(user.id)
+                user.save()
+              
               else:
                 return Response('Error', status=status.HTTP_400_BAD_REQUEST) 
 
@@ -2093,7 +2100,10 @@ class SignUpView(views.APIView):
             except Exception as e:
               print(str(e))
               if (profil and profil.id):
-                 profil.delete()
+                profil.delete()
+
+              if (user and user.id):
+                user.delete()
 
               return Response('Error', status=status.HTTP_400_BAD_REQUEST)      
         return Response('Error', status=status.HTTP_400_BAD_REQUEST) 

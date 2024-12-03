@@ -221,6 +221,7 @@ class ProfilProfesseur(models.Model):
     localite = models.ForeignKey(Localite, on_delete=models.SET_NULL, blank=True, null=True, related_name='profs_localite')
     numero_telephone = models.CharField(max_length=20, blank=True, null=True)
     adresse_precise = models.CharField(max_length=250, blank=True, null=True)
+    gps = models.JSONField(blank=True, null=True)
     nin = models.CharField(max_length=50, blank=True, null=True)
     photo_identifiee = models.ImageField(upload_to='images/professeurs', blank=True, null=True)
     est_enseignant_de_metier = models.BooleanField(blank=True, null=True)
