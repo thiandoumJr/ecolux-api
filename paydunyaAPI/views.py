@@ -15,8 +15,8 @@ from rest_framework.response import Response
 import json, hashlib
 from django.utils import timezone
 from datetime import timedelta
-from paydunyaAPI.models import (PaydunyaPaymentModel, Pass, PaydunyaIPNModel)
-from recherches.models import (Utilisateur, Celebrity)
+from paydunyaAPI.models import (PaydunyaPaymentModel, Pass, PassProfesseur, PaydunyaIPNModel)
+from recherches.models import (Utilisateur, Celebrity, Statut)
 from paydunyaAPI.serializers import PaydunyaPaymentSerializer, PassSerializer
 from recherches.serializers import (UtilisateurSerializer, CelebritySerializer) 
 from ecolux.settings import PAYDUNYA_ACCESS_TOKENS, PAYDUNYA_STORE_INFOS, ALLOWED_HOSTS, APP_VERSION_IN_STORE
@@ -30,8 +30,10 @@ class CheckPaymentView(views.APIView):
     def get(self, request, format=None):
         billToken = request.query_params.get('billToken')
         userId = request.query_params.get('userId')
-        if(billToken and userId):
+        userStatus = request.query_params.get('userStatus')
+        if(billToken and userId and int(userId) and userStatus and int(userStatus)):
             userId = int(userId)
+            userStatus = int(userStatus)
             paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS
             invoice = paydunya.Invoice()
             successful, response = invoice.confirm(str(billToken))
@@ -39,35 +41,141 @@ class CheckPaymentView(views.APIView):
                 #print(response)
                 #print(response['status'])
                 if (response['status'] == 'completed'):
-                    user = Utilisateur.objects.get(id=userId)
-                    if (user.passPaid):
-                        user.passRenew = timezone.now()
-                    else:
-                        user.passPaid = True
-                        if (not(user.passSince)):
-                            user.passSince = timezone.now()
-                            user.passRenew = user.passSince
-                        else:
-                            user.passRenew = timezone.now()
-                    user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
-                    user.save()
-                    
-                    PaydunyaPaymentModel.objects.create(
-                        response_code = response['response_code'],
-                        response_text = response['response_text'],
-                        token = response['invoice']['token'],
-                        client_name = response['customer']['name'],
-                        client_phone = response['customer']['phone'],
-                        client_mail = response['customer']['email'],
-                        total_amount = response['invoice']['total_amount'],
-                        description = response['invoice']['description'],
-                        mode = response['mode'],
-                        receipt_url = response['receipt_url'],
-                        utilisateur = user
-                    )
+                  if ((userStatus == Statut.Rank.ELEVE) or (userStatus == Statut.Rank.ETUDIANT)):
+                      user = Utilisateur.objects.get(id=userId)
+                      if (user.passPaid):
+                          user.passRenew = timezone.now()
+                      else:
+                          user.passPaid = True
+                          if (not(user.passSince)):
+                              user.passSince = timezone.now()
+                              user.passRenew = user.passSince
+                          else:
+                              user.passRenew = timezone.now()
+                      user.passTo = user.passRenew + timedelta(days=Pass.PASS_BAIL)
+                      user.save()
+                      
+                      PaydunyaPaymentModel.objects.create(
+                          response_code = response['response_code'],
+                          response_text = response['response_text'],
+                          token = response['invoice']['token'],
+                          client_name = response['customer']['name'],
+                          client_phone = response['customer']['phone'],
+                          client_mail = response['customer']['email'],
+                          total_amount = response['invoice']['total_amount'],
+                          description = response['invoice']['description'],
+                          source = PaydunyaPaymentModel.PAYMENT_SOURCE.PASS_ELEVE,
+                          mode = response['mode'],
+                          receipt_url = response['receipt_url'],
+                          utilisateur = user
+                      )
 
-                    userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
-                    return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
+                      userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                      return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
+                  elif (userStatus == Statut.Rank.PROFESSEUR):
+                      user = Utilisateur.objects.get(id=userId)
+                      if (user and user.professeur):
+                          if (user.professeur.passPaid):
+                              user.professeur.passRenew = timezone.now()
+
+                          else:
+                              user.professeur.passPaid = True
+                              if (not user.professeur.passSince):
+                                  user.professeur.passSince = timezone.now()
+                                  user.professeur.passRenew = user.professeur.passSince
+                              else:
+                                  user.professeur.passRenew = timezone.now()
+
+                          user.professeur.passTo = user.professeur.passRenew + timedelta(days=PassProfesseur.PASS_BAIL)
+
+                          user.professeur.save()
+
+                          PaydunyaPaymentModel.objects.create(
+                            response_code = response['response_code'],
+                            response_text = response['response_text'],
+                            token = response['invoice']['token'],
+                            client_name = response['customer']['name'],
+                            client_phone = response['customer']['phone'],
+                            client_mail = response['customer']['email'],
+                            total_amount = response['invoice']['total_amount'],
+                            description = response['invoice']['description'],
+                            source = PaydunyaPaymentModel.PAYMENT_SOURCE.PASS_PROFESSEUR,
+                            mode = response['mode'],
+                            receipt_url = response['receipt_url'],
+                            utilisateur = user
+                          )
+
+                          userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                          return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
+                        
+                elif (response['status'] == 'pending'):
+                    return Response('Pending!', status=HTTP_200_OK)
+                else:
+                    return Response('Canceled!', status=HTTP_400_BAD_REQUEST)
+            return Response('Error', status=HTTP_400_BAD_REQUEST)
+        return Response('Error', status=HTTP_400_BAD_REQUEST)
+    
+
+@permission_classes((AllowAny, ))
+class CheckPaymentFraisDossierView(views.APIView):
+    def get(self, request, format=None):
+        billToken = request.query_params.get('billToken')
+        userId = request.query_params.get('userId')
+        userStatus = request.query_params.get('userStatus')
+        complementDossier = request.query_params.get('complementDossier')
+
+        if(billToken and userId and int(userId) and userStatus and int(userStatus)):
+            userId = int(userId)
+            userStatus = int(userStatus)
+            paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS
+            invoice = paydunya.Invoice()
+            successful, response = invoice.confirm(str(billToken))
+            if successful:
+                #print(response)
+                #print(response['status'])
+                if (response['status'] == 'completed'):
+                  if (userStatus == Statut.Rank.PROFESSEUR):
+                      user = Utilisateur.objects.get(id=userId)
+                      if (user and user.professeur):                          
+                          source = None
+
+                          if (complementDossier and complementDossier.lower().strip() == 'false'.lower().strip()):
+                            user.professeur.passEtudeDossierPaid = True
+                            user.professeur.passEtudeDossierPaidDate = timezone.now()
+                            source = PaydunyaPaymentModel.PAYMENT_SOURCE.FRAIS_DOSSIER_PROFESSEUR
+
+                          elif (complementDossier and complementDossier.lower().strip() == 'true'.lower().strip()):
+                            user.professeur.passEtudeComplementDossierPaid = True
+                            user.professeur.passEtudeComplementDossierPaidDate = timezone.now()
+                            source = PaydunyaPaymentModel.PAYMENT_SOURCE.FRAIS_COMPLEMENT_DOSSIER_PROFESSEUR
+
+                          else:
+                            user.professeur.passEtudeDossierPaid = True
+                            user.professeur.passEtudeComplementDossierPaid = True
+                            user.professeur.passEtudeDossierPaidDate = timezone.now()
+                            user.professeur.passEtudeComplementDossierPaidDate = timezone.now()
+                            source = PaydunyaPaymentModel.PAYMENT_SOURCE.UNKNOWN
+
+                          user.professeur.save()
+
+                          PaydunyaPaymentModel.objects.create(
+                            response_code = response['response_code'],
+                            response_text = response['response_text'],
+                            token = response['invoice']['token'],
+                            client_name = response['customer']['name'],
+                            client_phone = response['customer']['phone'],
+                            client_mail = response['customer']['email'],
+                            total_amount = response['invoice']['total_amount'],
+                            description = response['invoice']['description'],
+                            source = source,
+                            mode = response['mode'],
+                            receipt_url = response['receipt_url'],
+                            utilisateur = user
+                          )
+
+                          userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                          return Response({'user': userSerializer.data}, status=HTTP_201_CREATED)
+                        
                 elif (response['status'] == 'pending'):
                     return Response('Pending!', status=HTTP_200_OK)
                 else:
@@ -84,23 +192,47 @@ class PassView(views.APIView):
                 user.last_login = timezone.now()
                 user.logins_count = user.logins_count + 1
                 user.save()
-                
-                passInfo = Pass.objects.all().prefetch_related('pays_pay_and_pass')
-                if passInfo and (len(passInfo) > 0):
-                  passInfo = passInfo[0]
-                passInfo = PassSerializer(passInfo, many=False).data
-                user = UtilisateurSerializer(user, many=False, context={"request": request}).data
 
-                celebrity = select_random_celebrity(Celebrity.Usage.PAY_PASS)
-                celebritySerializer = CelebritySerializer(celebrity, many=False, context={'request': request})
+                if (user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT))):
+                    passInfo = Pass.objects.all().prefetch_related('pays_pay_and_pass')
+                    if passInfo and (len(passInfo) > 0):
+                      passInfo = passInfo[0]
+                    passInfo = PassSerializer(passInfo, many=False).data
+                    user = UtilisateurSerializer(user, many=False, context={"request": request}).data
+
+                    celebrity = select_random_celebrity(Celebrity.Usage.PAY_PASS_ELEVE)
+                    celebritySerializer = CelebritySerializer(celebrity, many=False, context={'request': request})
+                    
+                    data = {'passInfo': passInfo, 'bail': Pass.PASS_BAIL
+                            , 'amount_fcfa': Pass.AMOUNT_FCFA, 'amount_dollar': Pass.AMOUNT_DOLLAR
+                            , 'STRATEGY_PASS_SUPPORTER': Pass.Strategy.PASS_SUPPORTER
+                            , 'STRATEGY_PAY_AND_PASS': Pass.Strategy.PAY_AND_PASS
+                            , 'user': user, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE
+                            , 'celebrity': celebritySerializer.data}
+                    return Response(data, status=HTTP_200_OK)
                 
-                data = {'passInfo': passInfo, 'bail': Pass.PASS_BAIL
-                        , 'amount_fcfa': Pass.AMOUNT_FCFA, 'amount_dollar': Pass.AMOUNT_DOLLAR
-                        , 'STRATEGY_PASS_SUPPORTER': Pass.Strategy.PASS_SUPPORTER
-                        , 'STRATEGY_PAY_AND_PASS': Pass.Strategy.PAY_AND_PASS
-                        , 'user': user, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE
-                        , 'celebrity': celebritySerializer.data}
-                return Response(data, status=HTTP_200_OK)
+                elif (user.statut and (user.statut.rang == Statut.Rank.PROFESSEUR)):
+                    
+                    user = UtilisateurSerializer(user, many=False, context={"request": request}).data
+                    
+                    celebrity = select_random_celebrity(Celebrity.Usage.PAY_PASS_PROFESSEUR)
+                    celebritySerializer = CelebritySerializer(celebrity, many=False, context={'request': request})
+                    
+                    data = {'bail': PassProfesseur.PASS_BAIL
+                            , 'amount_fcfa': PassProfesseur.AMOUNT_FCFA
+                            , 'frais_dossier_fcfa': PassProfesseur.FRAIS_DOSSIER_FCFA
+                            , 'frais_complement_dossier_fcfa': PassProfesseur.FRAIS_COMPLEMENT_DOSSIER_FCFA
+                            , 'delais_exemption_paiement_frais_dossier': PassProfesseur.DELAIS_EXEMPTION_PAIEMENT_FRAIS_DOSSIER
+                            , 'amortissement': PassProfesseur.SEUIL_NOMBRE_POTENTIELS_CLIENTS_AMORTISSANT_PASS
+                            , 'formulaire': PassProfesseur.FORMULAIRE
+                            , 'complement_formulaire': PassProfesseur.COMPLEMENT_FORMULAIRE
+                            , 'user': user, 'APP_VERSION_IN_STORE': APP_VERSION_IN_STORE
+                            , 'celebrity': celebritySerializer.data}
+                    return Response(data, status=HTTP_200_OK)
+                
+                else:
+                    return Response('error', status=HTTP_400_BAD_REQUEST)
+                
             except Exception:
                 return Response('error', status=HTTP_400_BAD_REQUEST)
         return Response('error', HTTP_400_BAD_REQUEST)
@@ -116,14 +248,15 @@ class PayViaPaydunyaParAPIView(views.APIView):
             #print('amount got!')
             #preparing to use paydunya PAR API
             #Activate live mode
-            paydunya.debug = False
+            paydunya.debug = True
             
             #Setting keys
             paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS 
             store = paydunya.Store(name=PAYDUNYA_STORE_INFOS['name'], logo_url=PAYDUNYA_STORE_INFOS['logo_url']
-                                   , tagline=PAYDUNYA_STORE_INFOS['tagline'])
+                                   , tagline=data['tagline'])
             #facturation
             invoice = paydunya.Invoice(store)
+            #print('amount got!')
             #confirmation sur nos serveurs à travers une notification de paiement
             #hostname=socket.gethostname()   
             #IPAddr=socket.gethostbyname(hostname)   
@@ -133,12 +266,13 @@ class PayViaPaydunyaParAPIView(views.APIView):
             #invoice.return_url = "http://"+IPAddr+":8000/paydunya/IPN/"
             #invoice.callback_url = "http://"+IPAddr+":8000/paydunya/IPN/"
             invoice.total_amount = data['total_amount']
-            invoice.description = "Renouvellement pass annuel à "+str(invoice.total_amount)+" FCFA pour " + user.first_name + "!"
+            invoice.description = data['description']
 
             successful, response = invoice.create()
             if successful:
               return JsonResponse(response
                                   , status=HTTP_200_OK, safe=False)
+            #print(str(response))
             return JsonResponse(response
                                   , status=HTTP_400_BAD_REQUEST, safe=False)
 

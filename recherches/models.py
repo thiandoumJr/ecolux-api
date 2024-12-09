@@ -216,24 +216,23 @@ class ProfilProfesseur(models.Model):
     date_naissance = models.DateField(blank=True, null=True)
     lieu_naissance = models.CharField(max_length=250, blank=True, null=True)
     sexe = models.IntegerField(choices=Sexe.choices, blank=True, null=True)
+    nationalite = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=True, null=True, related_name='profs_nationalite')
     est_identifie = models.BooleanField(default=False)
-    pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=True, null=True)
+    pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=True, null=True, related_name='profs_pays')
     localite = models.ForeignKey(Localite, on_delete=models.SET_NULL, blank=True, null=True, related_name='profs_localite')
     numero_telephone = models.CharField(max_length=20, blank=True, null=True)
     adresse_precise = models.CharField(max_length=250, blank=True, null=True)
     gps = models.JSONField(blank=True, null=True)
     nin = models.CharField(max_length=50, blank=True, null=True)
+    num_passport = models.CharField(max_length=50, blank=True, null=True)
     photo_identifiee = models.ImageField(upload_to='images/professeurs', blank=True, null=True)
     est_enseignant_de_metier = models.BooleanField(blank=True, null=True)
     annees_d_experience = models.IntegerField(default=0)
     references = models.TextField(blank=True, null=True)
     ecoles_enseignees = models.ManyToManyField(Ecole, blank=True, related_name='profs_ecole')
     new_ecoles_proposees = models.ManyToManyField(PropositionEcole, blank=True, related_name='profs_ecole_proposition')
-    est_autorise_par_l_etat= models.BooleanField(default=False)
     niveaux_enseignes = models.ManyToManyField(Niveau, blank=True, related_name='profs_niveau')
     matieres_enseignees = models.ManyToManyField(Matiere, blank=True, related_name='profs_matiere')
-    verification_profil_terminee = models.BooleanField(default=False)
-    date_verification_profil_terminee = models.DateTimeField(blank=True, null=True)
     # ManyToMany field limited to niveaux_enseignes
     niveaux_enseignes_validated = models.ManyToManyField(
         Niveau, 
@@ -247,9 +246,26 @@ class ProfilProfesseur(models.Model):
         related_name='profs_matiere_validated',
         blank=True
     )
-  
-    actif = models.BooleanField(default=True)
-    # passeport obligatoire pour etrangers
+    est_autorise_par_l_etat= models.BooleanField(default=False)
+    feu_vert_ecolux = models.BooleanField(default=False)
+    feu_vert_ecolux_et_besoin_complement_dossier = models.BooleanField(blank=False, default=False)
+    verification_profil_terminee = models.BooleanField(default=False)
+    date_verification_profil_terminee = models.DateTimeField(blank=True, null=True)
+    message = models.TextField(blank=True, null=True)
+    url_formulaire = models.URLField(blank=True, null=True)
+    url_complement_formulaire = models.URLField(blank=True, null=True)
+    passEtudeDossierPaid = models.BooleanField(blank=False, default=False)
+    passEtudeDossierPaidDate = models.DateTimeField(blank=True, null=True)
+    passEtudeComplementDossierPaid = models.BooleanField(blank=False, default=False)
+    passEtudeComplementDossierPaidDate = models.DateTimeField(blank=True, null=True)
+    nbre_potentiels_clients = models.IntegerField(default=0)
+    nbre_potentiels_clients_since_pass_paid = models.IntegerField(default=0)
+    passPaid = models.BooleanField(blank=False, default=False)
+    passRenew = models.DateTimeField(blank=True, null=True)
+    passTo = models.DateTimeField(blank=True, null=True)
+    passSince = models.DateTimeField(blank=True, null=True)
+    exclusion = models.BooleanField(default=False)
+    motif_exclusion = models.TextField(blank=True, null=True)
 
 
     def clean(self):
@@ -782,9 +798,10 @@ class StoresLink(models.Model):
 class Celebrity(models.Model):
     class Usage(models.IntegerChoices):
         POST_SOLUTION = 1, 'Solution'
-        PAY_PASS = 2, 'Pass'
-        BUY_SOMETHING = 3, 'Buy'
-        POST_BULLETIN = 4, 'Bulletin'
+        BUY_SOMETHING = 2, 'Buy'
+        POST_BULLETIN = 3, 'Bulletin'
+        PAY_PASS_ELEVE = 4, 'Pass ELEVE'
+        PAY_PASS_PROFESSEUR = 5, 'Pass PROFESSEUR'
 
     active = models.BooleanField(default=True)
     title = models.CharField(max_length=250, blank=False, null=False)

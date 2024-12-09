@@ -201,7 +201,6 @@ PAYDUNYA_ACCESS_TOKENS = {
 # Configuration des informations de votre service/entreprise
 PAYDUNYA_STORE_INFOS = {
   'name': "Ecolux", # Seul le nom est requis
-  'tagline': "Supporters de  Ecolux",
   'postal_address': "",
   'phone_number': "",
   'website_url': "",
@@ -219,8 +218,8 @@ DEFAULT_FROM_EMAIL = 'Ecolux ecoluxapp@gmail.com'
 
 # WARNING DO NOT TOUCH! CRITICAL DATA!
 APP_VERSION_IN_STORE = {
-    'APPLE_STORE': '18-04-2024', 
-    'GOOGLE_PLAY_STORE': '18-04-2024',
+    'APPLE_STORE': '08-12-2024', 
+    'GOOGLE_PLAY_STORE': '08-12-2024',
     'FORCE_UPDATE': True,
     'UPDATE_NEWS': ''
 }   

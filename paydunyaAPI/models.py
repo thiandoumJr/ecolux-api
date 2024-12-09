@@ -5,6 +5,16 @@ from recherches.models import Utilisateur, Niveau, Pays
 # Create your models here.
 
 
+class PassProfesseur(models.Model):
+    AMOUNT_FCFA = 2000
+    FRAIS_DOSSIER_FCFA = 1000
+    FRAIS_COMPLEMENT_DOSSIER_FCFA = 500
+    PASS_BAIL = 33
+    SEUIL_NOMBRE_POTENTIELS_CLIENTS_AMORTISSANT_PASS = 4
+    FORMULAIRE = "https://docs.google.com/forms/d/e/1FAIpQLSck1CCOG8XnKalYY9JIm32ranFMr3N_eBKSC8T39H2-quZhsg/viewform"
+    COMPLEMENT_FORMULAIRE = "https://docs.google.com/forms/d/e/1FAIpQLSck1CCOG8XnKalYY9JIm32ranFMr3N_eBKSC8T39H2-quZhsg/viewform" 
+    DELAIS_EXEMPTION_PAIEMENT_FRAIS_DOSSIER = 30 #jours
+
 class Pass(models.Model):
     PASS_BAIL = 366
     AMOUNT_FCFA = 1000
@@ -28,6 +38,14 @@ class Pass(models.Model):
     
 
 class PaydunyaPaymentModel(models.Model):
+    class PAYMENT_SOURCE(models.IntegerChoices):
+        PASS_ELEVE = 1
+        ACHAT_ELEVE = 2
+        PASS_PROFESSEUR = 3
+        FRAIS_DOSSIER_PROFESSEUR = 4
+        FRAIS_COMPLEMENT_DOSSIER_PROFESSEUR = 5
+        UNKNOWN = 6
+
     response_code = models.CharField(max_length=2, blank=False)
     response_text = models.CharField(max_length=100, blank=False)
     token = models.CharField(max_length=100, blank=False)
@@ -36,6 +54,7 @@ class PaydunyaPaymentModel(models.Model):
     client_mail = models.EmailField(blank=True, default='')
     total_amount = models.FloatField(blank=False, default=0.0)
     description = models.CharField(max_length=250, blank=True)
+    source = models.IntegerField(default=PAYMENT_SOURCE.UNKNOWN, choices=PAYMENT_SOURCE.choices, null=True)
     mode = models.CharField(max_length=4, blank=False)
     receipt_url = models.URLField(blank=False, default='')
     created = models.DateTimeField(auto_now_add=True)
