@@ -37,7 +37,7 @@ from django.core.mail import send_mail
 from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200, select_random_celebrity)
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
-                     Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
+                     Partie, Celebrity, EcoluxCompany, PropositionEpreuve, PropositionDocument, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
                      Ecole, PropositionEcole, Localite, ProfilProfesseur)
 from .serializers import (
                           PropositionLivreSerializer,
@@ -394,7 +394,8 @@ class GetAllVARSolutionsView(views.APIView):
                      return paginator.get_paginated_response({'solutions': solutionsSerializer.data})
                   else:
                      return Response('Not VAR solution found', status=status.HTTP_200_OK)
-              except Exception:
+              except Exception as e:
+                  print(str(e))
                   return Response('error', status=status.HTTP_400_BAD_REQUEST)
             return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
@@ -449,7 +450,8 @@ class RaccourciSolutionView(views.APIView):
                   return Response({'livre': livreSerializer.data, 'chapitre': chapitreSerializer.data, 'exo': exoSerializer.data,
                                    'solution': solutionSerializer.data, 'photos': psSerializer.data, 
                                    'hasPostedSolution': hasPostedSolution, 'vote': voteSerializer.data}, status=status.HTTP_200_OK)
-              except Exception:
+              except Exception as e:
+                  print(str(e))
                   return Response('error', status=status.HTTP_400_BAD_REQUEST)
             return Response('error', status=status.HTTP_400_BAD_REQUEST)         
                 
@@ -462,7 +464,8 @@ class StoresLinkView(views.APIView):
             storeInfo = storeInfo[0]
             storeInfo = StoresLinkSerializer(storeInfo, many=False).data
             return Response(storeInfo, status=HTTP_200_OK)
-        except Exception:
+        except Exception as e:
+            print(str(e))
             return Response('error', status=HTTP_400_BAD_REQUEST)
     
 
@@ -690,7 +693,8 @@ class UserView(views.APIView):
               user.save()
                  
               return Response('Compte désactivé et solutions supprimées!', status=status.HTTP_200_OK)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               return Response('Erreur de désactivation compte ou suppression des solutions', status=status.HTTP_400_BAD_REQUEST)
         return Response('Erreur de désactivation compte ou suppression des solutions', status=status.HTTP_400_BAD_REQUEST)     
           
@@ -764,7 +768,8 @@ class VisitedExosView(views.APIView):
                                          
             return Response('Visit saved', status=status.HTTP_201_CREATED)
         
-        except Exception:
+        except Exception as e:
+            print(str(e))
             return Response('Error', status=status.HTTP_400_BAD_REQUEST)
 
 class VuesView(views.APIView):
@@ -793,7 +798,8 @@ class VuesView(views.APIView):
                     solution.vues = ';'.join(views)
                     solution.save()
                     return Response("View saved", status = status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+                print(str(e))
                 return Response("Error", status = status.HTTP_400_BAD_REQUEST)
         return Response("Error", status = status.HTTP_400_BAD_REQUEST)
     
@@ -857,7 +863,8 @@ class AlertView(views.APIView):
                         update_reputation(solution=solution, points=Solution.Retribution.SOLUTION_ALERTED)
                     solution.save()
                     return Response("Alert saved", status = status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+                print(str(e))
                 return Response("Error", status = status.HTTP_400_BAD_REQUEST)
         return Response("Error", status = status.HTTP_400_BAD_REQUEST)
 
@@ -929,7 +936,8 @@ class VoteView(views.APIView):
           else:
             return Response('error', status = status.HTTP_400_BAD_REQUEST)
           return Response('Vote updated!', status = status.HTTP_201_CREATED)
-        except Exception:
+        except Exception as e:
+          print(str(e))
           return Response('error', status = status.HTTP_400_BAD_REQUEST)
       return Response('error', status = status.HTTP_400_BAD_REQUEST)
   
@@ -1089,7 +1097,8 @@ class VoteView(views.APIView):
               give_bonus_pass_supporter(user=user, message="Pass Supporter " + user.first_name + "! De par vos votes trés utiles de solutions sous-votées, Ecolux vous récompense en rallongeant votre pass supporter jusqu'au ")         
 
           return Response({"id": vote.id}, status = status.HTTP_201_CREATED)
-        except Exception:
+        except Exception as e:
+          print(str(e))
           return Response('Error', status = status.HTTP_400_BAD_REQUEST)
       return Response('Error', status = status.HTTP_400_BAD_REQUEST)
 
@@ -1105,8 +1114,8 @@ class PhotoSolutionView(views.APIView):
           photos = PhotoSolution.objects.filter(solution = solution)
           psSerializer = PhotoSolutionSerializer(photos, many=True, context={"request": request})
           return Response(psSerializer.data, status=status.HTTP_200_OK)
-        except Exception: 
-          pass 
+        except Exception as e:
+          print(str(e))  
       return Response("Not photos found", status=status.HTTP_404_NOT_FOUND) 
     
 
@@ -1122,7 +1131,8 @@ class SolutionUploadView(views.APIView):
           solution = Solution.objects.create(camera=camera, partie=partie, utilisateur=user, pays=user.pays)
           solution.save()
           return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
-        except Exception: 
+        except Exception as e:
+          print(str(e)) 
           if (solution):
              solution.delete()
       return Response("erreur", status=status.HTTP_400_BAD_REQUEST)
@@ -1143,7 +1153,8 @@ class SolutionUploadView(views.APIView):
               numero = int(numero)
               solution.photos.create(url=photo, numero=numero)
               return Response('Solution updated!', status=status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               solution.delete()
         
           elif disable:
@@ -1151,7 +1162,8 @@ class SolutionUploadView(views.APIView):
               solution.active = False
               solution.save()
               return Response('Solution disabled!', status=status.HTTP_200_OK)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               return Response('Erreur de désactivation de la solution', status=status.HTTP_400_BAD_REQUEST)
              
           return Response('Erreur de mise à jour de la solution', status=status.HTTP_400_BAD_REQUEST) 
@@ -1161,7 +1173,8 @@ class SolutionUploadView(views.APIView):
           try:
             solution.delete()
             return Response('Solution deleted!', status=status.HTTP_200_OK)
-          except Exception:
+          except Exception as e:
+            print(str(e))
             return Response('Erreur de suppression de la solution', status=status.HTTP_400_BAD_REQUEST) 
           
 
@@ -1177,7 +1190,8 @@ class DossierView(views.APIView):
                 
                 dossiersSerializer = DossierSerializer(dossiers, many=True)
                 return Response(dossiersSerializer.data, status = status.HTTP_200_OK)
-            except Exception: 
+            except Exception as e:
+                print(str(e)) 
                 return Response('error', status = status.HTTP_400_BAD_REQUEST)
         return Response('error', status = status.HTTP_400_BAD_REQUEST)
 
@@ -1201,7 +1215,8 @@ class DossierUploadView(views.APIView):
                 dossier = Dossier.objects.create(camera=camera, utilisateur=user, statut=statut, prior_authorizations=textToSet)
                 dossier.save()
                 return Response({'id': dossier.id}, status= status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+                print(str(e))
                 if(dossier):
                     dossier.delete()
         return Response('Erreur', status = status.HTTP_400_BAD_REQUEST)
@@ -1222,7 +1237,8 @@ class DossierUploadView(views.APIView):
                 numero = int(numero)
                 dossier.photos.create(url=photo, numero=numero)
                 return Response('Dossier updated!', status = status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+                print(str(e))
                 dossier.delete()
         return Response('Erreur de mise à jour du dossier', status = status.HTTP_400_BAD_REQUEST)
         
@@ -1231,7 +1247,8 @@ class DossierUploadView(views.APIView):
         try:
             dossier.delete()
             return Response('Dossier deleted!', status = status.HTTP_200_OK)
-        except Exception:
+        except Exception as e:
+            print(str(e))
             return Response('Erreur de suppression du dossier', status = status.HTTP_400_BAD_REQUEST)
   
 
@@ -1281,8 +1298,9 @@ class BookView(views.APIView):
               livre.save()
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-          except Exception:
-             if(livre):
+          except Exception as e:
+              print(str(e))
+              if(livre):
                 livre.delete()
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1300,7 +1318,8 @@ class BookView(views.APIView):
               livre.couverture = couverture
               livre.save()
               return Response('Couverture updated!', status=status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               livre.couverture = None
               livre.save()
           return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
@@ -1352,7 +1371,8 @@ class BookPropositionView(views.APIView):
                 proposition.save()
               
               return Response(serializer.data, status=status.HTTP_201_CREATED)
-          except Exception:
+          except Exception as e:
+              print(str(e))
               if(proposition):
                   proposition.delete()
       return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -1379,7 +1399,8 @@ class BookPropositionView(views.APIView):
           proposition.couverture = couverture
           proposition.save()
           return Response('Couverture updated!', status=status.HTTP_201_CREATED)
-        except Exception:
+        except Exception as e:
+          print(str(e))
           proposition.couverture = None
           proposition.save()
       return Response('Erreur de mise à jour de la couverture', status=status.HTTP_400_BAD_REQUEST)
@@ -1427,7 +1448,8 @@ class GetAllNiveauxAndMatieres(views.APIView):
         else:
             return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
-      except Exception:
+      except Exception as e:
+          print(str(e))
           return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -1479,60 +1501,93 @@ class EpreuvePropositionView(views.APIView):
               
           proposition.pays.add(user.pays)
 
-          # définition école et type épreuve
 
-          if (ecole and ecole.id):
-              ecole = Ecole.objects.get(id=ecole.id)
+          print("uuuuuuuuuuuuuuuuuiiiiiiiiiiiiiiiiiiiiiiiiiii")
+          print("1")
+          # définition école et type épreuve
+          if(ecole and ('id' in ecole) and ecole["id"]):
+              print("0")
+              ecole = Ecole.objects.get(id=ecole["id"])
+              print("a")
               proposition.ecole = ecole
-          elif (ecole and ecole.nom and ecole.localite):
-              localite = Localite.objects.get(id=ecole.localite.id)
+              print("b")
+          elif(ecole and ('nom' in ecole) and ('localite' in ecole)):
+              localite = Localite.objects.get(id=ecole["localite"]["id"])
+              print("c")
               localite_racine = None
-              if (localite.localite_parente is None):
+              if(localite.localite_parente is None):
                   localite_racine = localite
               else:
                   localite_racine = localite.localite_parente
-              
+              print("d")
               while (localite_racine and localite_racine.localite_parente):
                   localite_racine = localite_racine.localite_parente
 
-              pays = Pays.objects.get(localite=localite_racine)
+              print("e")
+              aliases = None
+              if ('aliases' in ecole):
+                  aliases = ecole["aliases"]
 
+              description = None
+              if ('description' in ecole):
+                  description = ecole["description"]
+              
               ecoleProposition = PropositionEcole.objects.create(
-                  nom=ecole.nom,
-                  aliases=ecole.aliases,
+                  nom=ecole["nom"],
+                  aliases=aliases,
                   localite=localite,
-                  pays=pays,
-                  description=ecole.description
+                  pays=localite_racine.pays,
+                  description=description
               )
+              print("f")
 
               proposition.new_ecole_proposition = ecoleProposition
 
+          print("oooooooooooooooooooooaaaaaaaaaaaaaaaaaaaaaaaa")
           
-          if (typeEpreuve and typeEpreuve.id):
-              typeEpreuve = TypeEpreuve.objects.get(id=typeEpreuve.id)
+          print(typeEpreuve)
+          print(type(typeEpreuve))
+          if (typeEpreuve and ('id' in typeEpreuve) and typeEpreuve["id"]):
+              print("a")
+              typeEpreuve = TypeEpreuve.objects.get(id=typeEpreuve["id"])
               proposition.type_epreuve = typeEpreuve
 
-          elif (typeEpreuve and typeEpreuve.nom):
-              typeEpreuveParent= None
-              if (typeEpreuve.typeEpreuveParent and typeEpreuve.typeEpreuveParent.id):
-                  typeEpreuveParent = TypeEpreuve.objects.get(id=typeEpreuve.typeEpreuveParent.id)
-              
+          elif (typeEpreuve and ('nom' in typeEpreuve)):
+              print("f")
+              typeEpreuveParent=None
+              print(typeEpreuveParent)
+              if (('typeEpreuveParent' in typeEpreuve) and typeEpreuve["typeEpreuveParent"] and ('id' in typeEpreuve["typeEpreuveParent"])):
+                  typeEpreuveParent = TypeEpreuve.objects.get(id=typeEpreuve["typeEpreuveParent"]["id"])
+              print(type(typeEpreuveParent))
+
+              aliases = None
+              if ('aliases' in typeEpreuve):
+                  aliases = typeEpreuve["aliases"]
+
+              description = None
+              if ('description' in typeEpreuve):
+                  description = typeEpreuve["description"]
+
               typeEpreuveProposition = PropositionTypeEpreuve.objects.create(
-                  nom=typeEpreuve.nom,
-                  aliases=typeEpreuve.aliases,
-                  description=typeEpreuve.description,
+                  nom=typeEpreuve["nom"],
+                  aliases=aliases,
+                  description=description,
                   type_epreuve_parent=typeEpreuveParent
               )
+              print("c")
 
               typeEpreuveProposition.pays.add(user.pays)
               typeEpreuveProposition.save()
               proposition.new_type_epreuve_proposition = typeEpreuveProposition
 
+          print("uuuuuuuuuuuuuuuuuuuunnnnnnnnnnnnnnnnnnnnnnnnnnnnnn")
+
           proposition.save()
 
           return Response({'id': proposition.id}, status=status.HTTP_201_CREATED)
         
-        except Exception:
+        except Exception as e:
+          print(str(e))
           if (proposition):
               proposition.delete()
           return Response('error', status=status.HTTP_400_BAD_REQUEST)
@@ -1554,20 +1609,26 @@ class EpreuvePropositionView(views.APIView):
         composition = request.data.get('composition')
         phone_number_author = request.data.get('phone_number_author')
 
+        print("oookkkkkkkaaaaaaaaaaaayyyyyyyyy")
+
         if (image):
             try:
               numero = int(numero)
-              PropositionEpreuve.documents.create(image=image, numero=numero)
+              PropositionDocument.objects.create(image=image, numero=numero, proposition_epreuve=proposition_epreuve)
               return Response('image epreuve updated!', status=status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               proposition_epreuve.delete()
               return Response('Erreur upload photos epreuve', status=status.HTTP_400_BAD_REQUEST)
             
         elif (pdf):
+            print("oookkkkkkkaaaaaaaaaaaayyyyyyyyy")
             try:
-              PropositionEpreuve.documents.create(pdf=pdf, numero=numero)
+              numero = int(numero)
+              PropositionDocument.objects.create(pdf=pdf, numero=numero, proposition_epreuve=proposition_epreuve)
               return Response('pdf epreuve updated!', status=status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               proposition_epreuve.delete()
               return Response('Erreur upload pdf epreuve', status=status.HTTP_400_BAD_REQUEST)
             
@@ -1577,7 +1638,8 @@ class EpreuvePropositionView(views.APIView):
               proposition_epreuve.phone_number_author = phone_number_author
               proposition_epreuve.save()
               return Response("définition de la hiérarchie de l'épreuve", status=status.HTTP_201_CREATED)
-            except Exception:
+            except Exception as e:
+                print(str(e))
                 return Response("Erreur de définition de la hiérarchie de l'épreuve")
             
         return Response('Erreur update epreuve', status=status.HTTP_400_BAD_REQUEST)
@@ -1588,7 +1650,8 @@ class EpreuvePropositionView(views.APIView):
         try:
             proposition_epreuve.delete()
             return Response('Epreuve deleted!', status = status.HTTP_200_OK)
-        except Exception:
+        except Exception as e:
+            print(str(e))
             return Response("Erreur de suppression de l'épreuve", status = status.HTTP_400_BAD_REQUEST)
 
 
@@ -1673,7 +1736,8 @@ class GetSolutions(views.APIView):
                       return Response(data, status = HTTP_200_OK)       
                   
             return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
-        except Exception:
+        except Exception as e:
+            print(str(e))
             return Response('Not Found Exo', status = HTTP_404_NOT_FOUND)
         
    
@@ -1797,8 +1861,9 @@ class GetAllBooksWithRelatives(views.APIView):
       
       data = {'livres': livres, 'matieres': matieres, 'niveaux': niveaux, 'ecoluxCompany': ecoluxCompanySerializer.data, 'celebrity': celebritySerializer.data}  
       return paginator.get_paginated_response(data) 
-    except Exception:
-       return Response('error', status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        print(str(e))
+        return Response('error', status=status.HTTP_400_BAD_REQUEST)
     
 
     
@@ -1881,8 +1946,9 @@ class GetAllBookPropositionsWithRelatives(views.APIView):
       
       data = {'propositionsLivres': propositions, 'matieres': matieres, 'niveaux': niveaux}  
       return paginator.get_paginated_response(data) 
-    except Exception:
-       return Response('error', status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        print(str(e))
+        return Response('error', status=status.HTTP_400_BAD_REQUEST)
      
 
 @permission_classes ((AllowAny,))
@@ -1972,7 +2038,8 @@ class GetAllEpreuvePropositionsWithRelatives(views.APIView):
       
       data = {'propositionsEpreuve': propositions, 'matieres': matieres, 'niveaux': niveaux}  
       return paginator.get_paginated_response(data) 
-    except Exception:
+    except Exception as e:
+      print(str(e))
       return Response('error', status=status.HTTP_400_BAD_REQUEST)
      
 @permission_classes((AllowAny, ))
@@ -2118,7 +2185,8 @@ class SignUpView(views.APIView):
               token.delete()
               token = Token.objects.create(user = user)
               return Response('Mot de passe reinitialized!', status= status.HTTP_200_OK)
-            except Exception:
+            except Exception as e:
+              print(str(e))
               return Response('Erreur', status=status.HTTP_400_BAD_REQUEST)
           return Response('Erreur', status=status.HTTP_400_BAD_REQUEST)
 
@@ -2217,7 +2285,8 @@ class NiveauView(views.APIView):
           queryset = Niveau.objects.filter(pays__id=pays, niveau_parent=niveau)
           queryset_serialized = NiveauSerializer(queryset, many=True)
           return Response(queryset_serialized.data)
-        except Exception:
+        except Exception as e:
+          print(str(e))
           return Response('error', status=HTTP_400_BAD_REQUEST)
       return Response('error', status=HTTP_400_BAD_REQUEST)
 
@@ -2243,7 +2312,8 @@ class MatiereView(views.APIView):
         matieres_serialized = MatiereSerializer(matieres, many=True)
         return Response({"matieres": matieres_serialized.data}, status=status.HTTP_200_OK)
       
-      except Exception:
+      except Exception as e:
+          print(str(e))
           return Response('error', status=HTTP_400_BAD_REQUEST)
 
 

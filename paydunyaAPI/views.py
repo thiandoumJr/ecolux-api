@@ -88,6 +88,8 @@ class CheckPaymentView(views.APIView):
 
                           user.professeur.passTo = user.professeur.passRenew + timedelta(days=PassProfesseur.PASS_BAIL)
 
+                          user.professeur.nbre_potentiels_clients_since_pass_paid = 0
+
                           user.professeur.save()
 
                           PaydunyaPaymentModel.objects.create(

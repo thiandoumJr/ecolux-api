@@ -4,7 +4,10 @@ from datetime import datetime
 from django.contrib.postgres.fields import ArrayField
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from .custom_classes import CustomUserManager
+from django.core.files.storage import default_storage
 
 
 
@@ -152,14 +155,14 @@ class PropositionEcole(models.Model):
 
 class Ecole(models.Model):
   photo = models.ImageField(upload_to='images/ecoles', blank=True)
-  nom = models.CharField(max_length=250, blank=False)
-  aliases = models.CharField(max_length=250, blank=True)
+  nom = models.CharField(max_length=250, blank=False, null=True)
+  aliases = models.CharField(max_length=250, blank=True, null=True)
   localite = models.ForeignKey(Localite, on_delete = models.SET_NULL, blank=True, null=True, related_name='ecoles_localite')  
-  description = models.TextField(blank=True)
+  description = models.TextField(blank=True, null=True)
   pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, blank=False, null=True, related_name='ecoles_pays')
-  adresse = models.CharField(max_length=250, blank=True)
+  adresse = models.CharField(max_length=250, blank=True, null=True)
   proposition_origine = models.OneToOneField(PropositionEcole, on_delete=models.SET_NULL, related_name='ecole', blank=True, null=True)
-  localisation = models.URLField(max_length=50, blank=True)
+  localisation = models.URLField(max_length=50, blank=True, null=True)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
 
@@ -450,51 +453,16 @@ class Livre(models.Model):
 
   def __str__(self):
       return str(self.nom) + '_Actif' + str(self.actif) + '_Id' + str(self.id) +  '_NbChapitres' + str(self.nbre_chapitres) + '_NbPages' + str(self.nbre_pages) + '_Corrige' + str(self.est_corrige) + '_Pays' + str(self.pays)# + '_RepEleve' + str(self.utilisateur.eleve.reputation) 
-   
-
-
-
-class PropositionTypeEpreuve(models.Model):
-  class Etat(models.IntegerChoices):
-        A_TRAITER = 0, "A_TRAITER"
-        ACCEPTE = 1, "ACCEPTEE"
-        REJETE = -1, "REJETEE"
-
-  rang = models.IntegerField(blank=False, null=True)
-  nom = models.CharField(max_length=250, blank=False)
-  aliases = models.CharField(max_length=250, blank=True, null=True)
-  etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
-  est_pour_eleves_dune_seule_ecole  = models.BooleanField(default = False)
-  description = models.TextField(blank=True, null=True)
-  multiple = models.BooleanField(blank=False, default=False)
-  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'propositions_types_epreuves_niveau')
-  pays = models.ManyToManyField(Pays, blank=True, related_name = 'propositions_types_epreuves_pays')
-  type_epreuve_parent = models.ForeignKey('self', on_delete = models.CASCADE, blank = True, null = True, related_name = 'sous_types_epreuves')
-  updated_at = models.DateTimeField(auto_now=True)
-  created_at = models.DateTimeField(auto_now_add=True)
-
-  def __str__(self) :
-    val = self.nom
-    if(self.pays) :
-      pays = self.pays.all()
-      if(len(pays) > 0) :
-        val = val + '_' + pays[0].nom + '_rang' + str(self.rang)
-    return val
-  
-  class Meta:
-    ordering = ['rang']
 
 
 
 class TypeEpreuve(models.Model):
   rang = models.IntegerField(blank=False, null=True)
   nom = models.CharField(max_length=250, blank=False)
-  aliases = models.CharField(max_length=250, blank=True)
+  aliases = models.CharField(max_length=250, blank=True, null=True)
   est_pour_eleves_dune_seule_ecole = models.BooleanField(default = False)
-  proposition_origine = models.OneToOneField(PropositionTypeEpreuve, on_delete=models.SET_NULL, related_name='type_epreuve', blank=True, null=True)
-  description = models.TextField(blank=True)
+  description = models.TextField(blank=True, null=True)
   multiple = models.BooleanField(blank=False, default=False)
-  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'types_epreuves_niveau')
   pays = models.ManyToManyField(Pays, blank=True, related_name = 'types_epreuves_pays')
   type_epreuve_parent = models.ForeignKey('self', on_delete = models.CASCADE, blank = True, null = True, related_name = 'sous_types_epreuves')
   updated_at = models.DateTimeField(auto_now=True)
@@ -511,6 +479,40 @@ class TypeEpreuve(models.Model):
   class Meta:
     ordering = ['rang']
 
+
+
+class PropositionTypeEpreuve(models.Model):
+  class Etat(models.IntegerChoices):
+        A_TRAITER = 0, "A_TRAITER"
+        ACCEPTE = 1, "ACCEPTEE"
+        REJETE = -1, "REJETEE"
+
+  rang = models.IntegerField(blank=False, null=True)
+  nom = models.CharField(max_length=250, blank=False)
+  aliases = models.CharField(max_length=250, blank=True, null=True)
+  etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
+  est_pour_eleves_dune_seule_ecole  = models.BooleanField(default = False)
+  description = models.TextField(blank=True, null=True)
+  multiple = models.BooleanField(blank=False, default=False)
+  pays = models.ManyToManyField(Pays, blank=True, related_name = 'propositions_types_epreuves_pays')
+  type_epreuve = models.OneToOneField(TypeEpreuve, on_delete=models.SET_NULL, related_name='proposition', blank=True, null=True)
+  type_epreuve_parent = models.ForeignKey(TypeEpreuve, on_delete = models.CASCADE, blank = True, null = True, related_name = 'propositions_types_epreuves')
+  updated_at = models.DateTimeField(auto_now=True)
+  created_at = models.DateTimeField(auto_now_add=True)
+
+  def __str__(self) :
+    val = self.nom
+    if(self.pays) :
+      pays = self.pays.all()
+      if(len(pays) > 0) :
+        val = val + '_' + pays[0].nom + '_rang' + str(self.rang)
+    return val
+  
+  class Meta:
+    ordering = ['rang']
+
+
+
 class PropositionEpreuve(models.Model):
   class Etat(models.IntegerChoices):
       A_TRAITER = 0, "A_TRAITER"
@@ -526,10 +528,10 @@ class PropositionEpreuve(models.Model):
   matieres = models.ManyToManyField(Matiere, blank=True)
   niveaux = models.ManyToManyField(Niveau, blank=True)
   pays = models.ManyToManyField(Pays, blank=True)
-  new_ecole_proposition = models.OneToOneField(PropositionEcole, on_delete=models.SET_NULL, related_name='proposition_epreuve_new_ecole_proposition', blank=True, null=True)
-  new_type_epreuve_proposition = models.OneToOneField(PropositionTypeEpreuve, on_delete=models.SET_NULL, related_name='proposition_epreuve_new_type_epreuve_proposition', blank=True, null=True)
+  new_ecole_proposition = models.OneToOneField(PropositionEcole, on_delete=models.CASCADE, related_name='proposition_epreuve_new_ecole_proposition', blank=True, null=True)
+  new_type_epreuve_proposition = models.OneToOneField(PropositionTypeEpreuve, on_delete=models.CASCADE, related_name='proposition_epreuve_new_type_epreuve_proposition', blank=True, null=True)
   ecole = models.ForeignKey(Ecole, on_delete=models.SET_NULL, related_name='propositions_epreuves_ecole', blank=True, null=True)
-  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, related_name='propositions_epreuves_type_epreuve', blank=True, null=True)
+  type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, related_name='proposition_origine', blank=True, null=True)
   etat = models.IntegerField(blank=True, default=Etat.A_TRAITER, choices=Etat.choices)
   message = models.TextField(blank=True)
   utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
@@ -541,12 +543,22 @@ class PropositionEpreuve(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   composition = models.JSONField(blank=True, null=True)
 
+  def custom_delete_method(self):
+    epreuve = Epreuve.objects.filter(proposition_origine__id = self.id).first()
+    if not (epreuve and epreuve.documents and (len(epreuve.documents.all()) > 0)):
+      if self.documents:
+        for doc in self.documents.all():
+          if doc.pdf:
+            default_storage.delete(doc.pdf.path)
+          if doc.image:
+            default_storage.delete(doc.image.path)
+
   class Meta:
       verbose_name = _("Proposition_Epreuve")
       verbose_name_plural = _("Propositions_Epreuves")
 
   def __str__(self):
-      return str(self.id) + '_' + str(self.type_epreuve.nom) + '_Etat' + str(self.etat) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
+      return str(self.id) + '_' #+ str(self.type_epreuve.nom) + '_Etat' + str(self.etat) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
   
 
 
@@ -554,7 +566,18 @@ class PropositionDocument(models.Model):
     image = models.ImageField(upload_to = 'images/epreuves', blank=True, null=True)
     pdf = models.FileField(upload_to = 'fichiers/epreuves', blank=True, null=True)
     numero = models.IntegerField(blank = False, null = False)
-    proposition_epreuve = models.ForeignKey(PropositionEpreuve, on_delete = models.CASCADE, blank = False, null = False, related_name = 'documents')
+    proposition_epreuve = models.ForeignKey(PropositionEpreuve, on_delete = models.CASCADE, blank=False, null=False, related_name = 'documents')
+    
+
+    def delete(self, *args, **kwargs):
+        # Prevent file deletion
+        if self.image:
+            self.image.delete(save=False)
+
+        if self.pdf:
+            self.pdf.delete(save=False)
+        
+        super().delete(*args, **kwargs)
 
     """class Meta:
       ordering = ['numero']"""
@@ -582,21 +605,43 @@ class Epreuve(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   composition = models.JSONField(blank=True, null=True)
 
+
+  def custom_delete_method(self):
+        if not (self.proposition_origine and self.proposition_origine.documents and (len(self.proposition_origine.documents.all()) > 0)):
+          if self.documents:
+            for doc in self.documents.all():
+                if doc.pdf:
+                    default_storage.delete(doc.pdf.path)
+                if doc.image:
+                  default_storage.delete(doc.image.path)
+
+
   class Meta:
       verbose_name = _("Epreuve")
       verbose_name_plural = _("Epreuves")
 
   def __str__(self):
-      return str(self.id) + '_' + str(self.type_epreuve.nom) + '_Actif' + str(self.actif) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
+      return str(self.id) + '_' #+ str(self.type_epreuve.nom) + '_Actif' + str(self.actif) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
   
 
 
 class Document(models.Model):
-    image = models.ImageField(upload_to = 'images/epreuves')
-    pdf = models.FileField(upload_to = 'fichiers/epreuves')
+    image = models.ImageField(upload_to = 'images/epreuves', blank=True, null=True)
+    pdf = models.FileField(upload_to = 'fichiers/epreuves', blank=True, null=True)
     numero = models.IntegerField(blank = False, null = False)
     epreuve = models.ForeignKey(Epreuve, on_delete = models.CASCADE, blank = False, null = False, related_name = 'documents')
 
+    def delete(self, *args, **kwargs):
+        # Prevent file deletion
+        if self.image:
+            self.image.delete(save=False)
+
+        if self.pdf:
+            self.pdf.delete(save=False)
+        
+        super().delete(*args, **kwargs)
+
+        
     """class Meta:
       ordering = ['numero']"""
 
@@ -639,8 +684,8 @@ class Partie(models.Model):
       documentation_name = ""
       if (partie.livre):
         documentation_name = '_Livre' + partie.livre.nom + '_IdLivre' + str(partie.livre.id)
-      elif (partie.epreuve) and partie.epreuve.sous_type:
-        documentation_name = '_stEpreuve' + partie.epreuve.sous_type.nom + '_IdEpreuve' + str(partie.epreuve.id)
+      elif (partie.epreuve) and partie.epreuve.type_epreuve:
+        documentation_name = '_stEpreuve' + partie.epreuve.type_epreuve.nom + '_IdEpreuve' + str(partie.epreuve.id)
 
       
       return 'Category' + str(partie.category) + documentation_name + '_nom' + str(self.nom) + '_titre' + str(self.titre) + '_rang' + str(self.rang) + '_id' + str(self.id)
@@ -826,6 +871,26 @@ class EcoluxCompany (models.Model):
       verbose_name = _("EcoluxCompany")
       verbose_name_plural = _("EcoluxCompanies")
 
+
+
+# Signal receiver to trigger custom delete method
+@receiver(pre_delete, sender=PropositionEpreuve)
+def proposition_epreuve_pre_delete(sender, instance, **kwargs):
+    """
+    Signal receiver that calls the custom delete method before deletion
+    """
+    # Call the custom delete method
+    instance.custom_delete_method()
+
+
+# Signal receiver to trigger custom delete method
+@receiver(pre_delete, sender=Epreuve)
+def epreuve_pre_delete(sender, instance, **kwargs):
+    """
+    Signal receiver that calls the custom delete method before deletion
+    """
+    # Call the custom delete method
+    instance.custom_delete_method()
 
 
 

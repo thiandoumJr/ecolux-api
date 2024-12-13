@@ -3,7 +3,8 @@ from django import forms
 from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, Dossier, 
                                Livre, Partie, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
                                PropositionLivre, Celebrity, EcoluxCompany, TypeEpreuve, PropositionTypeEpreuve,
-                               PropositionEpreuve, Epreuve, Ecole, PropositionEcole, Localite, ProfilProfesseur)
+                               PropositionEpreuve, PropositionDocument, Epreuve, Document, Ecole, PropositionEcole, 
+                               Localite, ProfilProfesseur)
 
 
 
@@ -65,6 +66,27 @@ class LocaliteAdmin(admin.ModelAdmin):
 class UtilisateurAdmin(admin.ModelAdmin):
     search_fields = ('email', 'id', 'identifiant')
 
+
+class PropositionDocumentInline(admin.TabularInline):
+    model = PropositionDocument
+    extra = 1  # Allows adding one extra empty book form
+    #fields = ['id']  # Only show specific fields in the inline
+    #readonly_fields = ['some_field']  # Make some fields read-only
+
+class PropositionEpreuveAdmin(admin.ModelAdmin):
+    inlines = [PropositionDocumentInline]
+
+
+class DocumentInline(admin.TabularInline):
+    model = Document
+    extra = 1  # Allows adding one extra empty book form
+    #fields = ['id']  # Only show specific fields in the inline
+    #readonly_fields = ['some_field']  # Make some fields read-only
+
+class EpreuveAdmin(admin.ModelAdmin):
+    inlines = [DocumentInline]
+
+
 admin.site.register(Niveau)
 admin.site.register(Statut)
 admin.site.register(PropositionLivre)
@@ -72,11 +94,9 @@ admin.site.register(Livre)
 admin.site.register(Partie)
 admin.site.register(Matiere)
 admin.site.register(Solution)
-admin.site.register(Dossier)
 admin.site.register(Utilisateur, UtilisateurAdmin)
 admin.site.register(Categorie)
 admin.site.register(PhotoSolution)
-admin.site.register(PhotoDocument)
 admin.site.register(Vote)
 admin.site.register(ProfilEleve)
 admin.site.register(Reputation)
@@ -88,7 +108,11 @@ admin.site.register(Celebrity)
 admin.site.register(EcoluxCompany)
 admin.site.register(PropositionTypeEpreuve, PropositionTypeEpreuveAdmin)
 admin.site.register(TypeEpreuve, TypeEpreuveAdmin)
-admin.site.register(PropositionEpreuve)
-admin.site.register(Epreuve)
+admin.site.register(PropositionDocument)
+admin.site.register(PropositionEpreuve, PropositionEpreuveAdmin)
+admin.site.register(Document)
+admin.site.register(Epreuve, EpreuveAdmin)
+admin.site.register(Dossier)
+admin.site.register(PhotoDocument)
 admin.site.register(PropositionEcole, PropositionEcoleAdmin)
 admin.site.register(Ecole, EcoleAdmin)

@@ -1,5 +1,5 @@
 from recherches.models import (Utilisateur, PropositionEpreuve, Epreuve, Partie, PropositionEcole, Ecole
-                               , PropositionTypeEpreuve, TypeEpreuve)
+                               , PropositionTypeEpreuve, TypeEpreuve, Document)
 from requests.exceptions import ConnectionError, HTTPError
 
 
@@ -100,6 +100,8 @@ def create_epreuves_from_new_propositions():
     print(propositions_to_validate)
     for proposition in propositions_to_validate:
         epreuve = None
+        type_epreuve = None
+        ecole = None
         try:
             print('trying')
             epreuve = Epreuve.objects.create(
@@ -148,33 +150,19 @@ def create_epreuves_from_new_propositions():
                         nom = proposition.new_type_epreuve_proposition.nom,
                         aliases = proposition.new_type_epreuve_proposition.aliases,
                         est_pour_eleves_dune_seule_ecole = proposition.new_type_epreuve_proposition.est_pour_eleves_dune_seule_ecole,
-                        proposition_origine = proposition.new_type_epreuve_proposition,
                         description = proposition.new_type_epreuve_proposition.description,
                         multiple = proposition.new_type_epreuve_proposition.multiple,
                         type_epreuve_parent = proposition.new_type_epreuve_proposition.type_epreuve_parent
                     )
 
-                    # Enregistrement de toute la hiérarchie des niveaux sélectionnés
-                    niveaux_avec_parents = []
-                    niveaux_uniques = []
-                    if (proposition.new_type_epreuve_proposition.niveaux):
-                        for niveau in proposition.new_type_epreuve_proposition.niveaux:
-                            while (niveau):
-                                niveaux_avec_parents.append(niveau)
-                                niveau = niveau.niveau_parent
-
-                        for niveau in niveaux_avec_parents:
-                            found = False
-                            for niv in niveaux_uniques:
-                                if niv.id == niveau.id:
-                                    found = True
-                                    break
-                            if not found:
-                                niveaux_uniques.append(niveau)
-
-                    type_epreuve.niveaux.add(*niveaux_uniques)
-                    type_epreuve.pays.add(*proposition.new_type_epreuve_proposition.pays)
+                    type_epreuve.pays.add(*proposition.new_type_epreuve_proposition.pays.all())
                     type_epreuve.save()
+
+                    proposition.new_type_epreuve_proposition.type_epreuve = type_epreuve
+                    proposition.new_type_epreuve_proposition.save()
+
+                    epreuve.type_epreuve = type_epreuve
+                    
                 else:
                     epreuve.delete()
                     proposition.etat = PropositionEpreuve.Etat.ACCEPTE
@@ -202,7 +190,8 @@ def create_epreuves_from_new_propositions():
             epreuve.pays.set(proposition.pays.all())
             
             # documents
-            epreuve.documents.add(*proposition.documents.all())
+            for doc in proposition.documents.all():
+                Document.objects.create(pdf=doc.pdf, image=doc.image, numero=doc.numero, epreuve=epreuve)
 
             # feu vert
             epreuve.actif = True
@@ -214,6 +203,13 @@ def create_epreuves_from_new_propositions():
             
         except Exception as e:
             print(str(e))
+            if type_epreuve:
+                type_epreuve.delete()
+            
+            if ecole:
+                ecole.delete()
+            
+
             if epreuve:
                 epreuve.delete()
             proposition.etat = PropositionEpreuve.Etat.ACCEPTE
