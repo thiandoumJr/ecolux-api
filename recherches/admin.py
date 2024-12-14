@@ -3,7 +3,7 @@ from django import forms
 from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, Dossier, 
                                Livre, Partie, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
                                PropositionLivre, Celebrity, EcoluxCompany, TypeEpreuve, PropositionTypeEpreuve,
-                               PropositionEpreuve, PropositionDocument, Epreuve, Document, Ecole, PropositionEcole, 
+                               PropositionEpreuve, Epreuve, Document, Ecole, PropositionEcole, 
                                Localite, ProfilProfesseur)
 
 
@@ -67,21 +67,16 @@ class UtilisateurAdmin(admin.ModelAdmin):
     search_fields = ('email', 'id', 'identifiant')
 
 
-class PropositionDocumentInline(admin.TabularInline):
-    model = PropositionDocument
-    extra = 1  # Allows adding one extra empty book form
-    #fields = ['id']  # Only show specific fields in the inline
-    #readonly_fields = ['some_field']  # Make some fields read-only
-
-class PropositionEpreuveAdmin(admin.ModelAdmin):
-    inlines = [PropositionDocumentInline]
-
 
 class DocumentInline(admin.TabularInline):
     model = Document
     extra = 1  # Allows adding one extra empty book form
     #fields = ['id']  # Only show specific fields in the inline
     #readonly_fields = ['some_field']  # Make some fields read-only
+
+
+class PropositionEpreuveAdmin(admin.ModelAdmin):
+    inlines = [DocumentInline]
 
 class EpreuveAdmin(admin.ModelAdmin):
     inlines = [DocumentInline]
@@ -108,7 +103,6 @@ admin.site.register(Celebrity)
 admin.site.register(EcoluxCompany)
 admin.site.register(PropositionTypeEpreuve, PropositionTypeEpreuveAdmin)
 admin.site.register(TypeEpreuve, TypeEpreuveAdmin)
-admin.site.register(PropositionDocument)
 admin.site.register(PropositionEpreuve, PropositionEpreuveAdmin)
 admin.site.register(Document)
 admin.site.register(Epreuve, EpreuveAdmin)

@@ -8,7 +8,7 @@ from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, C
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
                      PropositionLivre, Partie, Celebrity, EcoluxCompany,
                       PropositionEpreuve, Epreuve, TypeEpreuve, Ecole, PropositionEcole,
-                      Localite, Document, PropositionDocument, ProfilProfesseur)
+                      Localite, Document, ProfilProfesseur)
 
 
 
@@ -196,12 +196,6 @@ class DocumentSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
     model = Document
-
-
-class PropositionDocumentSerializer(serializers.ModelSerializer):
-  class Meta:
-    fields = '__all__'
-    model = PropositionDocument
 
 
 
@@ -501,7 +495,7 @@ class PropositionEpreuveSerializer2(serializers.ModelSerializer) :
     ecole = EcoleSerializer(label='ecole', many=False, read_only=True)
     matieres = MatiereSerializer(label='matieres', many=True, read_only=True)
     type_epreuve = TypeEpreuveSerializer(label='type_epreuve', many=False, read_only=True)
-    documents = PropositionDocumentSerializer(label='documents', many=True, read_only=True)
+    documents = DocumentSerializer(label='documents', many=True, read_only=True)
         
     class Meta :
         model = Epreuve

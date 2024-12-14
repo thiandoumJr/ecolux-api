@@ -463,6 +463,7 @@ class TypeEpreuve(models.Model):
   est_pour_eleves_dune_seule_ecole = models.BooleanField(default = False)
   description = models.TextField(blank=True, null=True)
   multiple = models.BooleanField(blank=False, default=False)
+  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'types_epreuves_niveaux')
   pays = models.ManyToManyField(Pays, blank=True, related_name = 'types_epreuves_pays')
   type_epreuve_parent = models.ForeignKey('self', on_delete = models.CASCADE, blank = True, null = True, related_name = 'sous_types_epreuves')
   updated_at = models.DateTimeField(auto_now=True)
@@ -494,6 +495,7 @@ class PropositionTypeEpreuve(models.Model):
   est_pour_eleves_dune_seule_ecole  = models.BooleanField(default = False)
   description = models.TextField(blank=True, null=True)
   multiple = models.BooleanField(blank=False, default=False)
+  niveaux = models.ManyToManyField(Niveau, blank=True, related_name = 'propositions_types_epreuves_niveaux')
   pays = models.ManyToManyField(Pays, blank=True, related_name = 'propositions_types_epreuves_pays')
   type_epreuve = models.OneToOneField(TypeEpreuve, on_delete=models.SET_NULL, related_name='proposition', blank=True, null=True)
   type_epreuve_parent = models.ForeignKey(TypeEpreuve, on_delete = models.CASCADE, blank = True, null = True, related_name = 'propositions_types_epreuves')
@@ -543,16 +545,6 @@ class PropositionEpreuve(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
   composition = models.JSONField(blank=True, null=True)
 
-  def custom_delete_method(self):
-    epreuve = Epreuve.objects.filter(proposition_origine__id = self.id).first()
-    if not (epreuve and epreuve.documents and (len(epreuve.documents.all()) > 0)):
-      if self.documents:
-        for doc in self.documents.all():
-          if doc.pdf:
-            default_storage.delete(doc.pdf.path)
-          if doc.image:
-            default_storage.delete(doc.image.path)
-
   class Meta:
       verbose_name = _("Proposition_Epreuve")
       verbose_name_plural = _("Propositions_Epreuves")
@@ -560,31 +552,7 @@ class PropositionEpreuve(models.Model):
   def __str__(self):
       return str(self.id) + '_' #+ str(self.type_epreuve.nom) + '_Etat' + str(self.etat) + '_NbParties' + str(self.nbre_parties) + '_Corrige' + str(self.est_corrige) 
   
-
-
-class PropositionDocument(models.Model):
-    image = models.ImageField(upload_to = 'images/epreuves', blank=True, null=True)
-    pdf = models.FileField(upload_to = 'fichiers/epreuves', blank=True, null=True)
-    numero = models.IntegerField(blank = False, null = False)
-    proposition_epreuve = models.ForeignKey(PropositionEpreuve, on_delete = models.CASCADE, blank=False, null=False, related_name = 'documents')
-    
-
-    def delete(self, *args, **kwargs):
-        # Prevent file deletion
-        if self.image:
-            self.image.delete(save=False)
-
-        if self.pdf:
-            self.pdf.delete(save=False)
-        
-        super().delete(*args, **kwargs)
-
-    """class Meta:
-      ordering = ['numero']"""
-
-    def __str__(self):
-      return 'PropEpreuve' + str(self.proposition_epreuve.id) + '_N°' + str(self.numero) + '_Id' + str(self.id)
-    
+ 
 
 class Epreuve(models.Model):
   titre = models.CharField(max_length=250, blank=True, null=True)
@@ -606,16 +574,6 @@ class Epreuve(models.Model):
   composition = models.JSONField(blank=True, null=True)
 
 
-  def custom_delete_method(self):
-        if not (self.proposition_origine and self.proposition_origine.documents and (len(self.proposition_origine.documents.all()) > 0)):
-          if self.documents:
-            for doc in self.documents.all():
-                if doc.pdf:
-                    default_storage.delete(doc.pdf.path)
-                if doc.image:
-                  default_storage.delete(doc.image.path)
-
-
   class Meta:
       verbose_name = _("Epreuve")
       verbose_name_plural = _("Epreuves")
@@ -629,24 +587,14 @@ class Document(models.Model):
     image = models.ImageField(upload_to = 'images/epreuves', blank=True, null=True)
     pdf = models.FileField(upload_to = 'fichiers/epreuves', blank=True, null=True)
     numero = models.IntegerField(blank = False, null = False)
-    epreuve = models.ForeignKey(Epreuve, on_delete = models.CASCADE, blank = False, null = False, related_name = 'documents')
-
-    def delete(self, *args, **kwargs):
-        # Prevent file deletion
-        if self.image:
-            self.image.delete(save=False)
-
-        if self.pdf:
-            self.pdf.delete(save=False)
-        
-        super().delete(*args, **kwargs)
-
+    epreuve = models.ForeignKey(Epreuve, on_delete = models.SET_NULL, blank=True, null=True, related_name = 'documents')
+    proposition_epreuve = models.ForeignKey(PropositionEpreuve, on_delete = models.SET_NULL, blank=True, null=True, related_name = 'documents')
         
     """class Meta:
       ordering = ['numero']"""
 
     def __str__(self):
-      return 'Epreuve' + str(self.epreuve.id) + '_N°' + str(self.numero) + '_Id' + str(self.id)
+      return 'Epreuve' + '_Id' + str(self.id) + '_N°' + str(self.numero)# + str(self.epreuve.id) 
     
     
 
@@ -873,24 +821,15 @@ class EcoluxCompany (models.Model):
 
 
 
-# Signal receiver to trigger custom delete method
-@receiver(pre_delete, sender=PropositionEpreuve)
-def proposition_epreuve_pre_delete(sender, instance, **kwargs):
-    """
-    Signal receiver that calls the custom delete method before deletion
-    """
-    # Call the custom delete method
-    instance.custom_delete_method()
-
-
-# Signal receiver to trigger custom delete method
-@receiver(pre_delete, sender=Epreuve)
-def epreuve_pre_delete(sender, instance, **kwargs):
-    """
-    Signal receiver that calls the custom delete method before deletion
-    """
-    # Call the custom delete method
-    instance.custom_delete_method()
+"""def custom_delete_method(self):
+    epreuve = Epreuve.objects.filter(proposition_origine__id = self.id).first()
+    if not (epreuve and epreuve.documents and (len(epreuve.documents.all()) > 0)):
+      if self.documents:
+        for doc in self.documents.all():
+          if doc.pdf:
+            default_storage.delete(doc.pdf.path)
+          if doc.image:
+            default_storage.delete(doc.image.path)"""
 
 
 

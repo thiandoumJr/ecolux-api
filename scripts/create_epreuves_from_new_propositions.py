@@ -156,6 +156,7 @@ def create_epreuves_from_new_propositions():
                     )
 
                     type_epreuve.pays.add(*proposition.new_type_epreuve_proposition.pays.all())
+                    type_epreuve.niveaux.set(proposition.niveaux.all())
                     type_epreuve.save()
 
                     proposition.new_type_epreuve_proposition.type_epreuve = type_epreuve
@@ -191,7 +192,8 @@ def create_epreuves_from_new_propositions():
             
             # documents
             for doc in proposition.documents.all():
-                Document.objects.create(pdf=doc.pdf, image=doc.image, numero=doc.numero, epreuve=epreuve)
+                doc.epreuve=epreuve
+                doc.save()
 
             # feu vert
             epreuve.actif = True

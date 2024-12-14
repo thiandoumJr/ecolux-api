@@ -37,7 +37,7 @@ from django.core.mail import send_mail
 from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200, select_random_celebrity)
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
-                     Partie, Celebrity, EcoluxCompany, PropositionEpreuve, PropositionDocument, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
+                     Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Document, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
                      Ecole, PropositionEcole, Localite, ProfilProfesseur)
 from .serializers import (
                           PropositionLivreSerializer,
@@ -1614,7 +1614,7 @@ class EpreuvePropositionView(views.APIView):
         if (image):
             try:
               numero = int(numero)
-              PropositionDocument.objects.create(image=image, numero=numero, proposition_epreuve=proposition_epreuve)
+              Document.objects.create(image=image, numero=numero, proposition_epreuve=proposition_epreuve)
               return Response('image epreuve updated!', status=status.HTTP_201_CREATED)
             except Exception as e:
               print(str(e))
@@ -1625,7 +1625,7 @@ class EpreuvePropositionView(views.APIView):
             print("oookkkkkkkaaaaaaaaaaaayyyyyyyyy")
             try:
               numero = int(numero)
-              PropositionDocument.objects.create(pdf=pdf, numero=numero, proposition_epreuve=proposition_epreuve)
+              Document.objects.create(pdf=pdf, numero=numero, proposition_epreuve=proposition_epreuve)
               return Response('pdf epreuve updated!', status=status.HTTP_201_CREATED)
             except Exception as e:
               print(str(e))
