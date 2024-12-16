@@ -73,10 +73,11 @@ class EpreuveView(views.APIView) :
             epreuveId = int(epreuveId)
         if(user and user.id and epreuveId) :
             try : 
-                epreuve = Epreuve.objects.get(id = epreuveId).prefetch_related('type_epreuve', 'niveaux', 'ecole', 'matieres', 'documents')
-                epreuveSerializer = EpreuveSerializer(epreuve, many = False)
+                epreuve = Epreuve.objects.get(id = epreuveId)#.prefetch_related('type_epreuve', 'niveaux', 'ecole', 'matieres', 'documents')
+                epreuveSerializer = EpreuveSerializer(epreuve, many = False, context={"request": request})
                 return Response(epreuveSerializer.data, status = status.HTTP_200_OK)
-            except Exception :
+            except Exception as e:
+                print(str(e))
                 return Response('error', status = status.HTTP_400_BAD_REQUEST)
         return Response ('error', status = status.HTTP_400_BAD_REQUEST)
         
@@ -117,13 +118,13 @@ class NouveauChallengeView(views.APIView):
 
             if idMatiere and annee and idNiveau and idTypeEpreuve and idPays: 
                 # retourner les epreuves
-                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau) & Q(annee_scolaire_contains = annee)  & Q(matieres__id = idMatiere)  & Q(actif = True))
+                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau) & Q(annee_scolaire__contains = annee)  & Q(matieres__id = idMatiere)  & Q(actif = True))
             
                 if (idEcole) :
                     epreuves = epreuves.filter(Q(ecole__id = idEcole)).prefetch_related('matieres', 'niveaux', 'type_epreuve', 'ecole')
                 else :
                     epreuves = epreuves.prefetch_related('matieres', 'niveaux', 'type_epreuve')
-                epreuvesSerializer = EpreuveSerializer(epreuves, many = True)
+                epreuvesSerializer = EpreuveSerializer(epreuves, many = True, context={"request": request})
                 return Response({'epreuves' : epreuvesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere, 'annee': annee}, status = status.HTTP_200_OK)
             
             elif idMatiere and idNiveau and idTypeEpreuve and idPays : 
@@ -132,39 +133,62 @@ class NouveauChallengeView(views.APIView):
                 if (idEcole) :
                     epreuves = epreuves.filter(Q(ecole__id = idEcole))
                 annees = []
-                for epreuve in epreuves :
-                    annees = annees.append(epreuve.annee_scolaire)
-                    annees = getListWithoutDuplicates(annees)
+                for epreuve in epreuves.all():
+                    if epreuve.annee_scolaire and (not(epreuve.annee_scolaire in annees)):
+                      annees.append(epreuve.annee_scolaire)
                 return Response({'annees' : annees, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere}, status = status.HTTP_200_OK)
                 
             elif idNiveau and idTypeEpreuve and idPays: 
+                print("ggggggggggggggggggggnnnnnnnnnnnnnnnnnnnnnnn")
                 epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(type_epreuve_id = idTypeEpreuve) & Q(niveaux__id = idNiveau) & Q(actif = True))
                 if (idEcole) :
                     epreuves = epreuves.filter(Q(ecole__id = idEcole))
+                print(str(epreuves))
                 matieres = [] 
-                for epreuve in epreuves :
-                    matieres = matieres + epreuve.matieres
-                matieres = getListWithoutDuplicates(matieres)
+                for epreuve in epreuves.all():
+                      print(epreuve)
+                      for matiere in epreuve.matieres.all():
+                        if not(matiere.id in matieres):
+                          matieres.append(matiere.id)
                 matieres = Matiere.objects.filter(id__in = matieres).order_by('nom')
                 matieresSerializer = MatiereSerializer(matieres, many = True)
                 return Response({'matieres' : matieresSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
             
-            elif idTypeEpreuve and idPays :
+            elif idNiveau and idPays: 
+                epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(niveaux__id = idNiveau) & Q(actif = True))
                 if (idEcole) :
-                  epreuves = Epreuve.objects.filter(Q(ecole__id = idEcole) & Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays) & Q(actif = True))
+                    epreuves = epreuves.filter(Q(ecole__id = idEcole))
+                types_epreuves = [] 
+                for epreuve in epreuves :
+                    if epreuve.type_epreuve and (not(epreuve.type_epreuve.id in types_epreuves)):
+                      types_epreuves.append(epreuve.type_epreuve.id)
+                types_epreuves = TypeEpreuve.objects.filter(id__in = types_epreuves)
+                print(types_epreuves)
+                typeEpreuveSerializer = TypeEpreuveSerializer(types_epreuves, many = True)
+                return Response({'types_epreuves': typeEpreuveSerializer.data, 'idNiveau': idNiveau, 'idPays': idPays, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
+            
+            elif idTypeEpreuve and idPays :
+                if (idEcole) :                  
+                  epreuves = Epreuve.objects.filter(Q(ecole__id = idEcole) & Q(pays__id = idPays) & Q(actif = True))
+                  print("ookkkkkkkkkkaaaaaaaaaaaaaaaayyyyyyyyyyyyyyyy")
+                  print(str(epreuves))
                   niveaux = []
-                  for epreuve in epreuves :
-                      niveaux = niveaux + epreuve.niveaux
-                      niveaux = getListWithoutDuplicates(niveaux)
+                  for epreuve in epreuves.all():
+                      print(epreuve)
+                      for niveau in epreuve.niveaux.all():
+                        if not(niveau.id in niveaux):
+                          niveaux.append(niveau.id)
+                  print("ookkkkkkkkkkaaaaaaaaaaaaaaaayyyyyyyyyyyyyyyy")
+
                   if (user.eleve and user.eleve.niveau and (user.eleve.niveau in niveaux)) :
                       niveaux = Niveau.objects.filter(id__in = niveaux) 
                       niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve}, status = status.HTTP_200_OK)
+                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
                   
                   else :
                       niveaux = Niveau.objects.filter(id__in = niveaux) 
                       niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve}, status = status.HTTP_200_OK)
+                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
                 else : 
                   typeEpreuve = TypeEpreuve.objects.get(id = idTypeEpreuve)
                   if(typeEpreuve.est_pour_eleves_dune_seule_ecole) :
@@ -193,7 +217,7 @@ class NouveauChallengeView(views.APIView):
                       else:
                           epreuves = Epreuve.objects.filter(Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays) & Q(actif = True))
                           niveaux = []
-                          for epreuve in epreuves:
+                          for epreuve in epreuves.all():
                             niveaux = niveaux + epreuve.niveaux
                           niveaux = getListWithoutDuplicates(niveaux)   
                           """if (user.eleve and user.eleve.niveau and (user.eleve.niveau in niveaux)) :
@@ -1479,15 +1503,9 @@ class EpreuvePropositionView(views.APIView):
           matieres = Matiere.objects.filter(id__in=matieresIdsSelected)
 
           # Enregistrement de toute la hiérarchie des niveaux sélectionnés
-          niveaux_avec_parents = []
           niveaux_uniques = []
           if (niveaux):
             for niveau in niveaux:
-              while (niveau):
-                niveaux_avec_parents.append(niveau)
-                niveau = niveau.niveau_parent
-
-            for niveau in niveaux_avec_parents:
               found = False
               for niv in niveaux_uniques:
                 if niv.id == niveau.id:
