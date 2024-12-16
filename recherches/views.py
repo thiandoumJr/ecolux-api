@@ -73,7 +73,7 @@ class EpreuveView(views.APIView) :
             epreuveId = int(epreuveId)
         if(user and user.id and epreuveId) :
             try : 
-                epreuve = Epreuve.objects.get(id = epreuveId)#.prefetch_related('type_epreuve', 'niveaux', 'ecole', 'matieres', 'documents')
+                epreuve = Epreuve.objects.get(id = epreuveId)
                 epreuveSerializer = EpreuveSerializer(epreuve, many = False, context={"request": request})
                 return Response(epreuveSerializer.data, status = status.HTTP_200_OK)
             except Exception as e:
