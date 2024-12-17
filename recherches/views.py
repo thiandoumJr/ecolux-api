@@ -88,10 +88,8 @@ class NouveauChallengeView(views.APIView):
         print('&&&&&&&&&&&&&&&&&&&&&&&&&') 
         idPays = request.query_params.get('idPays')
         idTypeEpreuve = request.query_params.get('idTypeEpreuve')
-        nomTypeEpreuve = request.query_params.get('nomTypeEpreuve')
         textTypeEpreuve = request.query_params.get('textTypeEpreuve')
         idEcole = request.query_params.get('idEcole')
-        nomEcole = request.query_params.get('nomEcole')
         textEcole = request.query_params.get('textEcole')
         idNiveau = request.query_params.get('idNiveau')
         annee = request.query_params.get('annee')
@@ -102,18 +100,28 @@ class NouveauChallengeView(views.APIView):
         try :
             if idPays:
               idPays = int(idPays)
+            else:
+              idPays = 0
 
             if idTypeEpreuve:
               idTypeEpreuve = int(idTypeEpreuve)
+            else:
+              idTypeEpreuve = 0
 
             if idEcole:
               idEcole = int(idEcole)
+            else:
+              idEcole = 0
 
             if idNiveau:
               idNiveau = int(idNiveau)
+            else:
+              idNiveau = 0
 
             if idMatiere:
               idMatiere = int(idMatiere)
+            else:
+              idMatiere = 0
             
 
             if idMatiere and annee and idNiveau and idTypeEpreuve and idPays: 
@@ -125,7 +133,7 @@ class NouveauChallengeView(views.APIView):
                 else :
                     epreuves = epreuves.prefetch_related('matieres', 'niveaux', 'type_epreuve')
                 epreuvesSerializer = EpreuveSerializer(epreuves, many = True, context={"request": request})
-                return Response({'epreuves' : epreuvesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere, 'annee': annee}, status = status.HTTP_200_OK)
+                return Response({'epreuves' : epreuvesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'idMatiere': idMatiere, 'annee': annee, 'idPays': idPays}, status = status.HTTP_200_OK)
             
             elif idMatiere and idNiveau and idTypeEpreuve and idPays : 
                # retouner les annees
@@ -136,7 +144,7 @@ class NouveauChallengeView(views.APIView):
                 for epreuve in epreuves.all():
                     if epreuve.annee_scolaire and (not(epreuve.annee_scolaire in annees)):
                       annees.append(epreuve.annee_scolaire)
-                return Response({'annees' : annees, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole, 'idMatiere': idMatiere}, status = status.HTTP_200_OK)
+                return Response({'annees' : annees, 'idTypeEpreuve': idTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'idMatiere': idMatiere, 'idPays': idPays}, status = status.HTTP_200_OK)
                 
             elif idNiveau and idTypeEpreuve and idPays: 
                 print("ggggggggggggggggggggnnnnnnnnnnnnnnnnnnnnnnn")
@@ -152,7 +160,7 @@ class NouveauChallengeView(views.APIView):
                           matieres.append(matiere.id)
                 matieres = Matiere.objects.filter(id__in = matieres).order_by('nom')
                 matieresSerializer = MatiereSerializer(matieres, many = True)
-                return Response({'matieres' : matieresSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
+                return Response({'matieres' : matieresSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'idNiveau': idNiveau, 'idEcole': idEcole, 'idPays': idPays}, status = status.HTTP_200_OK)
             
             elif idNiveau and idPays: 
                 epreuves = Epreuve.objects.filter(Q(pays__id = idPays) & Q(niveaux__id = idNiveau) & Q(actif = True))
@@ -165,7 +173,7 @@ class NouveauChallengeView(views.APIView):
                 types_epreuves = TypeEpreuve.objects.filter(id__in = types_epreuves)
                 print(types_epreuves)
                 typeEpreuveSerializer = TypeEpreuveSerializer(types_epreuves, many = True)
-                return Response({'types_epreuves': typeEpreuveSerializer.data, 'idNiveau': idNiveau, 'idPays': idPays, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
+                return Response({'types_epreuves': typeEpreuveSerializer.data, 'idNiveau': idNiveau, 'idPays': idPays, 'idEcole': idEcole}, status = status.HTTP_200_OK)
             
             elif idTypeEpreuve and idPays :
                 if (idEcole) :                  
@@ -183,12 +191,12 @@ class NouveauChallengeView(views.APIView):
                   if (user.eleve and user.eleve.niveau and (user.eleve.niveau in niveaux)) :
                       niveaux = Niveau.objects.filter(id__in = niveaux) 
                       niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
+                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'idPays': idPays}, status = status.HTTP_200_OK)
                   
                   else :
                       niveaux = Niveau.objects.filter(id__in = niveaux) 
                       niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'nomEcole': nomEcole}, status = status.HTTP_200_OK)
+                      return Response({'niveaux' : niveauxSerializer.data, 'idEcole': idEcole, 'idPays': idPays}, status = status.HTTP_200_OK)
                 else : 
                   typeEpreuve = TypeEpreuve.objects.get(id = idTypeEpreuve)
                   if(typeEpreuve.est_pour_eleves_dune_seule_ecole) :
@@ -200,7 +208,7 @@ class NouveauChallengeView(views.APIView):
                       paginator.page_size = 50
                       ecoles = paginator.paginate_queryset(ecoles, request)
                       ecolesSerializer = EcoleSerializer(ecoles, many = True)
-                      return paginator.get_paginated_response({'ecoles' : ecolesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'textEcole': textEcole})
+                      return paginator.get_paginated_response({'ecoles' : ecolesSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'textEcole': textEcole, 'idPays': idPays})
                   else:
 
                       typesEpreuvesFils = typeEpreuve.sous_types_epreuves.filter(Q(pays__id = idPays))
@@ -213,7 +221,7 @@ class NouveauChallengeView(views.APIView):
                           paginator.page_size = 50
                           result_page = paginator.paginate_queryset(typesEpreuvesFils, request)
                           typeEpreuveSerializer = TypeEpreuveSerializer(result_page, many = True)
-                          return paginator.get_paginated_response({'types_epreuves' : typeEpreuveSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'textTypeEpreuve': textTypeEpreuve})
+                          return paginator.get_paginated_response({'types_epreuves' : typeEpreuveSerializer.data, 'idTypeEpreuve': idTypeEpreuve, 'textTypeEpreuve': textTypeEpreuve, 'idPays': idPays})
                       else:
                           epreuves = Epreuve.objects.filter(Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays) & Q(actif = True))
                           niveaux = []
@@ -223,12 +231,12 @@ class NouveauChallengeView(views.APIView):
                           """if (user.eleve and user.eleve.niveau and (user.eleve.niveau in niveaux)) :
                             niveaux = Ecole.objects.filter(Q(id__in = niveaux))
                             niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                            return Response({'idTypeEpreuve' : idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)                
+                            return Response({'idTypeEpreuve' : idTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)                
                           else : """
                           niveaux = Niveau.objects.filter(id__in = niveaux)
                           print(niveaux)
                           niveauxSerializer = NiveauSerializer(niveaux, many = True)
-                          return Response({'idTypeEpreuve' : idTypeEpreuve, 'nomTypeEpreuve': nomTypeEpreuve, 'niveaux' : niveauxSerializer.data}, status = status.HTTP_200_OK)    
+                          return Response({'idTypeEpreuve' : idTypeEpreuve, 'niveaux' : niveauxSerializer.data, 'idPays': idPays}, status = status.HTTP_200_OK)    
             
             elif idPays :
                 print('@@@@@@@@@@@@@@@@@@@@@') 
@@ -236,7 +244,7 @@ class NouveauChallengeView(views.APIView):
                 print(types_epreuves)
                 typeEpreuveSerializer = TypeEpreuveSerializer(types_epreuves, many = True)
                 print('okaaay')
-                return Response({'types_epreuves': typeEpreuveSerializer.data}, status = status.HTTP_200_OK)
+                return Response({'types_epreuves': typeEpreuveSerializer.data, 'idPays': idPays}, status = status.HTTP_200_OK)
             else: 
                 return Response('error' , status = status.HTTP_400_BAD_REQUEST)
         except Exception as e:
