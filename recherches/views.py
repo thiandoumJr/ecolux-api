@@ -1832,9 +1832,9 @@ class GetAllBooksWithRelatives(views.APIView):
         if (not (ids is None)):
           ids = json.loads(ids)
           if len(ids) != 0:
-            livres = Livre.objects.filter(Q(actif=actif) & Q(id__in=ids) & Q(pays__id=pays)).prefetch_related('matieres', 'nveaux')
+            livres = Livre.objects.filter(Q(actif=actif) & Q(id__in=ids) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
           else:
-            livres = Livre.objects.filter(Q(actif=actif) & Q(pays__id=pays)).prefetch_related('matieres', 'nveaux')
+            livres = Livre.objects.filter(Q(actif=actif) & Q(pays__id=pays)).prefetch_related('matieres', 'niveaux')
         elif (not (search is None)):
           if (search.strip() != ''):
             livres = Livre.objects.filter(Q(actif=actif) & (Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
@@ -1927,9 +1927,9 @@ class GetAllBookPropositionsWithRelatives(views.APIView):
         if (not (ids is None)):
             ids = json.loads(ids)
             if len(ids) != 0:
-              propositions = PropositionLivre.objects.filter(Q(id__in=ids) & Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'nveaux')
+              propositions = PropositionLivre.objects.filter(Q(id__in=ids) & Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux')
             else:
-              propositions = PropositionLivre.objects.filter(Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'nveaux')
+              propositions = PropositionLivre.objects.filter(Q(pays__id=pays) & ~Q(etat=PropositionLivre.Etat.PROBLEME_EXECUTION)).prefetch_related('matieres', 'niveaux')
         elif (not (search is None)):
             if (search.strip() != ''):
               propositions = PropositionLivre.objects.filter((Q(nom__icontains=search.strip()) | Q(aliases__icontains=search.strip()))
