@@ -809,7 +809,7 @@ class Celebrity(models.Model):
       verbose_name_plural = _("Celebrities")
 
     def __str__(self):
-      return self.name + '  (active' + str(self.active) + ' & trueSpeech' + str(self.true_speech) + ')'
+      return self.name + '  (active' + str(self.active) + ' & trueSpeech' + str(self.true_speech) + ' & usage' + str(self.usage) + ')' 
     
 
 class EcoluxCompany (models.Model):

@@ -203,6 +203,7 @@ class PassView(views.APIView):
                     user = UtilisateurSerializer(user, many=False, context={"request": request}).data
 
                     celebrity = select_random_celebrity(Celebrity.Usage.PAY_PASS_ELEVE)
+                    print(celebrity)
                     celebritySerializer = CelebritySerializer(celebrity, many=False, context={'request': request})
                     
                     data = {'passInfo': passInfo, 'bail': Pass.PASS_BAIL
