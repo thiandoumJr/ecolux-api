@@ -22,7 +22,7 @@ from recherches.serializers import (UtilisateurSerializer, CelebritySerializer)
 from ecolux.settings import PAYDUNYA_ACCESS_TOKENS, PAYDUNYA_STORE_INFOS, ALLOWED_HOSTS, APP_VERSION_IN_STORE
 import paydunya
 import socket   
-from recherches.custom_methods import (select_random_celebrity)
+from recherches.custom_methods import (select_random_celebrity, is_more_than_x_days, is_more_than_x_hours)
 
 
 @permission_classes((AllowAny, ))
@@ -191,9 +191,18 @@ class PassView(views.APIView):
         user = request.user
         if(user and user.id):
             try:
-                user.last_login = timezone.now()
-                user.logins_count = user.logins_count + 1
-                user.save()
+                if user.last_login:
+                    print("top")
+                    if is_more_than_x_hours(user.last_login, 1):
+                      print("x")
+                      user.last_login = timezone.now()
+                      user.logins_count = user.logins_count + 1
+                      user.save()
+                else:
+                    print("bottom")
+                    user.last_login = timezone.now()
+                    user.logins_count = user.logins_count + 1
+                    user.save()
 
                 if (user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT))):
                     passInfo = Pass.objects.all().prefetch_related('pays_pay_and_pass')
@@ -251,7 +260,7 @@ class PayViaPaydunyaParAPIView(views.APIView):
             #print('amount got!')
             #preparing to use paydunya PAR API
             #Activate live mode
-            paydunya.debug = True
+            paydunya.debug = False
             
             #Setting keys
             paydunya.api_keys = PAYDUNYA_ACCESS_TOKENS 
@@ -283,7 +292,7 @@ class PayViaPaydunyaParAPIView(views.APIView):
 @permission_classes((AllowAny, ))
 class PaydunyaIPNView(views.APIView):
     def post(self, request, format=None):
-        data = JSONParser().parse(request)
+        """data = JSONParser().parse(request)
         #test if the request coming from PAYDUNYA
         if data['data']['hash'] == hashlib.sha512(PAYDUNYA_ACCESS_TOKENS['PAYDUNYA-MASTER-KEY'].encode('utf-8')).hexdigest():
             #print("This request comes from PAYDUNYA!")
@@ -306,7 +315,11 @@ class PaydunyaIPNView(views.APIView):
             return Response('good', status=HTTP_200_OK)
         else:
             print("This request doesn't come from PAYDUNYA!")
-            return Response('error', status=HTTP_400_BAD_REQUEST)
+            return Response('error', status=HTTP_400_BAD_REQUEST)"""
+        
+        """"""
+        
+        return Response('good', status=HTTP_200_OK)
     
     def get(self, request, format=None):
         return Response('okay', status=HTTP_200_OK)

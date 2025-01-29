@@ -8,6 +8,8 @@ from django.db.models.signals import pre_delete
 from django.dispatch import receiver
 from .custom_classes import CustomUserManager
 from django.core.files.storage import default_storage
+#from salleDesProfs.models import (ProfilProfesseur)
+
 
 
 
@@ -299,6 +301,8 @@ class ProfilProfesseur(models.Model):
     def __str__(self):
       return str(self.id)# + '_' + self.professeur_utilisateur.email + '_' + self.professeur_utilisateur.first_name + '_' + self.professeur_utilisateur.last_name
     
+
+
     
 class Utilisateur(AbstractUser): 
   email = models.EmailField(max_length=50, blank=False, null=False, unique=True)
@@ -314,8 +318,8 @@ class Utilisateur(AbstractUser):
   pays = models.ForeignKey(Pays, on_delete=models.SET_NULL, related_name='utilisateur', null=True, blank=False)
   logins_count = models.IntegerField(blank=True, default=0)
   username = models.CharField(max_length=50, blank=True, null=True, unique=True) 
-  tel = models.CharField(max_length=20, blank=False, null=False)
-  indicatif = models.CharField(max_length=5, blank=False, null=False)
+  tel = models.CharField(max_length=20, blank=True, null=True)
+  indicatif = models.CharField(max_length=5, blank=True, null=True)
   password = models.CharField(max_length=250, blank=False)
   coordonnees_gps = models.JSONField(max_length=100, blank=True, null=True)
   infos_basic_updated_at = models.DateTimeField(blank=True, null=True)
@@ -337,49 +341,6 @@ class Utilisateur(AbstractUser):
       return str(self.id) + '_' + self.email + '_' + self.first_name + '_' + self.last_name
   
 
-
-
-
-class DocumentPieceIdentite (models.Model):
-    image = models.ImageField(upload_to='images/pieces-identites')
-    pdf = models.FileField(upload_to='fichiers/pieces-identites')
-    numero = models.IntegerField(blank=False, null=False)
-    profil = models.ForeignKey(ProfilProfesseur, on_delete=models.CASCADE, blank=False, null=False, related_name='document_piece_identite_prof')
-    updated_at = models.DateTimeField(auto_now=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-
-class DocumentResidence (models.Model):
-    image = models.ImageField(upload_to='images/residence')
-    pdf = models.FileField(upload_to='fichiers/residence')
-    numero = models.IntegerField(blank=False, null=False)
-    profil = models.ForeignKey(ProfilProfesseur, on_delete=models.CASCADE, blank=False, null=False, related_name='document_residence_prof')
-    updated_at = models.DateTimeField(auto_now=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    
-class DocumentJudiciaireHonneur (models.Model):
-    image = models.ImageField(upload_to='images/judiciaires-honneurs')
-    pdf = models.FileField(upload_to='fichiers/judiciaires-honneurs')
-    numero = models.IntegerField(blank=False, null=False)
-    profil = models.ForeignKey(ProfilProfesseur, on_delete=models.CASCADE, blank=False, null=False, related_name='document_judiciaire_honneur_prof')
-    updated_at = models.DateTimeField(auto_now=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    
-class DocumentAutorisationEnseignement (models.Model):
-    image = models.ImageField(upload_to='images/autorisations-enseignements')
-    pdf = models.FileField(upload_to='fichiers/autorisations-enseignements')
-    numero = models.IntegerField(blank=False, null=False)
-    profil = models.ForeignKey(ProfilProfesseur, on_delete=models.CASCADE, blank=False, null=False, related_name='document_autorisation_enseignement_prof')
-    updated_at = models.DateTimeField(auto_now=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    
-class DocumentPassePort (models.Model):
-    image = models.ImageField(upload_to='images/passeports')
-    pdf = models.FileField(upload_to='fichiers/passeports')
-    numero = models.IntegerField(blank=False, null=False)
-    profil = models.ForeignKey(ProfilProfesseur, on_delete=models.CASCADE, blank=False, null=False, related_name='document_passeport_prof')
-    updated_at = models.DateTimeField(auto_now=True)
-    created_at = models.DateTimeField(auto_now_add=True)
 
 
 
@@ -722,7 +683,7 @@ class VARSolution(models.Model):
   created_at = models.DateTimeField(auto_now_add=True)
 
   def __str__(self):
-      return 'Sol' + str(self.solution.id) + '_Livre' + str(self.solution.exo.chapitre.livre.nom) + '_Utilisateur' + str(self.solution.utilisateur.first_name) + '_Pays' + str(self.solution.utilisateur.indicatif) + '_Niveau' + str(self.solution.utilisateur.eleve.niveau.nom) 
+      return 'Sol' + str(self.solution.id) + '_Partie' + str(self.solution.partie) + '_Utilisateur' + str(self.solution.utilisateur.first_name) + '_Pays' + str(self.solution.utilisateur.indicatif) + '_Niveau' + str(self.solution.utilisateur.eleve.niveau.nom) 
   
 
 
@@ -737,11 +698,12 @@ class Vote (models.Model):
   solution = models.ForeignKey(Solution, related_name='votes', on_delete=models.CASCADE, blank=False)
 
   def __str__(self):
-      if self.solution.utilisateur.username:
+      if self.solution and self.solution.utilisateur and self.solution.utilisateur.username:
         return str(self.id) + '_Cart' + str(self.carton) + '_De' + self.utilisateur.email + '_A@' + self.solution.utilisateur.username + '_Sol' + str(self.solution.id)
-      else:
+      elif self.solution and self.solution.utilisateur:
         return str(self.id) + '_Cart' + str(self.carton) + '_De' + self.utilisateur.email + '_A@student' + str(self.solution.utilisateur.id) + '_Sol' + str(self.solution.id)
-
+      else:
+        return str(self.id)
   
 
 
@@ -813,7 +775,8 @@ class Celebrity(models.Model):
     
 
 class EcoluxCompany (models.Model):
-    telephone_shop = models.CharField (max_length = 20, blank = True, null = True)
+    telephone_shop = models.JSONField(blank=True, null=True)
+    telephone_prof = models.JSONField(blank=True, null=True)
 
     class Meta:
       verbose_name = _("EcoluxCompany")

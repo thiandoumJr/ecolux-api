@@ -1,11 +1,29 @@
 from django.contrib import admin
 from django import forms
-from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, Dossier, 
+from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, VARSolution, Dossier, 
                                Livre, Partie, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
                                PropositionLivre, Celebrity, EcoluxCompany, TypeEpreuve, PropositionTypeEpreuve,
                                PropositionEpreuve, Epreuve, Document, Ecole, PropositionEcole, 
                                Localite, ProfilProfesseur)
 
+
+class PropositionTypeEpreuveAdmin(admin.ModelAdmin):
+    search_fields = ('nom', 'id', 'pays__nom')
+
+class TypeEpreuveAdmin(admin.ModelAdmin):
+    search_fields = ('nom', 'id', 'pays__nom')
+
+class PropositionEcoleAdmin(admin.ModelAdmin):
+    search_fields = ('nom', 'id', 'localite__nom', 'pays__nom')
+
+class EcoleAdmin(admin.ModelAdmin):
+    search_fields = ('nom', 'id', 'localite__nom', 'pays__nom')
+
+class LocaliteAdmin(admin.ModelAdmin):
+    search_fields = ('nom', 'id')
+
+class UtilisateurAdmin(admin.ModelAdmin):
+    search_fields = ('email', 'id', 'identifiant')
 
 
 class ProfilProfesseurForm(forms.ModelForm):
@@ -48,25 +66,6 @@ class ProfilProfesseurAdmin(admin.ModelAdmin):
     get_matieres_validated.short_description = 'Matières Validées'
 
 
-class PropositionTypeEpreuveAdmin(admin.ModelAdmin):
-    search_fields = ('nom', 'id', 'pays__nom')
-
-class TypeEpreuveAdmin(admin.ModelAdmin):
-    search_fields = ('nom', 'id', 'pays__nom')
-
-class PropositionEcoleAdmin(admin.ModelAdmin):
-    search_fields = ('nom', 'id', 'localite__nom', 'pays__nom')
-
-class EcoleAdmin(admin.ModelAdmin):
-    search_fields = ('nom', 'id', 'localite__nom', 'pays__nom')
-
-class LocaliteAdmin(admin.ModelAdmin):
-    search_fields = ('nom', 'id')
-
-class UtilisateurAdmin(admin.ModelAdmin):
-    search_fields = ('email', 'id', 'identifiant')
-
-
 
 class DocumentInline(admin.TabularInline):
     model = Document
@@ -89,6 +88,7 @@ admin.site.register(Livre)
 admin.site.register(Partie)
 admin.site.register(Matiere)
 admin.site.register(Solution)
+admin.site.register(VARSolution)
 admin.site.register(Utilisateur, UtilisateurAdmin)
 admin.site.register(Categorie)
 admin.site.register(PhotoSolution)

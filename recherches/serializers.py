@@ -11,7 +11,6 @@ from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, C
                       Localite, Document, ProfilProfesseur)
 
 
-
 class PaysSerializer(serializers.ModelSerializer):
   class Meta:
     fields = '__all__'
@@ -162,6 +161,7 @@ class PartieSerializer(serializers.ModelSerializer):
     class Meta:
       model = Partie
       fields = '__all__'
+
 
 class PartieSerializerTreeUpDown(serializers.ModelSerializer) : 
     sous_parties = serializers.SerializerMethodField('get_sous_parties_tree')
@@ -328,7 +328,6 @@ class ProfilProfesseurSerializer2(serializers.ModelSerializer):
             model = ProfilProfesseur
 
 
-
 class UtilisateurSerializer(serializers.ModelSerializer):
   eleve = ProfilEleveSerializer2(read_only=True, many=False)
   professeur = ProfilProfesseurSerializer2(read_only=True, many=False)
@@ -471,7 +470,7 @@ class LivreSerializer2(serializers.ModelSerializer):
 
 
 
-class EpreuveSerializer(serializers.ModelSerializer) :
+class EpreuveSerializer(serializers.ModelSerializer):
     niveaux = NiveauSerializer(label='niveaux', many=True, read_only=True)
     ecole = EcoleSerializer(label='ecole', many=False, read_only=True)
     matieres = MatiereSerializer(label='matieres', many=True, read_only=True)
@@ -516,13 +515,22 @@ class PropositionLivreSerializer2(serializers.ModelSerializer):
       fields = ['nom', 'nbre_pages', 'nbre_chapitres', 'est_corrige', 'phone_number_author']
 
 
+class PartieSerializer2(serializers.ModelSerializer):
+    epreuve = EpreuveSerializer(label='epreuve', read_only=True, many=False)
+    livre = LivreSerializer(label='livre', read_only=True, many=False)
+    
+    class Meta:
+      model = Partie
+      fields = '__all__'
+
+
 class SolutionSerializer3(serializers.ModelSerializer):
-  photos = PhotoSolutionSerializer(read_only=True, many=True)
+  photos = PhotoSolutionSerializer(label='photos', read_only=True, many=True)
   utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
-  #exo = ExoSerializer2(label='exo', read_only=False, many=False)
+  partie = PartieSerializer2(label='partie', read_only=False, many=False)
   
   class Meta:
-    fields = ['id', 'photos', 'utilisateur', 'exo', 'created_at']
+    fields = ['id', 'photos', 'utilisateur', 'partie', 'created_at']
     model = Solution
 
 class LoginSerializer(serializers.Serializer):

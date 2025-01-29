@@ -31,14 +31,22 @@ from django_filters.rest_framework import DjangoFilterBackend
 from io import BytesIO
 from reportlab.lib.units import inch
 from PIL import Image as PILImage
-from django.conf import settings
-from ecolux.settings import APP_VERSION_IN_STORE
+from ecolux.settings import (APP_VERSION_IN_STORE, DEFAULT_FROM_EMAIL, ADDRESS_SERVER
+                             , GMAIL_EMAIL_HOST, GMAIL_EMAIL_HOST_PASSWORD, GMAIL_EMAIL_HOST_USER
+                             , DOMAIN_EMAIL_HOST, DOMAIN_EMAIL_HOST_PASSWORD, DOMAIN_EMAIL_HOST_USER)
 from django.core.mail import send_mail
+from django.core.mail import EmailMessage, get_connection
+from django.core.mail.backends.smtp import EmailBackend
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from email.utils import make_msgid, formatdate
+import uuid
 from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200, select_random_celebrity)
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
                      Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Document, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
                      Ecole, PropositionEcole, Localite, ProfilProfesseur)
+
 from .serializers import (
                           PropositionLivreSerializer,
                           LivreSerializer, LivreSerializer2,
@@ -404,10 +412,22 @@ class GetAllVARSolutionsView(views.APIView):
     def get(self, request, format=None):
             user = request.user
             if (user and user.id):
+              isLivre = request.query_params.get('isLivre')
+              if isLivre == "True" or isLivre == "true":
+                  isLivre = True
+              else:
+                  isLivre = False
+
               try:
                   paginator = None
                   varSolutions = VARSolution.objects.all().order_by('created_at')
+
                   if varSolutions:
+                     if (isLivre):
+                        varSolutions = varSolutions.filter((~Q(solution__partie = None) & ~Q(solution__partie__livre = None)))
+                     else:
+                        varSolutions = varSolutions.filter((~Q(solution__partie = None) & ~Q(solution__partie__epreuve = None)))
+
                      paginator = PageNumberPagination()
                      paginator.page_size = 7
                      result_page = paginator.paginate_queryset(varSolutions, request)
@@ -416,10 +436,15 @@ class GetAllVARSolutionsView(views.APIView):
                      idVars = []
                      for var in varSolutions:
                         idVars.append(var.solution.id)
-                     solutions = Solution.objects.filter(id__in = idVars).prefetch_related('exo', 'exo__chapitre', 'exo__chapitre__livre'
-                        , 'exo__chapitre__livre__branches', 'exo__chapitre__livre__matieres', 'exo__chapitre__livre__classes',
-                        'exo__chapitre__livre__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__branche'
-                        , 'utilisateur__eleve__classe', 'utilisateur__eleve__niveau')
+                     
+                     solutions = None
+                     if (isLivre):
+                        solutions = Solution.objects.filter(id__in = idVars).prefetch_related('partie', 'partie__livre'
+                        , 'partie__livre__matieres', 'partie__livre__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__niveau')
+                     else:
+                        solutions = Solution.objects.filter(id__in = idVars).prefetch_related('partie', 'partie__epreuve'
+                        , 'partie__epreuve__type_epreuve', 'partie__epreuve__ecole'
+                        , 'partie__epreuve__matieres', 'partie__epreuve__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__niveau')
                      #print(solutions)
                      solutionsSerializer = SolutionSerializer3(solutions, many=True, context={"request": request})
 
@@ -1470,7 +1495,7 @@ class GetAllNiveauxAndMatieres(views.APIView):
           niveauSerializer = NiveauSerializerTreeUpDown(niveau, many=False, context={'indicatif': pays.indicatif}).data
           #print(niveauSerializer)
           #print(niveauxIds)
-          matieres = Matiere.objects.filter(niveaux__id__in=niveauxIds).order_by('rang')
+          matieres = Matiere.objects.filter(niveaux__id__in=niveauxIds).distinct().order_by('rang')
           #print(matieres)
           matieresSerializers = MatiereSerializer2(matieres, many=True).data
           data = {'niveau': niveauSerializer, 'matieres': matieresSerializers}
@@ -2224,7 +2249,7 @@ class EmailView(views.APIView):
         txt_ = self.request.GET.get('text')
         html_ = self.request.GET.get('html')
         recipient_list = self.request.GET.get('recipient_list')
-        from_email = settings.DEFAULT_FROM_EMAIL
+        from_email = DEFAULT_FROM_EMAIL
 
         if subject is None and txt_ is None and html_ is None and recipient_list is None:
             return Response('error', status=status.HTTP_400_BAD_REQUEST)
@@ -2237,15 +2262,61 @@ class EmailView(views.APIView):
         elif subject is None:
             return Response('error', status=status.HTTP_400_BAD_REQUEST)
         else:
-            sent_mail = send_mail(
-                subject,
-                txt_,
-                from_email,
-                recipient_list.split(','),
-                html_message=html_,
-                fail_silently=False,
+            
+            sent_mail = None
+            
+            print(type(recipient_list))
+            print(len(recipient_list))
+            print(recipient_list)
+
+
+            """if ("gmail.com" in recipient_list): 
+                # Create a custom connection
+                connection = EmailBackend(
+                    host=GMAIL_EMAIL_HOST,
+                    port=587,
+                    username=GMAIL_EMAIL_HOST_USER,
+                    password=GMAIL_EMAIL_HOST_PASSWORD,
+                    use_tls=True
+                )
+                
+                # Create email message
+                email = EmailMessage(
+                    subject=subject,
+                    body=txt_,
+                    from_email=GMAIL_EMAIL_HOST_USER,
+                    to=recipient_list.split(','),
+                    connection=connection
+                )
+
+                sent_mail = email.send()
+            
+            else:"""
+                
+            # Create a custom connection
+            connection = EmailBackend(
+                host=DOMAIN_EMAIL_HOST,
+                port=587,
+                username=DOMAIN_EMAIL_HOST_USER,
+                password=DOMAIN_EMAIL_HOST_PASSWORD,
+                use_tls=True
             )
-            return Response({'msg': sent_mail}, status=status.HTTP_200_OK) 
+                
+            # Create email message
+            email = EmailMessage(
+                subject=subject,
+                body=txt_,
+                from_email=DOMAIN_EMAIL_HOST_USER,
+                to=recipient_list.split(','),
+                connection=connection
+            )
+
+            sent_mail = email.send()
+
+            if sent_mail:
+              return Response({'msg': sent_mail}, status=status.HTTP_200_OK)
+            else:
+              return Response({'msg': sent_mail}, status=status.HTTP_400_BAD_REQUEST)
    
 
 @permission_classes((AllowAny, ))
@@ -2460,7 +2531,7 @@ class ImagePDFView(generics.ListCreateAPIView):
   def get(self, request, *args, **kwargs):
       # Get the list of image paths from the database
       response = requests.get(
-          'http://'+settings.ADDRESS_SERVER+':8000/api/solutions/'+str(kwargs['pk'])+'/')
+          'http://' + ADDRESS_SERVER + ':8000/api/solutions/'+str(kwargs['pk'])+'/')
       data1 = response.json()
       image_paths = data1['photos']
 

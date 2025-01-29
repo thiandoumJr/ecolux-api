@@ -208,13 +208,22 @@ PAYDUNYA_STORE_INFOS = {
 }
 
 
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = 'ecoluxapp@gmail.com'
-EMAIL_HOST_PASSWORD ='wsit nmra wuwv ktic'
+
+EMAIL_HOST = 'smtp.office365.com'
+EMAIL_HOST_USER = 'donotreply@ecolux.app'
+#Expire on 27/01/2027
+EMAIL_HOST_PASSWORD="ybdzzcnwsfpmldgm"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_TIMEOUT = 300 # in seconds
-DEFAULT_FROM_EMAIL = 'Ecolux ecoluxapp@gmail.com'
+DEFAULT_FROM_EMAIL = 'donotreply@ecolux.app'
+GMAIL_EMAIL_HOST = 'smtp.gmail.com'
+GMAIL_EMAIL_HOST_USER = 'ecoluxapp@gmail.com'
+#Expire on ????
+GMAIL_EMAIL_HOST_PASSWORD = 'yxpj tcqc cspv wiry'
+DOMAIN_EMAIL_HOST = 'smtp.office365.com'
+DOMAIN_EMAIL_HOST_USER = 'donotreply@ecolux.app'
+DOMAIN_EMAIL_HOST_PASSWORD = 'ybdzzcnwsfpmldgm'
 
 # WARNING DO NOT TOUCH! CRITICAL DATA!
 APP_VERSION_IN_STORE = {

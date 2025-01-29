@@ -1,5 +1,7 @@
 from .models import (Celebrity)
 import random
+from datetime import timedelta
+from django.utils import timezone
 
 def select_random_celebrity(usage):
     celebrities = Celebrity.objects.filter(usage=usage, active=True)
@@ -36,3 +38,18 @@ def est_multiple_de_100(nombre):
 
 def est_multiple_de_200(nombre):
     return (nombre % 200) == 0
+
+def is_more_than_x_days(date_to_check, x):
+    now = timezone.now()
+    diff = now - date_to_check
+    return diff > timedelta(days=x)
+
+def is_more_than_x_minutes(date_to_check, x):
+    now = timezone.now()
+    diff = now - date_to_check
+    return diff > timedelta(minutes=x)
+
+def is_more_than_x_hours(date_to_check, x):
+    now = timezone.now()
+    diff = now - date_to_check
+    return diff > timedelta(hours=x)

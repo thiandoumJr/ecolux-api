@@ -237,10 +237,11 @@ INVOICE_TYPE = {
 }
 
 
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = 'ecoluxapp@gmail.com'
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD')
+EMAIL_HOST = 'smtp.office365.com'
+EMAIL_HOST_USER = 'ecolux@ecolux.app'
+#Expire on 27/01/2027
+EMAIL_HOST_PASSWORD=config('EMAIL_HOST_PASSWORD')
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_TIMEOUT = 300 # in seconds
-DEFAULT_FROM_EMAIL = 'Ecolux ecoluxapp@gmail.com'
+DEFAULT_FROM_EMAIL = 'Ecolux ecolux@ecolux.app'
