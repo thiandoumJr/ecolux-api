@@ -6,7 +6,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               GetBookWithRelatives, GetSolutions, GetAllNiveauxAndMatieres, NiveauView, 
                               BookView, SolutionUploadView, PhotoSolutionView, VoteView, AlertView, VuesView,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
-                              GetAllVARSolutionsView, GetAllBookPropositionsWithRelatives, BookPropositionView, VisitedExosView,
+                              GetAllVARSolutionsView, GetAutomatedShortListView, GetAllBookPropositionsWithRelatives, BookPropositionView, VisitedExosView,
                               EpreuveView, NouveauChallengeView, TypeEpreuveView, EcoleView, LocaliteView, EpreuvePropositionView,
                               GetAllEpreuvePropositionsWithRelatives)
 # router = SimpleRouter()
@@ -14,6 +14,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
 urlpatterns = [
     path("products/", GetAllVARSolutionsView.as_view(), name="var_solution"),
     path("solutions/VAR/", GetAllVARSolutionsView.as_view(), name="var_solution"),
+    path("solutions/VAR/AutomatedShortList/", GetAutomatedShortListView.as_view(), name="var_solutions_short_list"),
     path("raccourciSolution/", RaccourciSolutionView.as_view(), name="raccourci_solution"),
     path("propositions-livres/", GetAllBookPropositionsWithRelatives.as_view(), name="propositions_livres_list"),
     path("propositions-livres/add/", BookPropositionView.as_view(), name="propositions_livres_add"), 

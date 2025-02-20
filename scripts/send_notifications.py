@@ -60,6 +60,10 @@ def send_notifications_to_users_phones ():
             send_push_message(user=user, token=user.expoNotifToken, message="7 nouveaux livres sont disponibles dans Ecolux. Partagez avec nous le dernier exo de livre que vous avez résolu.")
  
 
+def send_notif_to_someone(user, message):
+    send_push_message(user=user, token=user.expoNotifToken, message=message)
+
+
 
 def run():
     print('okay')

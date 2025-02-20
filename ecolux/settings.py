@@ -192,6 +192,7 @@ INTERNAL_IPS = [
 ]
 
 
+
 PAYDUNYA_ACCESS_TOKENS = {
   'PAYDUNYA-MASTER-KEY': "PzBPS8iT-8Lst-EKru-ERUT-Qn4ouCxJqisQ",
   'PAYDUNYA-PRIVATE-KEY': "test_private_ofIMIq6aJq4zQThCIzYYI87cOqv",
@@ -227,14 +228,16 @@ DOMAIN_EMAIL_HOST_PASSWORD = 'ybdzzcnwsfpmldgm'
 
 # WARNING DO NOT TOUCH! CRITICAL DATA!
 APP_VERSION_IN_STORE = {
-    'APPLE_STORE': '08-12-2024', 
-    'GOOGLE_PLAY_STORE': '08-12-2024',
+    'APPLE_STORE': '19-01-2025', 
+    'GOOGLE_PLAY_STORE': '19-01-2025',
     'FORCE_UPDATE': True,
     'UPDATE_NEWS': ''
 }   
-
 
 INVOICE_TYPE = {
   'pass': 'pass',
   'order': 'order',
 }
+
+
+MAX_SHORT_LIST_SIZE = 7

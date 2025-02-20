@@ -529,6 +529,7 @@ class Epreuve(models.Model):
   type_epreuve = models.ForeignKey(TypeEpreuve, on_delete=models.SET_NULL, blank=True, null=True)
   nbre_parties = models.IntegerField(blank=False, default=-1)
   nbre_pages = models.IntegerField(blank=False, default=-1)
+  utilisateur = models.ForeignKey(Utilisateur, on_delete=models.SET_NULL, blank=True, null=True)
   est_corrige = models.BooleanField(default=False)
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
@@ -686,6 +687,15 @@ class VARSolution(models.Model):
       return 'Sol' + str(self.solution.id) + '_Partie' + str(self.solution.partie) + '_Utilisateur' + str(self.solution.utilisateur.first_name) + '_Pays' + str(self.solution.utilisateur.indicatif) + '_Niveau' + str(self.solution.utilisateur.eleve.niveau.nom) 
   
 
+class AutomatedShortList(models.Model):
+  livresShortList = models.JSONField(null=False, blank=False)
+  epreuvesShortList = models.JSONField(null=False, blank=False)
+  created_at = models.DateTimeField(auto_now_add=True)
+  updated_at = models.DateTimeField(auto_now=True)
+
+  def __str__(self):
+      return str(self.id)
+  
 
 class Vote (models.Model):
   class Carton(models.IntegerChoices):

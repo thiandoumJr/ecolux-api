@@ -33,7 +33,8 @@ from reportlab.lib.units import inch
 from PIL import Image as PILImage
 from ecolux.settings import (APP_VERSION_IN_STORE, DEFAULT_FROM_EMAIL, ADDRESS_SERVER
                              , GMAIL_EMAIL_HOST, GMAIL_EMAIL_HOST_PASSWORD, GMAIL_EMAIL_HOST_USER
-                             , DOMAIN_EMAIL_HOST, DOMAIN_EMAIL_HOST_PASSWORD, DOMAIN_EMAIL_HOST_USER)
+                             , DOMAIN_EMAIL_HOST, DOMAIN_EMAIL_HOST_PASSWORD, DOMAIN_EMAIL_HOST_USER, MAX_SHORT_LIST_SIZE)
+from scripts.send_notifications import (send_notif_to_someone)
 from django.core.mail import send_mail
 from django.core.mail import EmailMessage, get_connection
 from django.core.mail.backends.smtp import EmailBackend
@@ -42,7 +43,7 @@ from email.mime.multipart import MIMEMultipart
 from email.utils import make_msgid, formatdate
 import uuid
 from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedObject, est_multiple_de_100, est_multiple_de_200, select_random_celebrity)
-from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution,
+from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution, AutomatedShortList,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
                      Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Document, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
                      Ecole, PropositionEcole, Localite, ProfilProfesseur)
@@ -455,6 +456,53 @@ class GetAllVARSolutionsView(views.APIView):
                   print(str(e))
                   return Response('error', status=status.HTTP_400_BAD_REQUEST)
             return Response('error', status=status.HTTP_400_BAD_REQUEST)
+    
+
+
+class GetAutomatedShortListView(views.APIView):
+    def get(self, request, format=None):
+            fromLivres = request.query_params.get("fromLivres")
+            fromEpreuves = request.query_params.get("fromEpreuves")
+
+            try: 
+              if (fromLivres =="True" or fromLivres == "true"):
+                fromLivres = True
+              else:
+                fromLivres = False
+              
+              if (fromEpreuves == "True" or fromEpreuves == "true"):
+                  fromEpreuves = True
+              else:
+                  fromEpreuves = False
+
+              solutions = None
+              row = None
+              row = AutomatedShortList.objects.all()
+              if (row and (len(row) > 0)):
+                row = row[0] 
+                if (fromLivres and row and row.livresShortList and ("new_solutions" in row.livresShortList)): 
+                  print("new solutions short list") 
+                  print(str(row.livresShortList["new_solutions"])) 
+                  print(type(row.livresShortList["new_solutions"])) 
+                  
+                  solutions = Solution.objects.filter(id__in = row.livresShortList["new_solutions"]).prefetch_related('partie', 'partie__livre'
+                        , 'partie__livre__matieres', 'partie__livre__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__niveau')
+            
+                elif (fromEpreuves and row and row.epreuvesShortList and ("new_solutions" in row.epreuvesShortList)):
+                  solutions = Solution.objects.filter(id__in = row.epreuvesShortList["new_solutions"]).prefetch_related('partie', 'partie__epreuve'
+                        , 'partie__epreuve__type_epreuve', 'partie__epreuve__ecole'
+                        , 'partie__epreuve__matieres', 'partie__epreuve__niveaux', 'utilisateur', 'utilisateur__eleve', 'utilisateur__eleve__niveau')
+
+                #print(solutions)
+                solutionsSerializer = SolutionSerializer3(solutions, many=True, context={"request": request})
+                return Response ({'solutions': solutionsSerializer.data}, status = status.HTTP_200_OK)
+              
+              else:
+                return Response('Not VAR Solution Short List found', status=status.HTTP_200_OK)
+            except Exception as e:
+              print(str(e))
+              return Response('error', status=status.HTTP_400_BAD_REQUEST)
+              
 
 
 class RaccourciSolutionView(views.APIView):
@@ -1177,6 +1225,74 @@ class PhotoSolutionView(views.APIView):
     
 
 class SolutionUploadView(views.APIView):
+    def update_solutions_short_list(self, partie, solution):
+        #print("999999999999999999999999999999999")
+        try:
+            row = AutomatedShortList.objects.all()
+            if (row and (len(row) > 0)):
+                row = row[0]
+                if (partie and partie.livre):
+                    #print("88888888888888888888888888888888")
+                    #print(str(row))
+                    #print(str(row.livresShortList))
+                    if row.livresShortList and ("new_solutions" in row.livresShortList):
+                      #print("777777777777777777777777777777")
+                      if (len(row.livresShortList["new_solutions"]) > MAX_SHORT_LIST_SIZE):
+                          row.livresShortList["new_solutions"] = row.livresShortList["new_solutions"][0:MAX_SHORT_LIST_SIZE]
+                          for i in range(len(row.livresShortList["new_solutions"]) -2, -1, -1):
+                            row.livresShortList["new_solutions"][i + 1] = row.livresShortList["new_solutions"][i] 
+                          row.livresShortList["new_solutions"][0] = solution.id 
+
+                      elif len(row.livresShortList["new_solutions"]) == MAX_SHORT_LIST_SIZE:
+                          for i in range(len(row.livresShortList["new_solutions"]) -2, -1, -1):
+                            row.livresShortList["new_solutions"][i + 1] = row.livresShortList["new_solutions"][i] 
+                          row.livresShortList["new_solutions"][0] = solution.id 
+                      else: 
+                          row.livresShortList["new_solutions"] = [solution.id] + row.livresShortList["new_solutions"] 
+                          #print("66666666666666666666666666666")
+                    elif row.livresShortList and (not("new_solutions" in row.livresShortList)):
+                      row.livresShortList["new_solutions"] = [solution.id]
+                    elif not(row.livresShortList):
+                      row.livresShortList = {"new_solutions": [solution.id]}
+
+                elif (partie and partie.epreuve):
+                  if row.epreuvesShortList and ("new_solutions" in row.epreuvesShortList):
+                      if (len(row.epreuvesShortList["new_solutions"]) > MAX_SHORT_LIST_SIZE):
+                          row.epreuvesShortList["new_solutions"] = row.epreuvesShortList["new_solutions"][0:MAX_SHORT_LIST_SIZE]
+                          for i in range(len(row.epreuvesShortList["new_solutions"]) -2, -1, -1):
+                            row.epreuvesShortList["new_solutions"][i + 1] = row.epreuvesShortList["new_solutions"][i] 
+                          row.epreuvesShortList["new_solutions"][0] = solution.id 
+
+                      elif len(row.epreuvesShortList["new_solutions"]) == MAX_SHORT_LIST_SIZE:
+                          for i in range(len(row.epreuvesShortList["new_solutions"]) -2, -1, -1):
+                            row.epreuvesShortList["new_solutions"][i + 1] = row.epreuvesShortList["new_solutions"][i] 
+                          row.epreuvesShortList["new_solutions"][0] = solution.id 
+                      else: 
+                          row.epreuvesShortList["new_solutions"] = [solution.id] + row.epreuvesShortList["new_solutions"]
+                  elif row.epreuvesShortList and (not("new_solutions" in row.epreuvesShortList)):
+                      row.epreuvesShortList["new_solutions"] = [solution.id]
+                  elif not(row.epreuvesShortList):
+                    row.epreuvesShortList = {"new_solutions": [solution.id]}
+                else:
+                  #print("#####################")
+                  print("Noooooo short list")
+                
+                row.save()
+        except Exception as e:
+            print(str(e))
+            print('error updating solutions short list')
+            
+    def send_notification(self, partie, user):
+      try:
+        if (partie.livre):
+            send_notif_to_someone(user=user, message="Hey " + user.first_name + ", tu es à la une des livres.")
+        elif (partie.epreuve):
+            send_notif_to_someone(user=user, message="Hey " + user.first_name + ", tu es à la une des épreuves.")      
+      except Exception as e:
+            print(str(e))
+            print('error updating solutions short list')
+    
+
     def post(self, request, format=None):
       camera = int(request.data.get('camera'))
       partieId = int(request.data.get('partieId'))
@@ -1187,6 +1303,11 @@ class SolutionUploadView(views.APIView):
           partie = Partie.objects.get(id = partieId)
           solution = Solution.objects.create(camera=camera, partie=partie, utilisateur=user, pays=user.pays)
           solution.save()
+
+          self.update_solutions_short_list(partie=partie, solution=solution)
+
+          self.send_notification(partie=partie, user=user)
+
           return Response({"id": solution.id}, status=status.HTTP_201_CREATED)
         except Exception as e:
           print(str(e)) 

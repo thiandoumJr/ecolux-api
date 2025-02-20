@@ -524,10 +524,19 @@ class PartieSerializer2(serializers.ModelSerializer):
       fields = '__all__'
 
 
+class PartieSerializer3(serializers.ModelSerializer):
+    epreuve = EpreuveSerializer(label='epreuve', read_only=True, many=False)
+    livre = LivreSerializer(label='livre', read_only=True, many=False)
+    partie_parente = PartieSerializerTreeDownUp(label='partie_parente', read_only=True, many=False)
+    
+    class Meta:
+      model = Partie
+      fields = '__all__'
+
 class SolutionSerializer3(serializers.ModelSerializer):
   photos = PhotoSolutionSerializer(label='photos', read_only=True, many=True)
   utilisateur = UtilisateurSerializer2(label='utilisateur', read_only=True, many=False)
-  partie = PartieSerializer2(label='partie', read_only=False, many=False)
+  partie = PartieSerializer3(label='partie', read_only=False, many=False)
   
   class Meta:
     fields = ['id', 'photos', 'utilisateur', 'partie', 'created_at']

@@ -112,6 +112,7 @@ def create_epreuves_from_new_propositions():
                 actif=False,
                 proposition_origine=proposition,
                 nbre_pages=proposition.nbre_pages,
+                utilisateur=proposition.utilisateur,
                 est_corrige=proposition.est_corrige,
                 composition=proposition.composition
             )

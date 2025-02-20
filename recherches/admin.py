@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django import forms
-from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, VARSolution, Dossier, 
+from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Utilisateur, Solution, VARSolution, AutomatedShortList, Dossier, 
                                Livre, Partie, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
                                PropositionLivre, Celebrity, EcoluxCompany, TypeEpreuve, PropositionTypeEpreuve,
                                PropositionEpreuve, Epreuve, Document, Ecole, PropositionEcole, 
@@ -76,19 +76,291 @@ class DocumentInline(admin.TabularInline):
 
 class PropositionEpreuveAdmin(admin.ModelAdmin):
     inlines = [DocumentInline]
+    list_display = ('id', 'get_type_epreuve' , 'annee_scolaire'
+                    , 'get_new_proposition_type_epreuve' , 'get_new_proposition_ecole', 'get_etat'
+                    , 'nbre_parties' , 'is_corrected'
+                    , 'get_ecole', 'get_user', 'get_pays', 'get_niveaux', 'get_matieres')
+    
+    def get_type_epreuve(self, obj):
+        val = ""
+        if (obj.type_epreuve):
+            val = val + obj.type_epreuve.nom 
+        return val
+    
+    def get_new_proposition_type_epreuve(self, obj):
+        val = ""
+        if (obj.new_proposition_type_epreuve):
+            val = val + str(obj.new_proposition_type_epreuve)
+        return val
+    
+    def get_new_proposition_ecole(self, obj):
+        val = ""
+        if (obj.new_proposition_ecole):
+            val = val + str(obj.new_proposition_ecole)
+        return val
+    
+    def get_etat(self, obj):
+        val = ""
+        if obj.etat == PropositionEpreuve.Etat.A_TRAITER:
+            val = val + "A_TRAITER"
+
+        elif obj.etat == PropositionEpreuve.Etat.ACCEPTE:
+            val = val + "ACCEPTE"
+
+        elif obj.etat == PropositionEpreuve.Etat.REJETE:
+            val = val + "REJETE"
+
+        elif obj.etat == PropositionEpreuve.Etat.SUCCES_EXECUTION:
+            val = val + "SUCCESS_EXECUTION"
+        return val
+    
+    def is_corrected(self, obj):
+        val = ""
+        if (obj.est_corrige):
+            val = "Corrigée"
+        else:
+            val = "Non corrigée"
+        return val
+    
+    def get_ecole(self, obj):
+        val = ""
+        if (obj.ecole):
+            val = val + obj.ecole.nom 
+        return val
+    
+    def get_user(self, obj):
+        val = ""
+        if (obj.utilisateur):
+            val = val + "user" + str(obj.utilisateur.id) + " - " + obj.utilisateur.first_name  + " " + obj.utilisateur.last_name
+        return val
+    
+    
+    def get_pays(self, obj):
+        return ", ".join([p.nom for p in obj.pays.all()])
+    
+    def get_niveaux(self, obj):
+        return ", ".join([n.nom for n in obj.niveaux.all()])
+    
+    def get_matieres(self, obj):
+        return ", ".join([m.nom for m in obj.matieres.all()])
+
 
 class EpreuveAdmin(admin.ModelAdmin):
     inlines = [DocumentInline]
+    list_display = ('id', 'get_type_epreuve', 'annee_scolaire', 'is_actif', 'nbre_parties' , 'is_corrected'
+                    , 'get_ecole', 'get_user', 'get_pays', 'get_niveaux', 'get_matieres')
+    
+    def get_type_epreuve(self, obj):
+        val = ""
+        if (obj.type_epreuve):
+            val = val + obj.type_epreuve.nom 
+        return val
+    
+    def is_actif(self, obj):
+        val = ""
+        if (obj.actif):
+            val = "Active"
+        else:
+            val = "Inactive"
+        return val
+    
+    def is_corrected(self, obj):
+        val = ""
+        if (obj.est_corrige):
+            val = "Corrigée"
+        else:
+            val = "Non corrigée"
+        return val
+    
+    def get_ecole(self, obj):
+        val = ""
+        if (obj.ecole):
+            val = val + obj.ecole.nom 
+        return val
+    
+    def get_user(self, obj):
+        val = ""
+        if (obj.utilisateur):
+            val = val + "user" + str(obj.utilisateur.id) + " - " + obj.utilisateur.first_name  + " " + obj.utilisateur.last_name
+        elif (obj.proposition_origine and obj.proposition_origine.utilisateur):
+            val = val + "user" + str(obj.proposition_origine.utilisateur.id) + " - " + obj.proposition_origine.utilisateur.first_name  + " " + obj.proposition_origine.utilisateur.last_name
+        return val
+    
+    def get_pays(self, obj):
+        return ", ".join([p.nom for p in obj.pays.all()])
+    
+    def get_niveaux(self, obj):
+        return ", ".join([n.nom for n in obj.niveaux.all()])
+    
+    def get_matieres(self, obj):
+        return ", ".join([m.nom for m in obj.matieres.all()])
+    
+
+
+
+class SolutionAdmin(admin.ModelAdmin): 
+    list_display = ('id', 'is_active' , 'is_champion', 'get_user', 'nb_signalements', 'nb_vues', 'nb_telechargements'
+                  , 'score', 'get_pays', 'get_partie', 'get_ressource')
+    
+    def is_active(self, obj):
+        val = ""
+        if (obj.active):
+            val = "Active"
+        else:
+            val = "Inactive"
+        return val
+    
+    def is_champion(self, obj):
+        val = ""
+        if (obj.champion):
+            val = "Championne"
+        else:
+            val = "Non championne"
+        return val
+    
+    def get_user(self, obj):
+        val = ""
+        if (obj.utilisateur):
+            val = val + "user" + str(obj.utilisateur.id) + " - " + obj.utilisateur.first_name  + " " + obj.utilisateur.last_name
+        return val
+    
+    def get_pays(self, obj):
+        val = ""
+        if (obj.pays):
+            val = obj.pays.nom
+        return val
+    
+    def get_partie(self, obj):
+        steps = []
+        if (obj.partie):
+            if (obj.partie.titre or obj.partie.nom):
+                steps = [(obj.partie.titre and obj.partie.titre.strip()) or (obj.partie.nom and obj.partie.nom.strip())] + steps
+            partie = obj.partie.partie_parente
+    
+        while (partie):
+            if (partie.titre or partie.nom):
+                steps = [(partie.titre and partie.titre.strip()) or (partie.nom and partie.nom.strip())] + steps
+            partie = partie.partie_parente
+    
+        return " » ".join([str(s) for s in steps])
+    
+    def get_ressource(self, obj):
+        val = ""
+        if obj.partie:
+            if obj.partie.epreuve:
+                if obj.partie.epreuve.type_epreuve:
+                    val = val + obj.partie.epreuve.type_epreuve.nom
+                
+                if (obj.partie.epreuve.numero > -1):
+                    val = val + " " + str(obj.partie.epreuve.numero)
+
+                matieres = ", ".join([m.nom for m in obj.partie.epreuve.matieres.all()])
+                niveaux = ", ".join([n.nom for n in obj.partie.epreuve.niveaux.all()])
+
+                val = val + " / " + matieres + " / " + niveaux 
+        
+            elif obj.partie.livre:
+                val = val + obj.partie.livre.nom
+
+                matieres = ", ".join([m.nom for m in obj.partie.livre.matieres.all()])
+                niveaux = ", ".join([n.nom for n in obj.partie.livre.niveaux.all()])
+
+                val = val + " / " + matieres + " / " + niveaux 
+
+        return val
+        
+
+    
+class PropositionLivreAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nom', 'get_etat' , 'nbre_chapitres', 'nbre_pages', 'is_corrected', 'get_user', 'get_pays'
+                    , 'get_niveaux', 'get_matieres')
+
+
+    def get_etat(self, obj):
+        val = ""
+        if obj.etat == PropositionLivre.Etat.A_TRAITER:
+            val = val + "A_TRAITER"
+
+        elif obj.etat == PropositionLivre.Etat.ACCEPTE:
+            val = val + "ACCEPTE"
+
+        elif obj.etat == PropositionLivre.Etat.REJETE:
+            val = val + "REJETE"
+
+        elif obj.etat == PropositionLivre.Etat.SUCCES_EXECUTION:
+            val = val + "SUCCESS_EXECUTION"
+        return val
+    
+    def is_corrected(self, obj):
+        val = ""
+        if (obj.est_corrige):
+            val = "Corrigé"
+        else:
+            val = "Non corrigé"
+        return val
+    
+    def get_user(self, obj):
+        val = ""
+        if (obj.utilisateur):
+            val = val + "user" + str(obj.utilisateur.id) + " - " + obj.utilisateur.first_name  + " " + obj.utilisateur.last_name
+        return val
+    
+    def get_pays(self, obj):
+        return ", ".join([p.nom for p in obj.pays.all()])
+    
+    def get_niveaux(self, obj):
+        return ", ".join([n.nom for n in obj.niveaux.all()])
+    
+    def get_matieres(self, obj):
+        return ", ".join([m.nom for m in obj.matieres.all()])
+
+
+class LivreAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nom', 'is_actif' , 'nbre_chapitres', 'nbre_pages', 'is_corrected', 'get_user', 'get_pays'
+                    , 'get_niveaux', 'get_matieres')
+    
+
+    def is_actif(self, obj):
+        val = ""
+        if (obj.actif):
+            val = "Actif"
+        else:
+            val = "Inactif"
+        return val
+    
+    def is_corrected(self, obj):
+        val = ""
+        if (obj.est_corrige):
+            val = "Corrigé"
+        else:
+            val = "Non corrigé"
+        return val
+    
+    def get_user(self, obj):
+        val = ""
+        if (obj.utilisateur):
+            val = val + "user" + str(obj.utilisateur.id) + " - " + obj.utilisateur.first_name  + " " + obj.utilisateur.last_name
+        return val
+    
+    def get_pays(self, obj):
+        return ", ".join([p.nom for p in obj.pays.all()])
+    
+    def get_niveaux(self, obj):
+        return ", ".join([n.nom for n in obj.niveaux.all()])
+    
+    def get_matieres(self, obj):
+        return ", ".join([m.nom for m in obj.matieres.all()])
 
 
 admin.site.register(Niveau)
 admin.site.register(Statut)
-admin.site.register(PropositionLivre)
-admin.site.register(Livre)
+admin.site.register(PropositionLivre, PropositionLivreAdmin)
+admin.site.register(Livre, LivreAdmin)
 admin.site.register(Partie)
 admin.site.register(Matiere)
-admin.site.register(Solution)
+admin.site.register(Solution, SolutionAdmin)
 admin.site.register(VARSolution)
+admin.site.register(AutomatedShortList)
 admin.site.register(Utilisateur, UtilisateurAdmin)
 admin.site.register(Categorie)
 admin.site.register(PhotoSolution)
