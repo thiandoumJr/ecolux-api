@@ -375,7 +375,7 @@ class PropositionLivre(models.Model):
   
 
   class Meta:
-      ordering = ("nom",)
+      ordering = ("nom", "id")
       verbose_name = _("Proposition_Livre")
       verbose_name_plural = _("Propositions_Livres")
 
@@ -408,7 +408,7 @@ class Livre(models.Model):
 
 
   class Meta:
-      ordering = ("nom",)
+      ordering = ("nom", "id")
       verbose_name = _("Livre")
       verbose_name_plural = _("Livres")
 
@@ -613,8 +613,10 @@ class Solution(models.Model):
     SOLUTION_DOWN_VOTED = -20
     SOLUTION_ALERTED = -100
     SOLUTION_CHAMPION = 100
-    APPROUVED_VOTE = 1
-    UNAPPROUVED_VOTE = -1
+    SOLUTION_ADD = 1
+    SOLUTION_DELETE = -1
+    APPROUVED_VOTE = 2
+    UNAPPROUVED_VOTE = -2
 
 
   class Camera(models.IntegerChoices):

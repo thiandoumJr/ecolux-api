@@ -235,7 +235,7 @@ class NouveauChallengeView(views.APIView):
                           epreuves = Epreuve.objects.filter(Q(type_epreuve__id = idTypeEpreuve) & Q(pays__id = idPays) & Q(actif = True))
                           niveaux = []
                           for epreuve in epreuves.all():
-                            niveaux = niveaux + epreuve.niveaux
+                            niveaux = niveaux + list(epreuve.niveaux.values_list("id", flat=True))
                           niveaux = getListWithoutDuplicates(niveaux)   
                           """if (user.eleve and user.eleve.niveau and (user.eleve.niveau in niveaux)) :
                             niveaux = Ecole.objects.filter(Q(id__in = niveaux))
@@ -602,8 +602,18 @@ class ProfilView(views.APIView):
                     user.professeur.save()
                     userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
                     return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
+                elif (request.data.get('reputation_adjust') is not None ) and (request.data.get('motif') is not None) and (int(request.data.get('reputation_adjust')) in Solution.Retribution.values):
+                    if (user.eleve):
+                        user.eleve.reputation = user.eleve.reputation + int(request.data.get('reputation_adjust'))
+                        retributions = user.eleve.retributions.split(";")
+                        retributions.pop(0)
+                        retributions.append(request.data.get('motif'))
+                        user.eleve.retributions = ';'.join(retributions)
+                        user.eleve.save()
+                        userSerializer = UtilisateurSerializer(user, many=False, context={"request": request})
+                        return Response({'user': userSerializer.data}, status = status.HTTP_200_OK)
                 elif (request.data.get('email') and request.data.get('resetPwd') and (request.data.get('email') == user.email)):
-                    if user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT)):
+                    if user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT) or (user.statut.rang == Statut.Rank.PROFESSEUR)):
                         user.set_password(request.data.get('resetPwd'))
                         user.save()
                         token = Token.objects.get(user = user)
@@ -622,8 +632,12 @@ class ProfilView(views.APIView):
                         return Response('error', status = status.HTTP_404_NOT_FOUND)
                     user.set_password(request.data.get('newPwd'))
                     user.save()
-                    token = Token.objects.get(user = user)
-                    token.delete()
+                    token = ""
+                    try:
+                      token = Token.objects.get(user = user)
+                      token.delete()
+                    except Exception as e:
+                      print(str(e))
                     token = Token.objects.create(user = user)
                     userSerializer = UtilisateurSerializer(token.user, context={"request": request})
                     return Response({'token': token.key, 'user': userSerializer.data}, status= status.HTTP_200_OK)
@@ -2004,7 +2018,7 @@ class GetAllBooksWithRelatives(views.APIView):
         
 
       paginator = PageNumberPagination()
-      paginator.page_size = 20
+      paginator.page_size = 10
       livres = paginator.paginate_queryset(livres, request)
       niveaux=[]
       matieres=[]
@@ -2349,12 +2363,16 @@ class SignUpView(views.APIView):
    
    def put(self, request, email, format=None):
           user = Utilisateur.objects.get(email = email)
-          if(user and user.id and request.data.get('resetPwd') and user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT))):
+          if(user and user.id and request.data.get('resetPwd') and user.statut and ((user.statut.rang == Statut.Rank.ELEVE) or (user.statut.rang == Statut.Rank.ETUDIANT) or (user.statut.rang == Statut.Rank.PROFESSEUR))):
             try:
               user.set_password(request.data.get('resetPwd'))
               user.save()
-              token = Token.objects.get(user = user)
-              token.delete()
+              token = ""
+              try:
+                token = Token.objects.get(user = user)
+                token.delete()
+              except Exception as e:
+                print(str(e))
               token = Token.objects.create(user = user)
               return Response('Mot de passe reinitialized!', status= status.HTTP_200_OK)
             except Exception as e:

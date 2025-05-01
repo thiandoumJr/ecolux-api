@@ -89,14 +89,14 @@ class PropositionEpreuveAdmin(admin.ModelAdmin):
     
     def get_new_proposition_type_epreuve(self, obj):
         val = ""
-        if (obj.new_proposition_type_epreuve):
-            val = val + str(obj.new_proposition_type_epreuve)
+        if (obj.new_type_epreuve_proposition):
+            val = val + str(obj.new_type_epreuve_proposition)
         return val
     
     def get_new_proposition_ecole(self, obj):
         val = ""
-        if (obj.new_proposition_ecole):
-            val = val + str(obj.new_proposition_ecole)
+        if (obj.new_ecole_proposition):
+            val = val + str(obj.new_ecole_proposition)
         return val
     
     def get_etat(self, obj):
