@@ -2298,6 +2298,8 @@ class SignUpView(views.APIView):
 
                 profil.prenom=request.data.get('first_name')
                 profil.nom=request.data.get('last_name')
+
+                profil.message = "Bonjour Pr. " + profil.nom + ", pour vous permettre d'avoir plus de chance de décrocher des cours particuliers à tout moment, il faut faire grandir la communauté d'élèves. Commençons par partager l'app avec vos élèves. Vous pouvez le faire à la dernière page de l'App. N'hésitez pas à en informer aussi vos collègues."
                 
                 
                 niveaux_ids_selected = request.data.get('niveaux')
@@ -2379,6 +2381,20 @@ class SignUpView(views.APIView):
               print(str(e))
               return Response('Erreur', status=status.HTTP_400_BAD_REQUEST)
           return Response('Erreur', status=status.HTTP_400_BAD_REQUEST)
+
+@permission_classes((AllowAny, ))
+class GetEcoluxCompanyInfos(views.APIView):
+    def get(self, request, format=None):
+        try:
+          ecoluxCompany = EcoluxCompany.objects.all()
+          if ecoluxCompany and (len(ecoluxCompany) > 0):
+            ecoluxCompany = ecoluxCompany[0]
+          ecoluxCompanySerializer = EcoluxCompanySerializer(ecoluxCompany, many=False)
+          data = {'ecoluxCompany': ecoluxCompanySerializer.data}
+          return Response(data, status=status.HTTP_200_OK)
+        except Exception as e:
+          print(str(e))
+          return Response('error', status=status.HTTP_400_BAD_REQUEST)
 
 
 @permission_classes((AllowAny, ))

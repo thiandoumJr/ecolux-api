@@ -8,7 +8,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               DossierUploadView, DossierView, ProfilView, EmailView, StoresLinkView, UserView, RaccourciSolutionView,
                               GetAllVARSolutionsView, GetAutomatedShortListView, GetAllBookPropositionsWithRelatives, BookPropositionView, VisitedExosView,
                               EpreuveView, NouveauChallengeView, TypeEpreuveView, EcoleView, LocaliteView, EpreuvePropositionView,
-                              GetAllEpreuvePropositionsWithRelatives)
+                              GetAllEpreuvePropositionsWithRelatives, GetEcoluxCompanyInfos)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -83,4 +83,6 @@ urlpatterns = [
     #     # path("chapitres/<slug:slug>/", ChapitreDetail.as_view(), name="chapitre"),
 
     path("statuts/tout", EverythingRelatedToStatus.as_view(), name="statuts_everything"),
+
+    path("ecoluxCompanyInfos/", GetEcoluxCompanyInfos.as_view(), name="ecolux_company_infos"),
 ]

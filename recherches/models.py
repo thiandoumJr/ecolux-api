@@ -789,6 +789,7 @@ class Celebrity(models.Model):
 class EcoluxCompany (models.Model):
     telephone_shop = models.JSONField(blank=True, null=True)
     telephone_prof = models.JSONField(blank=True, null=True)
+    tendances_prof = models.JSONField(blank=True, null=True)
 
     class Meta:
       verbose_name = _("EcoluxCompany")
