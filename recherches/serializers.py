@@ -8,7 +8,7 @@ from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, C
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
                      PropositionLivre, Partie, Celebrity, EcoluxCompany,
                       PropositionEpreuve, Epreuve, TypeEpreuve, Ecole, PropositionEcole,
-                      Localite, Document, ProfilProfesseur)
+                      Localite, Document, ProfilProfesseur, GlobalData)
 
 
 class PaysSerializer(serializers.ModelSerializer):
@@ -660,3 +660,10 @@ class EcoluxCompanySerializer(serializers.ModelSerializer):
     class Meta:
         fields = '__all__'
         model = EcoluxCompany
+
+
+
+class GlobalDataSerializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = GlobalData

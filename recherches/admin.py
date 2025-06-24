@@ -4,7 +4,7 @@ from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Ut
                                Livre, Partie, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
                                PropositionLivre, Celebrity, EcoluxCompany, TypeEpreuve, PropositionTypeEpreuve,
                                PropositionEpreuve, Epreuve, Document, Ecole, PropositionEcole, 
-                               Localite, ProfilProfesseur)
+                               Localite, ProfilProfesseur, GlobalData)
 
 
 class PropositionTypeEpreuveAdmin(admin.ModelAdmin):
@@ -373,6 +373,7 @@ admin.site.register(Localite, LocaliteAdmin)
 admin.site.register(StoresLink)
 admin.site.register(Celebrity)
 admin.site.register(EcoluxCompany)
+admin.site.register(GlobalData)
 admin.site.register(PropositionTypeEpreuve, PropositionTypeEpreuveAdmin)
 admin.site.register(TypeEpreuve, TypeEpreuveAdmin)
 admin.site.register(PropositionEpreuve, PropositionEpreuveAdmin)

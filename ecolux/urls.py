@@ -26,6 +26,7 @@ from recherches import views
 
 
 urlpatterns = [
+    path('global-data/', views.getGlobalData),
     path('login/', views.login),
     path('logout/', views.LogoutView.as_view()),
     path('profile/', views.ProfileView.as_view()),

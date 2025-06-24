@@ -213,7 +213,7 @@ class ProfilProfesseur(models.Model):
       HOMME = 1, 'HOMME'
       FEMME = 2, 'FEMME'
     
-    est_disponible = models.BooleanField(default=False)
+    est_disponible = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
     prenom = models.CharField(max_length=250, blank=True, null=True)
@@ -794,6 +794,23 @@ class EcoluxCompany (models.Model):
     class Meta:
       verbose_name = _("EcoluxCompany")
       verbose_name_plural = _("EcoluxCompanies")
+
+class GlobalData (models.Model):
+    app_background_image = models.ImageField(blank=True, null=True)
+    app_background_image_resize_mode = models.CharField(blank=True, null=True, max_length=30) 
+    font_color_on_background_image = models.CharField(blank=True, null=True, max_length=30)
+    background_color_on_background_image = models.CharField(blank=True, null=True, max_length=30)
+    font_color_on_background_color = models.CharField(blank=True, null=True, max_length=30)
+    background_color_on_background_image_2 = models.CharField(blank=True, null=True, max_length=30)
+    background_color_on_background_image_3 = models.CharField(blank=True, null=True, max_length=30)
+    font_color_on_background_color_2 = models.CharField(blank=True, null=True, max_length=30)
+    font_color_on_background_color_3 = models.CharField(blank=True, null=True, max_length=30)
+    font_color_on_background_image_2 = models.CharField(blank=True, null=True, max_length=30)
+    font_color_on_background_image_3 = models.CharField(blank=True, null=True, max_length=30)
+
+    class Meta:
+      verbose_name = _("GlobalData")
+      verbose_name_plural = _("GlobalData")
 
 
 

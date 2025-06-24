@@ -46,7 +46,7 @@ from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedO
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution, AutomatedShortList,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
                      Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Document, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
-                     Ecole, PropositionEcole, Localite, ProfilProfesseur)
+                     Ecole, PropositionEcole, Localite, ProfilProfesseur, GlobalData)
 
 from .serializers import (
                           PropositionLivreSerializer,
@@ -65,7 +65,7 @@ from .serializers import (
                           StoresLinkSerializer, CelebritySerializer, EcoluxCompanySerializer,
                           PropositionEpreuveSerializer, PropositionEpreuveSerializer2,
                           EpreuveSerializer, TypeEpreuveSerializer, EcoleSerializer, EcoleSerializer2,
-                          LocaliteSerializer, LocaliteSerializer2)
+                          LocaliteSerializer, LocaliteSerializer2, GlobalDataSerializer)
 from .filters import (LivreFilter)
 from datetime import timedelta
 from paydunyaAPI.models import (Pass)
@@ -2299,7 +2299,7 @@ class SignUpView(views.APIView):
                 profil.prenom=request.data.get('first_name')
                 profil.nom=request.data.get('last_name')
 
-                profil.message = "Bonjour Pr. " + profil.nom + ", pour vous permettre d'avoir plus de chance de décrocher des cours particuliers à tout moment, il faut faire grandir la communauté d'élèves. Commençons par partager l'app avec vos élèves. Vous pouvez le faire à la dernière page de l'App. N'hésitez pas à en informer aussi vos collègues."
+                profil.message = "Bonjour Pr. " + profil.nom + ", pour vous permettre d'avoir plus de chance de décrocher des cours particuliers à tout moment, il faut faire grandir la communauté d'élèves. Commençons par partager l'app avec vos élèves. Vous pouvez le faire à la dernière page de l'App. N'hésitez pas à inviter aussi vos collègues professeurs.\n\nVeuillez aussi assurer que votre dossier de candidature situé en dessous est complet avec les éléments justificatifs."
                 
                 
                 niveaux_ids_selected = request.data.get('niveaux')
@@ -2737,6 +2737,23 @@ class ImagePDFView(generics.ListCreateAPIView):
       buffer.close()
       response.write(pdf)
       return response
+
+@csrf_exempt
+@api_view(["GET"])
+@permission_classes((AllowAny,))
+def getGlobalData(request):
+  try:
+      globalData = GlobalData.objects.all()
+      if globalData and (len(globalData) > 0):
+          globalData = globalData[0]
+          globalDataSeralizer = GlobalDataSerializer(globalData, many=False, context={"request": request})
+          
+          return Response ({"globalDataObject": globalDataSeralizer.data}, status=HTTP_200_OK)
+
+      return Response({}, status=HTTP_200_OK)
+  except Exception as e:
+      print(str(e))
+      return Response('error', status=HTTP_400_BAD_REQUEST)
 
 
 @csrf_exempt
