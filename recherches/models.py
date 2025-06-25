@@ -797,7 +797,8 @@ class EcoluxCompany (models.Model):
 
 class GlobalData (models.Model):
     app_background_image = models.ImageField(blank=True, null=True)
-    app_background_image_resize_mode = models.CharField(blank=True, null=True, max_length=30) 
+    app_background_image_resize_mode = models.CharField(blank=True, null=True, max_length=30)
+    similar_color_to_background_image = models.CharField(blank=True, null=True, max_length=30)
     font_color_on_background_image = models.CharField(blank=True, null=True, max_length=30)
     background_color_on_background_image = models.CharField(blank=True, null=True, max_length=30)
     font_color_on_background_color = models.CharField(blank=True, null=True, max_length=30)
