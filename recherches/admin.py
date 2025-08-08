@@ -4,7 +4,16 @@ from recherches.models import (Vote, PhotoSolution, PhotoDocument, Categorie, Ut
                                Livre, Partie, Matiere, Statut, Niveau, ProfilEleve, Reputation, Pays, StoresLink, 
                                PropositionLivre, Celebrity, EcoluxCompany, TypeEpreuve, PropositionTypeEpreuve,
                                PropositionEpreuve, Epreuve, Document, Ecole, PropositionEcole, 
-                               Localite, ProfilProfesseur, GlobalData)
+                               Localite, ProfilProfesseur, GlobalData,
+                               actforall_enregistrement_new_action, actforall_archive_actions, ActForAll, z1_classement_apport_de_cahiers
+                               , z1_classement_apport_de_docs, z1_classement_invitation_eleves, z1_classement_invitation_professeurs
+                               , z1_classement_mise_en_contact_precieuse, z1_classement_partage_de_solution
+                               , z1_classement_production_de_videos_scientifiques
+                               , z2_backup_classement_apport_de_cahiers, z2_backup_classement_apport_de_docs
+                               , z2_backup_classement_invitation_eleves, z2_backup_classement_invitation_professeurs
+                               , z2_backup_classement_mise_en_contact_precieuse, z2_backup_classement_partage_de_solution 
+                               , z2_backup_classement_production_de_videos_scientifiques
+                               )
 
 
 class PropositionTypeEpreuveAdmin(admin.ModelAdmin):
@@ -383,3 +392,21 @@ admin.site.register(Dossier)
 admin.site.register(PhotoDocument)
 admin.site.register(PropositionEcole, PropositionEcoleAdmin)
 admin.site.register(Ecole, EcoleAdmin)
+
+admin.site.register(actforall_enregistrement_new_action)
+admin.site.register(actforall_archive_actions)
+admin.site.register(ActForAll)
+admin.site.register(z1_classement_apport_de_cahiers)
+admin.site.register(z1_classement_apport_de_docs)
+admin.site.register(z1_classement_invitation_eleves)
+admin.site.register(z1_classement_invitation_professeurs)
+admin.site.register(z1_classement_mise_en_contact_precieuse)
+admin.site.register(z1_classement_partage_de_solution)
+admin.site.register(z1_classement_production_de_videos_scientifiques)
+admin.site.register(z2_backup_classement_apport_de_cahiers)
+admin.site.register(z2_backup_classement_apport_de_docs)
+admin.site.register(z2_backup_classement_invitation_eleves)
+admin.site.register(z2_backup_classement_invitation_professeurs)
+admin.site.register(z2_backup_classement_mise_en_contact_precieuse)
+admin.site.register(z2_backup_classement_partage_de_solution)
+admin.site.register(z2_backup_classement_production_de_videos_scientifiques)

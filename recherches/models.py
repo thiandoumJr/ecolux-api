@@ -183,6 +183,8 @@ class ProfilEleve(models.Model):
   updated_at = models.DateTimeField(auto_now=True)
   created_at = models.DateTimeField(auto_now_add=True)
   reputation = models.IntegerField(blank=True, default=0)
+  nb_solutions = models.IntegerField(blank=True, default=0)
+  last_solution_at = models.DateTimeField(blank=True, null=True)
   moyenne_ecole_sur_20 = models.FloatField(blank=True, default=0)
   nb_premiers_votes = models.IntegerField(blank=True, default=0)
   authorizations = models.ManyToManyField(Matiere, blank=True)  
@@ -789,6 +791,7 @@ class Celebrity(models.Model):
 class EcoluxCompany (models.Model):
     telephone_shop = models.JSONField(blank=True, null=True)
     telephone_prof = models.JSONField(blank=True, null=True)
+    telephone_contact = models.JSONField(blank=True, null=True)
     tendances_prof = models.JSONField(blank=True, null=True)
 
     class Meta:
@@ -809,6 +812,8 @@ class GlobalData (models.Model):
     font_color_on_background_image_2 = models.CharField(blank=True, null=True, max_length=30)
     font_color_on_background_image_3 = models.CharField(blank=True, null=True, max_length=30)
 
+    desk_image = models.ImageField(blank=True, null=True)
+
     class Meta:
       verbose_name = _("GlobalData")
       verbose_name_plural = _("GlobalData")
@@ -826,5 +831,359 @@ class GlobalData (models.Model):
             default_storage.delete(doc.image.path)"""
 
 
+class z1_classement_apport_de_docs(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+    
+class z1_classement_apport_de_cahiers(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
 
+class z1_classement_mise_en_contact_precieuse(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+
+class z1_classement_partage_de_solution(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    last_score = models.IntegerField(default= 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_solution_at = models.DateTimeField(blank=True, null=True)
+    nb_solutions = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+
+class z1_classement_invitation_eleves(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+class z1_classement_invitation_professeurs(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+
+    class Meta:
+      ordering = ['rank']
       
+
+class z1_classement_production_de_videos_scientifiques(models.Model):
+    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+
+    class Meta:
+      ordering = ['rank']
+
+
+class ActForAll(models.Model):
+    class ActionScore():
+        APPORT_DOC = 2
+        APPORT_CAHIER = 100
+        MISE_EN_CONTACT_PRECIEUSE = 5
+        PARTAGE_SOLUTION = 1
+        INVITATION_ELEVE = 1
+        INVITATION_PROF = 2
+        PRODUCTION_VIDEO_SCIENTIFIQUE = 100
+
+    class ActionName(models.TextChoices):
+        APPORT_DOC = 'Apport Document'
+        APPORT_CAHIER = 'Apport Cahier'
+        MISE_EN_CONTACT_PRECIEUSE = 'Mise en contact précieuse'
+        PARTAGE_SOLUTION = 'Partage solution'
+        INVITATION_ELEVE = 'Invitation Eleve'
+        INVITATION_PROF = 'Invitation prof'
+        PRODUCTION_VIDEO_SCIENTIFIQUE = 'Production video scientifique'
+
+    class ActionVisibility(models.IntegerChoices):
+        PUBLIC = 1
+        PROTECTED = 2
+        PRIVATE = 3
+    
+    action_name = models.CharField(choices=ActionName.choices, max_length=100)
+    rank = models.IntegerField(unique=True)
+    visibility = models.IntegerField(choices=ActionVisibility.choices)
+    action_consigne = models.TextField()
+    isContactable = models.BooleanField(default=False)
+    
+    def __str__ (self):
+        val = self.action_name + " ("+ str(self.rank) + ")"
+        if self.visibility == ActForAll.ActionVisibility.PUBLIC:
+           val = val + " Public"
+        elif self.visibility == ActForAll.ActionVisibility.PROTECTED:
+           val = val + " Protected"
+        elif self.visibility == ActForAll.ActionVisibility.PRIVATE:
+           val = val + " Private"
+
+        return val
+         
+    
+    class Meta:
+      verbose_name = _("ActForAll")
+      verbose_name_plural = _("ActForAll")
+      ordering = ['rank']
+
+
+class actforall_enregistrement_new_action(models.Model):
+    user = models.ForeignKey(Utilisateur, on_delete = models.CASCADE, blank= True, null = True)
+    username = models.CharField(blank= True, null = True, max_length = 15)
+    action = models.ForeignKey(ActForAll, on_delete = models.CASCADE, blank = False, null = False)
+    multiplier = models.IntegerField(blank=False, null=False)
+    date = models.DateTimeField(blank=False, null=False)
+    reduction_en_pourcentage = models.IntegerField(blank=True, null=True, default=0)
+
+
+class actforall_archive_actions(models.Model):
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    user = models.ForeignKey(Utilisateur, on_delete = models.CASCADE, blank = False, null = False)
+    action = models.ForeignKey(ActForAll, on_delete = models.CASCADE, blank = False, null = False)
+    multiplier = models.IntegerField(blank=False, null=False)
+    date = models.DateTimeField(blank=False, null=False)
+
+
+class z2_backup_classement_apport_de_docs(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+class z2_backup_classement_apport_de_cahiers(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+
+class z2_backup_classement_mise_en_contact_precieuse(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+
+
+class z2_backup_classement_partage_de_solution(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    last_score = models.IntegerField(default= 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_solution_at = models.DateTimeField(blank=True, null=True)
+    nb_solutions = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+
+class z2_backup_classement_invitation_eleves(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+    
+class z2_backup_classement_invitation_professeurs(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']
+
+
+class z2_backup_classement_production_de_videos_scientifiques(models.Model):
+    rank = models.IntegerField(blank = True, null = True)
+    full_name = models.CharField(blank= False, null = False, max_length = 100)
+    total_score = models.IntegerField(default = 0)
+    username = models.CharField(blank = False, null = False, max_length = 15)
+    last_action_date = models.DateTimeField()
+    last_score = models.IntegerField(default= 0)
+    number_of_action = models.IntegerField(default= 0)
+    user = models.ForeignKey(Utilisateur, on_delete = models.SET_NULL, blank = True, null = True)
+    pays = models.ForeignKey(Pays, on_delete = models.SET_NULL, blank = True, null = True)
+    
+    def __str__(self):
+        val = str(self.rank) + " " + self.full_name
+        if (self.pays and self.pays.nom):
+            val = val + " " + self.pays.nom
+        return val
+    
+    class Meta:
+      ordering = ['rank']

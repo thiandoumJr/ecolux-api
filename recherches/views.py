@@ -46,7 +46,10 @@ from .custom_methods import (getListWithoutDuplicates, getListWithoutDuplicatedO
 from .models import (PhotoSolution, PhotoDocument, Categorie, Utilisateur, PropositionLivre, Livre, VARSolution, AutomatedShortList,
                      Matiere, Statut, Niveau, Solution, Vote, Dossier, ProfilEleve, Reputation, Pays, StoresLink, 
                      Partie, Celebrity, EcoluxCompany, PropositionEpreuve, Document, Epreuve, TypeEpreuve, PropositionTypeEpreuve,
-                     Ecole, PropositionEcole, Localite, ProfilProfesseur, GlobalData)
+                     Ecole, PropositionEcole, Localite, ProfilProfesseur, GlobalData, ActForAll,
+                     z1_classement_apport_de_cahiers, z1_classement_apport_de_docs, z1_classement_partage_de_solution, 
+                     z1_classement_mise_en_contact_precieuse, z1_classement_invitation_eleves, z1_classement_invitation_professeurs,
+                     z1_classement_production_de_videos_scientifiques)
 
 from .serializers import (
                           PropositionLivreSerializer,
@@ -65,7 +68,12 @@ from .serializers import (
                           StoresLinkSerializer, CelebritySerializer, EcoluxCompanySerializer,
                           PropositionEpreuveSerializer, PropositionEpreuveSerializer2,
                           EpreuveSerializer, TypeEpreuveSerializer, EcoleSerializer, EcoleSerializer2,
-                          LocaliteSerializer, LocaliteSerializer2, GlobalDataSerializer)
+                          LocaliteSerializer, LocaliteSerializer2, GlobalDataSerializer,
+                          ActForAllSerializer,
+                          z1_classement_apport_de_cahiers_serializer, z1_classement_apport_de_docs_serializer, z1_classement_partage_de_solution_serializer, 
+                          z1_classement_mise_en_contact_precieuse_serializer, z1_classement_invitation_eleves_serializer, z1_classement_invitation_professeurs_serializer,
+                          z1_classement_production_de_videos_scientifiques_serializer)
+
 from .filters import (LivreFilter)
 from datetime import timedelta
 from paydunyaAPI.models import (Pass)
@@ -1317,6 +1325,11 @@ class SolutionUploadView(views.APIView):
           partie = Partie.objects.get(id = partieId)
           solution = Solution.objects.create(camera=camera, partie=partie, utilisateur=user, pays=user.pays)
           solution.save()
+
+          if (user and user.eleve):
+            user.eleve.nb_solutions = user.eleve.nb_solutions + 1
+            user.eleve.last_solution_at = timezone.now()
+            user.eleve.save()
 
           self.update_solutions_short_list(partie=partie, solution=solution)
 
@@ -2738,22 +2751,26 @@ class ImagePDFView(generics.ListCreateAPIView):
       response.write(pdf)
       return response
 
-@csrf_exempt
-@api_view(["GET"])
-@permission_classes((AllowAny,))
-def getGlobalData(request):
-  try:
-      globalData = GlobalData.objects.all()
-      if globalData and (len(globalData) > 0):
-          globalData = globalData[0]
-          globalDataSeralizer = GlobalDataSerializer(globalData, many=False, context={"request": request})
-          
-          return Response ({"globalDataObject": globalDataSeralizer.data}, status=HTTP_200_OK)
 
-      return Response({}, status=HTTP_200_OK)
-  except Exception as e:
-      print(str(e))
-      return Response('error', status=HTTP_400_BAD_REQUEST)
+
+@permission_classes((AllowAny,))
+class GetGlobalDataView(views.APIView):
+    def get(self, request, format=None):
+      print('Ok0')
+      try:
+          print('Ok1')
+          globalData = GlobalData.objects.all()
+          if globalData and (len(globalData) > 0):
+              print('Ok2')
+              globalData = globalData[0]
+              globalDataSeralizer = GlobalDataSerializer(globalData, many=False, context={"request": request})
+              print('Ok3')
+              return Response ({"globalDataObject": globalDataSeralizer.data}, status=HTTP_200_OK)
+          print('Ok')
+          return Response({}, status=HTTP_200_OK)
+      except Exception as e:
+          print(str(e))
+          return Response('error', status=HTTP_400_BAD_REQUEST)
 
 
 @csrf_exempt
@@ -2806,3 +2823,203 @@ class PhotoDetail(generics.RetrieveUpdateDestroyAPIView):
   # permission_classes = (IsAuthorOrReadOnly,) # new
   queryset = PhotoSolution.objects.all()
   serializer_class = PhotoSolutionSerializer
+
+
+
+class GetActForAllActionsView(views.APIView):
+    def get(self, request, format=None):
+          print('Ok0')
+          try:
+              user = request.user
+
+              actions = ActForAll.objects.filter(visibility = ActForAll.ActionVisibility.PUBLIC)
+
+              protectedActions = ActForAll.objects.filter(visibility = ActForAll.ActionVisibility.PROTECTED)
+              #Parcourir les tables de classement correspondantes pour voir si l'utilisateur est classé
+              for pAction in protectedActions:
+                  if (pAction.action_name == ActForAll.ActionName.PRODUCTION_VIDEO_SCIENTIFIQUE):
+                      result = z1_classement_production_de_videos_scientifiques.objects.filter(user = user)
+                      if(len(result) == 1):
+                          actions.append(pAction)
+
+              privateActions = ActForAll.objects.filter(visibility = ActForAll.ActionVisibility.PRIVATE)
+              for pAction in privateActions:
+                 pass
+                 #repeter instructions
+
+
+              actionIds = []
+              for a in actions:
+                 actionIds.append(a.id)
+            
+              allActions = ActForAll.objects.filter(id__in = actionIds)
+
+
+              actionsSerializer = ActForAllSerializer(allActions, many=True)
+              return Response (actionsSerializer.data, status = HTTP_200_OK)
+          except Exception as e:
+              print(str(e))
+              return Response('error', status=HTTP_400_BAD_REQUEST)
+          
+
+
+class GetActForAllRankingView(views.APIView):
+    def get(self, request, format=None):
+          print('Ok0')
+          try:
+              actionId = request.query_params.get('actionId')
+
+              if not (actionId is None):
+                  actionId = int(actionId)
+              
+
+              if actionId:
+                  action = ActForAll.objects.get(id = actionId)
+                  actionSerializer = ActForAllSerializer(action, many=False)
+
+                  size = 10
+                  ranking = []
+                  if (action.action_name == ActForAll.ActionName.APPORT_DOC):
+                      user = request.user
+
+                      ranking = z1_classement_apport_de_docs.objects.filter(pays = user.pays)
+                      
+                      paginator = PageNumberPagination()
+                      paginator.page_size = size
+                      
+                      ranking = paginator.paginate_queryset(ranking, request)
+                      rankingSerializer = z1_classement_apport_de_docs_serializer(ranking, many = True)
+
+                      currentUserRank = z1_classement_apport_de_docs.objects.filter(user=user)
+                      if currentUserRank:
+                        currentUserRank = currentUserRank[0]
+                        CURSerializer = z1_classement_apport_de_docs_serializer(currentUserRank, many=False, context={"request": request})
+                        currentUserRank = CURSerializer.data
+
+                      return paginator.get_paginated_response({'ranking' : rankingSerializer.data, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+                  
+                  elif (action.action_name == ActForAll.ActionName.APPORT_CAHIER):
+                      user = request.user
+
+                      ranking = z1_classement_apport_de_cahiers.objects.filter(pays = user.pays)
+                      
+                      paginator = PageNumberPagination()
+                      paginator.page_size = size
+                      
+                      ranking = paginator.paginate_queryset(ranking, request)
+                      rankingSerializer = z1_classement_apport_de_cahiers_serializer(ranking, many = True)
+
+                      currentUserRank = z1_classement_apport_de_cahiers.objects.filter(user=user)
+                      if currentUserRank:
+                        currentUserRank = currentUserRank[0]
+                        CURSerializer = z1_classement_apport_de_cahiers_serializer(currentUserRank, many=False, context={"request": request})
+                        currentUserRank = CURSerializer.data
+
+                      return paginator.get_paginated_response({'ranking' : rankingSerializer.data, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+                  
+                  elif (action.action_name == ActForAll.ActionName.PARTAGE_SOLUTION):
+                      user = request.user
+
+                      ranking = z1_classement_partage_de_solution.objects.filter(pays = user.pays)
+                      
+                      paginator = PageNumberPagination()
+                      paginator.page_size = size
+                      
+                      ranking = paginator.paginate_queryset(ranking, request)
+                      rankingSerializer = z1_classement_partage_de_solution_serializer(ranking, many = True)
+
+                      currentUserRank = z1_classement_partage_de_solution.objects.filter(user=user)
+                      if currentUserRank:
+                        currentUserRank = currentUserRank[0]
+                        CURSerializer = z1_classement_partage_de_solution_serializer(currentUserRank, many=False, context={"request": request})
+                        currentUserRank = CURSerializer.data
+
+                      return paginator.get_paginated_response({'ranking' : rankingSerializer.data, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+                  
+                  elif (action.action_name == ActForAll.ActionName.MISE_EN_CONTACT_PRECIEUSE):
+                      user = request.user
+
+                      ranking = z1_classement_mise_en_contact_precieuse.objects.filter(pays = user.pays)
+                      
+                      paginator = PageNumberPagination()
+                      paginator.page_size = size
+                      
+                      ranking = paginator.paginate_queryset(ranking, request)
+                      rankingSerializer = z1_classement_mise_en_contact_precieuse_serializer(ranking, many = True)
+
+                      currentUserRank = z1_classement_mise_en_contact_precieuse.objects.filter(user=user)
+                      if currentUserRank:
+                        currentUserRank = currentUserRank[0]
+                        CURSerializer = z1_classement_mise_en_contact_precieuse_serializer(currentUserRank, many=False, context={"request": request})
+                        currentUserRank = CURSerializer.data
+
+                      return paginator.get_paginated_response({'ranking' : rankingSerializer.data, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+                  
+                  elif (action.action_name == ActForAll.ActionName.INVITATION_ELEVE):
+                      user = request.user
+
+                      ranking = z1_classement_invitation_eleves.objects.filter(pays = user.pays)
+                      
+                      paginator = PageNumberPagination()
+                      paginator.page_size = size
+                      
+                      ranking = paginator.paginate_queryset(ranking, request)
+                      rankingSerializer = z1_classement_invitation_eleves_serializer(ranking, many = True)
+
+                      currentUserRank = z1_classement_invitation_eleves.objects.filter(user=user)
+                      if currentUserRank:
+                        currentUserRank = currentUserRank[0]
+                        CURSerializer = z1_classement_invitation_eleves_serializer(currentUserRank, many=False, context={"request": request})
+                        currentUserRank = CURSerializer.data
+
+                      return paginator.get_paginated_response({'ranking' : rankingSerializer.data, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+                  
+                  elif (action.action_name == ActForAll.ActionName.INVITATION_PROF):
+                      user = request.user
+
+                      ranking = z1_classement_invitation_professeurs.objects.filter(pays = user.pays)
+                      
+                      paginator = PageNumberPagination()
+                      paginator.page_size = size
+                      
+                      ranking = paginator.paginate_queryset(ranking, request)
+                      rankingSerializer = z1_classement_invitation_professeurs_serializer(ranking, many = True)
+
+                      currentUserRank = z1_classement_invitation_professeurs.objects.filter(user=user)
+                      if currentUserRank:
+                        currentUserRank = currentUserRank[0]
+                        CURSerializer = z1_classement_invitation_professeurs_serializer(currentUserRank, many=False, context={"request": request})
+                        currentUserRank = CURSerializer.data
+
+                      return paginator.get_paginated_response({'ranking' : rankingSerializer.data, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+                  
+                  elif (action.action_name == ActForAll.ActionName.PRODUCTION_VIDEO_SCIENTIFIQUE):
+                      user = request.user
+
+                      #This is Protected ranking: must be viewed only by its current players not everyone
+
+                      currentUserRank = z1_classement_production_de_videos_scientifiques.objects.filter(user=user)
+                      if currentUserRank:
+                          currentUserRank = currentUserRank[0]
+                          CURSerializer = z1_classement_production_de_videos_scientifiques_serializer(currentUserRank, many=False, context={"request": request})
+                          currentUserRank = CURSerializer.data
+
+                          ranking = z1_classement_production_de_videos_scientifiques.objects.filter(pays = user.pays)
+                          
+                          paginator = PageNumberPagination()
+                          paginator.page_size = size
+                          
+                          ranking = paginator.paginate_queryset(ranking, request)
+                          rankingSerializer = z1_classement_production_de_videos_scientifiques_serializer(ranking, many = True)
+                          ranking = rankingSerializer.data
+
+                          return paginator.get_paginated_response({'ranking' : ranking, 'currentUserRank': currentUserRank, 'pageSize': size, 'action': actionSerializer.data})
+
+                      else:
+                          return Response('User Not Ranked', status=HTTP_200_OK)
+
+              return Response('Not Found', status=HTTP_400_BAD_REQUEST)
+          except Exception as e:
+              print(str(e))
+              return Response('error', status=HTTP_400_BAD_REQUEST)
+

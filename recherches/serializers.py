@@ -8,7 +8,10 @@ from .models import (Vote, Utilisateur, PhotoSolution, PhotoDocument, Dossier, C
                      Livre, Statut, Niveau, ProfilEleve, Reputation, StoresLink, Pays, VARSolution,
                      PropositionLivre, Partie, Celebrity, EcoluxCompany,
                       PropositionEpreuve, Epreuve, TypeEpreuve, Ecole, PropositionEcole,
-                      Localite, Document, ProfilProfesseur, GlobalData)
+                      Localite, Document, ProfilProfesseur, GlobalData, ActForAll, z1_classement_apport_de_cahiers
+                               , z1_classement_apport_de_docs, z1_classement_invitation_eleves, z1_classement_invitation_professeurs
+                               , z1_classement_mise_en_contact_precieuse, z1_classement_partage_de_solution
+                               , z1_classement_production_de_videos_scientifiques)
 
 
 class PaysSerializer(serializers.ModelSerializer):
@@ -645,6 +648,14 @@ class VARSolutionSerializer(serializers.ModelSerializer):
     model = VARSolution
     fields = '__all__'
 
+
+
+class ActForAllSerializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = ActForAll
+
+
 class StoresLinkSerializer(serializers.ModelSerializer):
   class Meta:
     model = StoresLink
@@ -662,8 +673,52 @@ class EcoluxCompanySerializer(serializers.ModelSerializer):
         model = EcoluxCompany
 
 
-
 class GlobalDataSerializer(serializers.ModelSerializer):
     class Meta:
         fields = '__all__'
         model = GlobalData
+
+
+class z1_classement_apport_de_cahiers_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_apport_de_cahiers
+
+class z1_classement_apport_de_docs_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_apport_de_docs
+
+
+class z1_classement_partage_de_solution_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_partage_de_solution
+
+
+class z1_classement_mise_en_contact_precieuse_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_mise_en_contact_precieuse
+
+
+class z1_classement_invitation_eleves_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_invitation_eleves
+
+
+class z1_classement_invitation_professeurs_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_invitation_professeurs
+
+
+class z1_classement_production_de_videos_scientifiques_serializer(serializers.ModelSerializer):
+    class Meta:
+        fields = '__all__'
+        model = z1_classement_production_de_videos_scientifiques
+
+
+        
+
