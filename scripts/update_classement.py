@@ -200,7 +200,7 @@ def update_classement_with_new_action():
                 )
 
                 try:
-                    send_notif_to_someone(user=act.user, message="Hey " + act.user.first_name + ", tu viens de marquer " + str((actionScore - (act.reduction_en_pourcentage * actionScore / 100)) * act.multiplier) + " points pour " + act.action.action_name + ".\n Merci à toi!")     
+                    send_notif_to_someone(user=act.user, message="Bravo " + act.user.first_name + ", tu viens de marquer " + str((actionScore - (act.reduction_en_pourcentage * actionScore / 100)) * act.multiplier) + " points pour " + act.action.action_name + ".\n Merci à toi!")     
                 except Exception as e:
                         print(str(e))
                         print('error sending notif for new action in actforall program')
@@ -215,8 +215,22 @@ def update_classement_with_new_action():
         => à répéter sur toutes les tables """
     
     z2_backup_classement_apport_de_docs.objects.all().delete()
-    z2_backup_classement_apport_de_docs.objects.bulk_create(z1_classement_apport_de_docs.objects.filter(pays = None))
-    
+    no_located_objects = []
+    for obj in z1_classement_apport_de_docs.objects.filter(pays = None):
+        no_located_objects.append(z2_backup_classement_apport_de_docs(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z2_backup_classement_apport_de_docs.objects.bulk_create(no_located_objects)
+
     for pays in Pays.objects.all():
         ranking = z1_classement_apport_de_docs.objects.filter(pays = pays).order_by("-total_score")
 
@@ -250,12 +264,40 @@ def update_classement_with_new_action():
         ranking.all().delete()
     
     z1_classement_apport_de_docs.objects.all().delete()    
-    z1_classement_apport_de_docs.objects.bulk_create(z2_backup_classement_apport_de_docs.objects.all())
+    backup_objects = []
+    for obj in z2_backup_classement_apport_de_docs.objects.all():
+        backup_objects.append(z1_classement_apport_de_docs(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z1_classement_apport_de_docs.objects.bulk_create(backup_objects)
 
     #---------------------------
 
     z2_backup_classement_apport_de_cahiers.objects.all().delete()
-    z2_backup_classement_apport_de_cahiers.objects.bulk_create(z1_classement_apport_de_cahiers.objects.filter(pays = None))
+    no_located_objects = []
+    for obj in z1_classement_apport_de_cahiers.objects.filter(pays = None):
+        no_located_objects.append(z2_backup_classement_apport_de_cahiers(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z2_backup_classement_apport_de_cahiers.objects.bulk_create(no_located_objects)
     
     for pays in Pays.objects.all():
         ranking = z1_classement_apport_de_cahiers.objects.filter(pays = pays).order_by("-total_score")
@@ -290,12 +332,40 @@ def update_classement_with_new_action():
         ranking.all().delete()
     
     z1_classement_apport_de_cahiers.objects.all().delete()    
-    z1_classement_apport_de_cahiers.objects.bulk_create(z2_backup_classement_apport_de_cahiers.objects.all())
+    backup_objects = []
+    for obj in z2_backup_classement_apport_de_cahiers.objects.all():
+        backup_objects.append(z1_classement_apport_de_cahiers(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z1_classement_apport_de_cahiers.objects.bulk_create(backup_objects)
 
     #---------------------------
 
     z2_backup_classement_invitation_eleves.objects.all().delete()
-    z2_backup_classement_invitation_eleves.objects.bulk_create(z1_classement_invitation_eleves.objects.filter(pays = None))
+    no_located_objects = []
+    for obj in z1_classement_invitation_eleves.objects.filter(pays = None):
+        no_located_objects.append(z2_backup_classement_invitation_eleves(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z2_backup_classement_invitation_eleves.objects.bulk_create(no_located_objects)
     
     for pays in Pays.objects.all():
         ranking = z1_classement_invitation_eleves.objects.filter(pays = pays).order_by("-total_score")
@@ -330,12 +400,40 @@ def update_classement_with_new_action():
         ranking.all().delete()
     
     z1_classement_invitation_eleves.objects.all().delete()    
-    z1_classement_invitation_eleves.objects.bulk_create(z2_backup_classement_invitation_eleves.objects.all())
+    backup_objects = []
+    for obj in z2_backup_classement_invitation_eleves.objects.all():
+        backup_objects.append(z1_classement_invitation_eleves(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z1_classement_invitation_eleves.objects.bulk_create(backup_objects)
 
     #---------------------------
 
     z2_backup_classement_invitation_professeurs.objects.all().delete()
-    z2_backup_classement_invitation_professeurs.objects.bulk_create(z1_classement_invitation_professeurs.objects.filter(pays = None))
+    no_located_objects = []
+    for obj in z1_classement_invitation_professeurs.objects.filter(pays = None):
+        no_located_objects.append(z2_backup_classement_invitation_professeurs(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z2_backup_classement_invitation_professeurs.objects.bulk_create(no_located_objects)
     
     for pays in Pays.objects.all():
         ranking = z1_classement_invitation_professeurs.objects.filter(pays = pays).order_by("-total_score")
@@ -370,13 +468,41 @@ def update_classement_with_new_action():
         ranking.all().delete()
     
     z1_classement_invitation_professeurs.objects.all().delete()    
-    z1_classement_invitation_professeurs.objects.bulk_create(z2_backup_classement_invitation_professeurs.objects.all())
+    backup_objects = []
+    for obj in z2_backup_classement_invitation_professeurs.objects.all():
+        backup_objects.append(z1_classement_invitation_professeurs(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z1_classement_invitation_professeurs.objects.bulk_create(backup_objects)
 
 
     #---------------------------
 
     z2_backup_classement_mise_en_contact_precieuse.objects.all().delete()
-    z2_backup_classement_mise_en_contact_precieuse.objects.bulk_create(z1_classement_mise_en_contact_precieuse.objects.filter(pays = None))
+    no_located_objects = []
+    for obj in z1_classement_mise_en_contact_precieuse.objects.filter(pays = None):
+        no_located_objects.append(z2_backup_classement_mise_en_contact_precieuse(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z2_backup_classement_mise_en_contact_precieuse.objects.bulk_create(no_located_objects)
     
     for pays in Pays.objects.all():
         ranking = z1_classement_mise_en_contact_precieuse.objects.filter(pays = pays).order_by("-total_score")
@@ -411,13 +537,41 @@ def update_classement_with_new_action():
         ranking.all().delete()
     
     z1_classement_mise_en_contact_precieuse.objects.all().delete()    
-    z1_classement_mise_en_contact_precieuse.objects.bulk_create(z2_backup_classement_mise_en_contact_precieuse.objects.all())
+    backup_objects = []
+    for obj in z2_backup_classement_mise_en_contact_precieuse.objects.all():
+        backup_objects.append(z1_classement_mise_en_contact_precieuse(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z1_classement_mise_en_contact_precieuse.objects.bulk_create(backup_objects)
 
     #------------------------
 
 
     z2_backup_classement_production_de_videos_scientifiques.objects.all().delete()
-    z2_backup_classement_production_de_videos_scientifiques.objects.bulk_create(z1_classement_production_de_videos_scientifiques.objects.filter(pays = None))
+    no_located_objects = []
+    for obj in z1_classement_production_de_videos_scientifiques.objects.filter(pays = None):
+        no_located_objects.append(z2_backup_classement_production_de_videos_scientifiques(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z2_backup_classement_production_de_videos_scientifiques.objects.bulk_create(no_located_objects)
     
     for pays in Pays.objects.all():
         ranking = z1_classement_production_de_videos_scientifiques.objects.filter(pays = pays).order_by("-total_score")
@@ -452,7 +606,21 @@ def update_classement_with_new_action():
         ranking.all().delete()
     
     z1_classement_production_de_videos_scientifiques.objects.all().delete()    
-    z1_classement_production_de_videos_scientifiques.objects.bulk_create(z2_backup_classement_production_de_videos_scientifiques.objects.all())
+    backup_objects = []
+    for obj in z2_backup_classement_production_de_videos_scientifiques.objects.all():
+        backup_objects.append(z1_classement_production_de_videos_scientifiques(
+            rank=obj.rank,
+            full_name=obj.full_name,
+            total_score=obj.total_score,
+            username=obj.username,
+            last_action_date=obj.last_action_date,
+            last_score=obj.last_score,
+            number_of_action=obj.number_of_action,
+            user=obj.user,
+            pays=obj.pays
+            # Note: Explicitly NOT including 'id' field
+        ))
+    z1_classement_production_de_videos_scientifiques.objects.bulk_create(backup_objects)
 
     #------------------------
 
@@ -460,7 +628,7 @@ def update_classement_with_new_action():
     #Update Profil Eleve models.py Solution Upload New
     z1_classement_partage_de_solution.objects.all().delete()
     for pays in Pays.objects.all():
-        users = Utilisateur.objects.filter(Q(pays = pays) & ~Q(eleve = None)).order_by('-eleve__reputation')
+        users = Utilisateur.objects.filter(Q(pays = pays) & ~Q(eleve = None) & Q(eleve__reputation__gt = 0)).order_by('-eleve__reputation')
         ranking = []
         if len(users) > 0:
             current_scoring_index = users[0].eleve.reputation
@@ -495,9 +663,9 @@ def update_classement_with_new_action():
 
     for position in z1_classement_partage_de_solution.objects.all():
         try:
-            send_notif_to_someone(user = position.user, message = "Hey " + position.user.first_name + 
+            send_notif_to_someone(user = position.user, message = "Bravo " + position.user.first_name + 
                 ", parmi nos grands solutionneurs d'exos, tu occupes la position n° " + str(position.rank) + 
-                "avec un score total de " + str(position.total_score) + ". La communauté te remercie :).")
+                " avec un score total de " + str(position.total_score) + "point(s). La communauté te remercie :).")
         except Exception as e:
             print(str(e))
             print('error sending notif for user in solution ranking')

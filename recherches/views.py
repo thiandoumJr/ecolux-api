@@ -2312,7 +2312,7 @@ class SignUpView(views.APIView):
                 profil.prenom=request.data.get('first_name')
                 profil.nom=request.data.get('last_name')
 
-                profil.message = "Bonjour Pr. " + profil.nom + ", pour vous permettre d'avoir plus de chance de décrocher des cours particuliers à tout moment, il faut faire grandir la communauté d'élèves. Commençons par partager l'app avec vos élèves. Vous pouvez le faire à la dernière page de l'App. N'hésitez pas à inviter aussi vos collègues professeurs.\n\nVeuillez aussi assurer que votre dossier de candidature situé en dessous est complet avec les éléments justificatifs."
+                profil.message = "Bonjour Pr. " + profil.nom + ", pour vous permettre d'avoir plus de chance de décrocher des cours particuliers à tout moment, il faut que l'on puisse faire grandir la communauté d'élèves. Commençons par partager l'app avec vos élèves. Vous pourrez le faire à la dernière page de l'App. N'hésitez pas à inviter aussi vos collègues professeurs.\n\nVeuillez aussi assurer que votre dossier de candidature situé en dessous est complet avec les éléments justificatifs."
                 
                 
                 niveaux_ids_selected = request.data.get('niveaux')
@@ -3022,4 +3022,55 @@ class GetActForAllRankingView(views.APIView):
           except Exception as e:
               print(str(e))
               return Response('error', status=HTTP_400_BAD_REQUEST)
+          
+
+class DeepLinkDefiExoView(views.APIView):
+    def get(self, request, format=None):
+        user = request.user
+        livre = request.query_params.get('livre')
+        epreuve = request.query_params.get('epreuve')
+        partie = request.query_params.get('partie')
+        chemin = request.query_params.get('chemin')
+        
+        livre = int(livre)
+        epreuve = int(epreuve)
+        partie = int(partie)
+        if (not chemin is None):
+            if (chemin and chemin.strip()):
+                if ("," in chemin):
+                    chemin = chemin.split(",")
+                else:
+                    chemin = [chemin]
+            else:
+                chemin = []
+        else:
+            chemin = []
+
+        for i in range(0, len(chemin)):
+            chemin[i] = int(chemin[i])
+
+        if ((livre or epreuve) and partie and user and user.id):
+            try:
+                if (livre):
+                    print("livre")
+                    livre = Livre.objects.prefetch_related('matieres', 'niveaux').get(id = livre)
+                    livre = LivreSerializer(livre, many=False, context={"request": request}).data                
+                if (epreuve):
+                    print("epreuve")
+                    epreuve = Epreuve.objects.get(id = epreuve)
+                    epreuve = EpreuveSerializer(epreuve, many=False, context={"request": request}).data
+                partie = Partie.objects.get(id = partie)
+                if (partie and (partie.category == Partie.CATEGORY.EXO)):
+                    print("partie")
+                    partie = PartieSerializer(partie, many=False).data
+                    return Response({'livre': livre, 'epreuve': epreuve
+                            , 'partie': partie, 'chemin': chemin}
+                            , status=status.HTTP_200_OK)
+
+                return Response('error', status=status.HTTP_400_BAD_REQUEST)
+            except Exception as e:
+                print(str(e))
+                return Response('error', status=status.HTTP_400_BAD_REQUEST)
+            
+        return Response ('error', status=status.HTTP_400_BAD_REQUEST)
 

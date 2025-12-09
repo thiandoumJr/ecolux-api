@@ -832,7 +832,7 @@ class GlobalData (models.Model):
 
 
 class z1_classement_apport_de_docs(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     username = models.CharField(blank = False, null = False, max_length = 15)
@@ -853,7 +853,7 @@ class z1_classement_apport_de_docs(models.Model):
     
     
 class z1_classement_apport_de_cahiers(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     username = models.CharField(blank = False, null = False, max_length = 15)
@@ -874,7 +874,7 @@ class z1_classement_apport_de_cahiers(models.Model):
     
 
 class z1_classement_mise_en_contact_precieuse(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     username = models.CharField(blank = False, null = False, max_length = 15)
@@ -895,7 +895,7 @@ class z1_classement_mise_en_contact_precieuse(models.Model):
     
 
 class z1_classement_partage_de_solution(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     last_score = models.IntegerField(default= 0)
@@ -916,7 +916,7 @@ class z1_classement_partage_de_solution(models.Model):
     
 
 class z1_classement_invitation_eleves(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     username = models.CharField(blank = False, null = False, max_length = 15)
@@ -936,7 +936,7 @@ class z1_classement_invitation_eleves(models.Model):
       ordering = ['rank']
     
 class z1_classement_invitation_professeurs(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     username = models.CharField(blank = False, null = False, max_length = 15)
@@ -957,7 +957,7 @@ class z1_classement_invitation_professeurs(models.Model):
       
 
 class z1_classement_production_de_videos_scientifiques(models.Model):
-    rank = models.IntegerField(blank = True, null = True, db_index = True)
+    rank = models.IntegerField(blank = True, null = True)
     full_name = models.CharField(blank= False, null = False, max_length = 100)
     total_score = models.IntegerField(default = 0)
     username = models.CharField(blank = False, null = False, max_length = 15)
@@ -1002,6 +1002,7 @@ class ActForAll(models.Model):
         PRIVATE = 3
     
     action_name = models.CharField(choices=ActionName.choices, max_length=100)
+    action_name_alias = models.CharField(blank=True, null=True, max_length=100)
     rank = models.IntegerField(unique=True)
     visibility = models.IntegerField(choices=ActionVisibility.choices)
     action_consigne = models.TextField()

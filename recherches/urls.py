@@ -9,7 +9,7 @@ from recherches.views import (ImagePDFView, BrancheDetail, BrancheList,
                               GetAllVARSolutionsView, GetAutomatedShortListView, GetAllBookPropositionsWithRelatives, BookPropositionView, VisitedExosView,
                               EpreuveView, NouveauChallengeView, TypeEpreuveView, EcoleView, LocaliteView, EpreuvePropositionView,
                               GetAllEpreuvePropositionsWithRelatives, GetEcoluxCompanyInfos, GetGlobalDataView,
-                              GetActForAllActionsView, GetActForAllRankingView)
+                              GetActForAllActionsView, GetActForAllRankingView, DeepLinkDefiExoView)
 # router = SimpleRouter()
 # router.register("chapitres", ChapitreViewSet, basename="chapitres")
 urlpatterns = [
@@ -89,4 +89,5 @@ urlpatterns = [
     path('global-data/', GetGlobalDataView.as_view(), name="global_data"),
     path("actforall/actions/", GetActForAllActionsView.as_view(), name="actions_list"),
     path("actforall/ranking/", GetActForAllRankingView.as_view(), name="ranking_list"),
+    path("deep-link/defi-exo/", DeepLinkDefiExoView.as_view(), name="deep_link_defi_exo"),
 ]
